@@ -85,7 +85,7 @@ async function removeFile(id) {
 
 // Tenta trazer um download gratuito direto para dentro do app
 async function fetchIntoApp(id, url, btn) {
-  if (btn) { btn.disabled = true; btn.textContent = 'Baixando…'; }
+  if (btn) { btn.disabled = true; btn.textContent = 'Baixando o livro…'; }
   try {
     let fileUrl = url, name;
     const m = url.match(/archive\.org\/details\/([^/?#]+)/);
@@ -93,10 +93,11 @@ async function fetchIntoApp(id, url, btn) {
       const ia = decodeURIComponent(m[1]);
       const meta = await getJSON(`https://archive.org/metadata/${encodeURIComponent(ia)}`, 15000);
       const files = (meta.files || []).filter((f) => f.private !== 'true' && !/_encrypted|_lcp/i.test(f.name));
-      const pick = files.find((f) => /\.epub$/i.test(f.name)) || files.find((f) => /\.pdf$/i.test(f.name));
+      const pick = files.find((f) => /\.epub$/i.test(f.name))
+        || files.find((f) => /\.pdf$/i.test(f.name) && !/_bw\.pdf$/i.test(f.name) && Number(f.size || 0) < 80 * 1048576);
       if (!pick) throw new Error('sem arquivo aberto');
       name = pick.name;
-      fileUrl = `https://archive.org/download/${encodeURIComponent(ia)}/${encodeURIComponent(pick.name)}`;
+      fileUrl = `https://cors.archive.org/cors/${encodeURIComponent(ia)}/${encodeURIComponent(pick.name)}`; // endereço do Internet Archive que aceita download direto
     } else {
       name = (new URL(url).pathname.split('/').pop() || 'livro').replace(/\.epub.*$/i, '') + '.epub';
     }
@@ -106,8 +107,9 @@ async function fetchIntoApp(id, url, btn) {
     if (blob.size < 2000) throw new Error('arquivo vazio');
     await saveFile(id, blob, name);
   } catch {
-    toast('Não deu para trazer sozinho. Baixe pelo link e use “Abrir arquivo do aparelho”.');
+    toast('Não deu para baixar sozinho. Abra o livro, baixe pelo link e use “Abrir arquivo do aparelho”.');
     renderReaderBox(id);
+    refresh(id);
   }
 }
 

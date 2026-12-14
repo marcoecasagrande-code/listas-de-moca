@@ -124,6 +124,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .meta p { margin: 2px 0 0; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .meta .stars-sm { color: var(--gold); letter-spacing: 1px; }
 .card .btn.small { margin-top: auto; }
+.card .btn.small + .btn.small { margin-top: 0; }
 
 .bar { height: 5px; background: var(--line); border-radius: 999px; overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--reading); }

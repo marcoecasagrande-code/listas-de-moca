@@ -1,5 +1,5 @@
 // Service worker: permite instalar o app e abrir sem internet (estante e livros salvos continuam acessíveis).
-const CACHE = 'moema-v1';
+const CACHE = 'moema-v2';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'reader.js', 'manifest.webmanifest', 'icon.svg'];
 const CDN = 'https://cdn.jsdelivr.net';
 
@@ -30,7 +30,7 @@ self.addEventListener('fetch', (e) => {
   // Arquivos do próprio app: tenta a rede primeiro (para pegar atualizações) e usa o cache se estiver offline.
   if (url.origin !== self.location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-cache' }) // sempre confere no servidor se há versão nova
       .then((r) => {
         const copy = r.clone();
         caches.open(CACHE).then((c) => c.put(e.request, copy));

@@ -130,16 +130,24 @@ function fromGoogle(it) {
   };
 }
 
+const OL_LANG = { pt: 'por', en: 'eng', es: 'spa' };
 function fromOL(d) {
+  const want = OL_LANG[search.lang];
+  const ed = ((d.editions && d.editions.docs) || [])[0];
+  const edOk = !!(want && ed && (ed.language || []).includes(want));
+  if (want && !edOk) return null; // sem edição no idioma pedido: fica de fora
+  if (edOk) d = Object.assign({}, d, { title: ed.title || d.title, subtitle: ed.subtitle || '', cover_i: ed.cover_i || null,
+    isbn: ed.isbn || [], ia: ed.ia || [], ebook_access: ed.ebook_access || 'no_ebook' });
   const ia = (d.ia || [])[0];
   const download = [], read = [];
   if (d.ebook_access === 'public' && ia) download.push({ label: 'Baixar grátis (Internet Archive)', url: `https://archive.org/details/${encodeURIComponent(ia)}` });
+  else if (d.ebook_access === 'public') read.push({ label: 'Ler grátis (Open Library)', url: 'https://openlibrary.org' + d.key });
   else if (d.ebook_access === 'borrowable') read.push({ label: 'Emprestar grátis (Open Library)', url: 'https://openlibrary.org' + d.key });
   return {
     id: 'ol:' + d.key, source: 'openlibrary', olKey: d.key,
     title: d.title || 'Sem título', subtitle: d.subtitle || '', authors: d.author_name || [],
     year: d.first_publish_year ? String(d.first_publish_year) : '', publisher: '', pages: d.number_of_pages_median || 0,
-    categories: (d.subject || []).slice(0, 4), language: '', isbn: (d.isbn || [])[0] || '',
+    categories: (d.subject || []).slice(0, 4), language: edOk ? search.lang : '', isbn: (d.isbn || [])[0] || '',
     cover: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '',
     coverLarge: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg` : '',
     description: '', info: 'https://openlibrary.org' + d.key,
@@ -159,17 +167,18 @@ async function googleSearch() {
   return { items: (j.items || []).map(fromGoogle), total: j.totalItems || 0 };
 }
 
-const OL_LANG = { pt: 'por', en: 'eng', es: 'spa' };
 async function olSearch() {
   let q = search.q;
   if (search.lang) q += ` language:${OL_LANG[search.lang]}`;
-  if (search.free) q += ' has_fulltext:true';
+  if (search.free) q += ' ebook_access:public';
   const p = new URLSearchParams({
     q, limit: '24', offset: String(search.start),
-    fields: 'key,title,subtitle,author_name,first_publish_year,cover_i,isbn,ia,ebook_access,subject,number_of_pages_median',
+    fields: 'key,title,subtitle,author_name,first_publish_year,cover_i,isbn,ia,ebook_access,subject,number_of_pages_median'
+      + ',editions,editions.title,editions.subtitle,editions.language,editions.cover_i,editions.isbn,editions.ia,editions.ebook_access',
   });
+  if (search.lang) p.set('lang', search.lang);
   const j = await getJSON('https://openlibrary.org/search.json?' + p, 15000);
-  return { items: (j.docs || []).map(fromOL), total: j.numFound || 0 };
+  return { items: (j.docs || []).map(fromOL).filter(Boolean), total: j.numFound || 0, raw: (j.docs || []).length };
 }
 
 const titleMatch = (a, b) => {
@@ -186,6 +195,7 @@ const authorMatch = (list, name) => {
 async function enrich(b) {
   const author = b.authors[0] || '';
   const tasks = [];
+  let ptDesc = '';
   tasks.push((async () => {
     if (b.source === 'openlibrary') {
       if (!b.description && b.olKey) {
@@ -227,13 +237,14 @@ async function enrich(b) {
     if (!hit || !hit.trackViewUrl) return;
     if (hit.price === 0) b.read.push({ label: 'Grátis no Apple Books (iPhone, iPad, Mac)', url: hit.trackViewUrl });
     else b.buy.unshift({ label: 'Apple Books (e-book)', price: hit.formattedPrice || '', url: hit.trackViewUrl });
-    if (!b.description && hit.description) b.description = cleanText(hit.description);
+    if (hit.description) ptDesc = cleanText(hit.description);
     if (!b.cover && hit.artworkUrl100) {
       b.cover = safeUrl(hit.artworkUrl100);
       b.coverLarge = safeUrl(hit.artworkUrl100.replace('100x100', '600x600'));
     }
   })());
   await Promise.allSettled(tasks);
+  if (ptDesc && (!b.description || (b.source === 'openlibrary' && b.language === 'pt'))) b.description = ptDesc;
   b.enriched = true;
 }
 
@@ -269,6 +280,12 @@ function progressOf(e) {
   return Math.min(100, Math.round((e.page / e.book.pages) * 100));
 }
 
+// Endereço de onde o app consegue baixar o livro sozinho (só fontes gratuitas e legais)
+function autoUrl(b) {
+  const l = dedupe(b.download).find((x) => /archive\.org\/details\//i.test(x.url));
+  return l ? safeUrl(l.url) : '';
+}
+
 function cardHTML(b) {
   const e = shelf[b.id];
   const free = b.download.length > 0;
@@ -285,6 +302,8 @@ function cardHTML(b) {
       <p>${esc(b.authors.join(', ') || 'Autor desconhecido')}</p>
       ${e && e.rating ? `<p class="stars-sm" aria-label="Nota ${e.rating}">${'★'.repeat(e.rating)}${'☆'.repeat(5 - e.rating)}</p>` : ''}
     </div>
+    ${e && e.file ? `<button class="btn small primary" data-act="read">📖 ${readPct(e) ? `Continuar · ${readPct(e)}%` : 'Ler'}</button>`
+      : autoUrl(b) ? `<button class="btn small primary" data-act="fetch-file" data-url="${esc(autoUrl(b))}">📖 Ler grátis agora</button>` : ''}
     <button class="btn small ${e ? 'ghost' : ''}" data-act="${e ? 'open' : 'want'}">${e ? '✓ Na estante' : '+ Desejo'}</button>
   </article>`;
 }
@@ -328,10 +347,10 @@ async function runSearch(reset = true) {
   const fresh = res.items.filter((b) => !grid.querySelector(`[data-id="${CSS.escape(b.id)}"]`));
   fresh.forEach((b) => { if (!shelf[b.id]) books.set(b.id, b); });
   grid.insertAdjacentHTML('beforeend', fresh.map((b) => cardHTML(books.get(b.id))).join(''));
-  search.start += res.items.length;
+  search.start += res.raw != null ? res.raw : res.items.length;
   search.total = res.total;
   setStatusMsg(grid.children.length ? '' : 'Nenhum livro encontrado. Tente outras palavras ou "Todos os idiomas".');
-  $('#moreBtn').hidden = !(res.items.length > 0 && search.start < res.total);
+  $('#moreBtn').hidden = !((res.raw || res.items.length) > 0 && search.start < res.total);
 }
 
 function startSearch(q, label, free) {
@@ -398,11 +417,11 @@ function renderReaderBox(id) {
       <button class="pill danger" data-act="file-remove">Remover arquivo</button></div>`;
     return;
   }
-  const auto = dedupe(b.download).filter((l) => /archive\.org\/details\/|gutenberg\.org\/.*epub/i.test(l.url));
+  const auto = dedupe(b.download).filter((l) => /archive\.org\/details\//i.test(l.url));
   box.innerHTML = `<div class="reader-box">
     <p>Leia aqui dentro do app: ele guarda sozinho a página onde você parou.</p>
     <div class="reader-actions">
-      ${auto.map((l) => `<button class="btn" data-act="fetch-file" data-url="${esc(safeUrl(l.url))}">⬇️ Trazer para o app (${/archive\.org/.test(l.url) ? 'Internet Archive' : 'Project Gutenberg'})</button>`).join('')}
+      ${auto.map((l) => `<button class="btn" data-act="fetch-file" data-url="${esc(safeUrl(l.url))}">📖 Ler grátis agora (baixa do Internet Archive)</button>`).join('')}
       <label class="btn">📂 Abrir arquivo do aparelho<input type="file" data-file-input accept="${BOOK_ACCEPT},application/epub+zip,application/pdf,text/plain,application/x-mobipocket-ebook" hidden></label>
     </div>
     <p class="muted small">Aceita EPUB, Kindle sem proteção (MOBI, AZW3), PDF e TXT. Livros comprados na Amazon têm trava (DRM) e só abrem no app Kindle. Dica: baixe o livro por um dos links de “Onde conseguir” e depois abra o arquivo aqui.</p>
