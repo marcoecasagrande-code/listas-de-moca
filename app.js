@@ -79,7 +79,7 @@ const GENRES = [
 ];
 
 // Cada pessoa tem a sua estante (para mudar os nomes, altere esta lista)
-const PROFILES = ['Alice', 'Marco'];
+const PROFILES = ['Moema', 'Alice', 'Marco'];
 const PROFILE_KEY = 'moema.perfil';
 let profile = PROFILES.includes(localStorage.getItem(PROFILE_KEY)) ? localStorage.getItem(PROFILE_KEY) : PROFILES[0];
 const storeKey = () => `moema.estante.v1.${profile}`;
@@ -469,9 +469,14 @@ function renderShelf() {
 }
 
 /* ========== Estantes por pessoa ========== */
+const photoKey = (p) => `moema.foto.${p}`;
+function avatarHTML(p) {
+  const src = localStorage.getItem(photoKey(p)) || '';
+  return src.startsWith('data:image/') ? `<i><img src="${esc(src)}" alt=""></i>` : `<i>${esc(p[0])}</i>`;
+}
 function renderProfiles() {
   $('#profiles').innerHTML = PROFILES.map((p) =>
-    `<button class="profile ${p === profile ? 'on' : ''}" data-act="profile" data-p="${esc(p)}" title="Estante de ${esc(p)}"><i>${esc(p[0])}</i>${esc(p)}</button>`).join('');
+    `<button class="profile ${p === profile ? 'on' : ''}" data-act="profile" data-p="${esc(p)}" title="Estante de ${esc(p)} (segure 3 segundos no círculo para colocar uma foto)">${avatarHTML(p)}${esc(p)}</button>`).join('');
   $('#shelfLabel').textContent = `Estante de ${profile}`;
 }
 
@@ -491,6 +496,55 @@ function switchProfile(p) {
   if (!$('#view-shelf').hidden) renderShelf();
   toast(`Estante de ${p}`);
 }
+
+// Foto da pessoa: segurar o botão por 3 segundos e soltar abre a escolha da foto
+let hold = null;
+let photoTarget = '';
+function cancelHold() {
+  if (!hold) return;
+  clearTimeout(hold.t);
+  hold.btn.classList.remove('holding', 'armed');
+  hold = null;
+}
+$('#profiles').addEventListener('pointerdown', (ev) => {
+  const btn = ev.target.closest('.profile');
+  if (!btn) return;
+  cancelHold();
+  btn.classList.add('holding');
+  const h = { btn, p: btn.dataset.p, armed: false, x: ev.clientX, y: ev.clientY };
+  h.t = setTimeout(() => {
+    h.armed = true;
+    btn.classList.add('armed');
+    if (navigator.vibrate) navigator.vibrate(40);
+    toast(`Solte para escolher a foto de ${h.p}`);
+  }, 3000);
+  hold = h;
+});
+$('#profiles').addEventListener('pointermove', (ev) => {
+  if (hold && Math.hypot(ev.clientX - hold.x, ev.clientY - hold.y) > 14) cancelHold();
+});
+$('#profiles').addEventListener('pointerup', () => {
+  if (hold && hold.armed) { photoTarget = hold.p; cancelHold(); $('#photoInput').click(); }
+  else cancelHold();
+});
+$('#profiles').addEventListener('pointercancel', cancelHold);
+$('#profiles').addEventListener('pointerleave', cancelHold);
+$('#profiles').addEventListener('contextmenu', (ev) => ev.preventDefault());
+$('#photoInput').addEventListener('change', async (ev) => {
+  const f = ev.target.files[0];
+  ev.target.value = '';
+  if (!f || !photoTarget) return;
+  try {
+    const bmp = await createImageBitmap(f);
+    const s = Math.min(bmp.width, bmp.height);
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    c.getContext('2d').drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, 128, 128);
+    localStorage.setItem(photoKey(photoTarget), c.toDataURL('image/jpeg', 0.85));
+    renderProfiles();
+    toast(`Foto de ${photoTarget} atualizada`);
+  } catch { toast('Não consegui usar essa imagem. Tente outra foto.'); }
+});
 
 /* ========== Detalhes ========== */
 function descHTML(b) {

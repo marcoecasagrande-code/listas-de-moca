@@ -11,7 +11,7 @@ App para **catalogar, ler, ouvir e escolher o próximo livro**.
   - 🛒 **Comprar:** Apple Books (com preço), Google Play Livros, Amazon (físico e Kindle), Skeelo, Estante Virtual e comparação no Google Shopping.
 - **Ler no app:** abre **EPUB, Kindle sem proteção (MOBI, AZW, AZW3), PDF, FB2, CBZ e TXT** e **guarda sozinho onde você parou**. Tem sumário, tamanho da letra e tema claro, sépia ou escuro.
 - **🔊 Ouvir:** botão que lê o livro em voz alta com a voz do aparelho, enquanto estiver ligado. Lê o **trecho selecionado**, **só a página** ou **o livro inteiro** (virando as páginas sozinho), com ajuste de velocidade.
-- **Uma estante para cada pessoa:** **Alice** e **Marco** têm estantes separadas (botões no topo), cada uma com seus desejos, leituras, notas, meta e posição de leitura. Para mudar os nomes, altere a linha `const PROFILES = ['Alice', 'Marco'];` no `app.js`.
+- **Uma estante para cada pessoa:** **Moema**, **Alice** e **Marco** têm estantes separadas (botões no topo), cada uma com seus desejos, leituras, notas, meta e posição de leitura. Para mudar os nomes, altere a linha `const PROFILES = ['Moema', 'Alice', 'Marco'];` no `app.js`. Para colocar a **foto** de cada pessoa, segure o círculo com a letra por 3 segundos e solte; a foto fica salva no aparelho.
 - **Estante:** status *Desejo / Lendo / Lido*, nota de 1 a 5 estrelas, anotações, etiquetas, progresso e **meta de leitura do ano**.
 - **📋 Importar lista de títulos:** cole a lista dos seus livros do Kindle, Apple Books, Google Play Livros, Skeelo etc. (um por linha) e o app busca capa e sinopse de cada um.
 - **🎲 Escolher próximo livro:** sorteia um livro da lista "Quero ler", com filtro de tamanho.
