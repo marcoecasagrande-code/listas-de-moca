@@ -1,4 +1,4 @@
-# 📚 Livros de Moema
+# 📚 Listas de Moca
 
 App para **catalogar, ler, ouvir e escolher o próximo livro**.
 
