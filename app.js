@@ -60,7 +60,43 @@ function fmtPrice(p) {
 }
 
 /* ========== Estado ========== */
-const STATUS = { want: 'Desejo', reading: 'Lendo', read: 'Lido' };
+// As 4 seções do app. Cada uma tem a sua lista, por pessoa.
+const WATCH = { want: 'Quero ver', reading: 'Assistindo', read: 'Já vi' };
+const SECTIONS = {
+  livros: { name: 'Livros', icon: '📚', one: 'livro', many: 'livros', shelf: 'Estante', status: { want: 'Desejo', reading: 'Lendo', read: 'Lido' },
+    sub: 'biblioteca virtual', ph: 'Busque por título, autor, ISBN ou assunto…', goal: 'Meta de leitura', done: 'lidos' },
+  series: { name: 'Séries', icon: '📺', one: 'série', many: 'séries', shelf: 'Séries', status: WATCH,
+    sub: 'séries para ver', ph: 'Busque uma série pelo nome…', goal: 'Meta de séries', done: 'vistas', tpl: 'Info/Televisão' },
+  doramas: { name: 'Doramas', icon: '🌸', one: 'dorama', many: 'doramas', shelf: 'Doramas', status: WATCH,
+    sub: 'doramas para ver', ph: 'Busque um dorama pelo nome…', goal: 'Meta de doramas', done: 'vistos', tpl: 'Info/Televisão' },
+  filmes: { name: 'Filmes', icon: '🎬', one: 'filme', many: 'filmes', shelf: 'Filmes', status: WATCH,
+    sub: 'filmes para ver', ph: 'Busque um filme pelo nome…', goal: 'Meta de filmes', done: 'vistos', tpl: 'Info/Filme' },
+};
+const SECTION_KEY = 'moema.secao';
+let section = SECTIONS[localStorage.getItem(SECTION_KEY)] ? localStorage.getItem(SECTION_KEY) : 'livros';
+let STATUS = SECTIONS[section].status;
+const S = () => SECTIONS[section];
+const isBooks = () => section === 'livros';
+
+// Assuntos de séries, doramas e filmes (busca na Wikipédia em português)
+const MEDIA_GENRES = {
+  series: [
+    ['⭐ Destaques', '"série de televisão"'], ['Comédia', 'sitcom comédia'], ['Drama', 'série drama'], ['Policial', 'série policial'],
+    ['Ficção científica', 'série "ficção científica"'], ['Fantasia', 'série fantasia'], ['Suspense', 'série suspense'],
+    ['Brasileiras', '"série de televisão brasileira"'], ['Minisséries', 'minissérie'],
+  ],
+  doramas: [
+    ['⭐ Destaques', '"sul-coreana" série'], ['Romance', '"sul-coreana" romance'], ['Comédia romântica', '"sul-coreana" "comédia romântica"'],
+    ['Históricos', '"sul-coreana" histórico'], ['Suspense', '"sul-coreana" suspense'], ['Fantasia', '"sul-coreana" fantasia'],
+    ['Chineses', '"série de televisão chinesa"', false, /chines|taiwan/i],
+    ['Tailandeses', 'tailandesa', false, /tailand/i],
+  ],
+  filmes: [
+    ['⭐ Destaques', ''], ['Ação', 'filme de ação'], ['Comédia', 'filme de comédia'], ['Romance', 'filme de romance'], ['Drama', 'filme de drama'],
+    ['Terror', 'filme de terror'], ['Suspense', 'filme de suspense'], ['Ficção científica', 'filme de "ficção científica"'],
+    ['Animação', 'filme de animação'], ['Brasileiros', '"filme brasileiro"'], ['Documentários', 'documentário'],
+  ],
+};
 const GENRES = [
   ['⭐ Destaques', 'subject:fiction'],
   ['Literatura brasileira', 'literatura brasileira'],
@@ -82,13 +118,14 @@ const GENRES = [
 const PROFILES = ['Moema', 'Alice', 'Marco'];
 const PROFILE_KEY = 'moema.perfil';
 let profile = PROFILES.includes(localStorage.getItem(PROFILE_KEY)) ? localStorage.getItem(PROFILE_KEY) : PROFILES[0];
-const storeKey = () => `moema.estante.v1.${profile}`;
-const goalKey = () => `moema.meta.v1.${profile}`;
+const storeKey = (s = section) => (s === 'livros' ? `moema.estante.v1.${profile}` : `moema.lista.v1.${s}.${profile}`);
+const goalKey = () => (isBooks() ? `moema.meta.v1.${profile}` : `moema.meta.v1.${section}.${profile}`);
+const genresNow = () => (isBooks() ? GENRES : MEDIA_GENRES[section]);
 const fileKey = (id) => `${profile}|${id}`;
 let shelf = loadJSON(storeKey(), {});
 let goals = loadJSON(goalKey(), {});
 const books = new Map(); // id -> livro
-const search = { q: '', label: '', lang: 'pt', free: false, start: 0, total: 0, source: 'google' };
+const search = { q: '', label: '', lang: 'pt', free: false, start: 0, total: 0, source: 'google', pop: false };
 let shelfFilter = 'all';
 let tagFilter = '';
 let searchToken = 0;
@@ -183,6 +220,68 @@ async function olSearch() {
   return { items: (j.docs || []).map(fromOL).filter(Boolean), total: j.numFound || 0, raw: (j.docs || []).length };
 }
 
+/* ---- Séries, doramas e filmes: Wikipédia em português (título, cartaz e texto em português, sem chave) ---- */
+const RE_NOT_SHOW = /programa|reality|telejornal|talk show|game show|luta livre|canal de|emissora|premia/i;
+const RE_SHOW = /s[ée]rie|miniss[ée]rie|sitcom|drama|novela|dorama/i;
+const RE_ASIA = /corean|japon|chines|taiwan|tailand/i;
+const RE_FILM = /filme|longa|curta|anima[çc][ãa]o|document[áa]rio/i;
+function mediaOk(desc, strict) {
+  const t = desc || '';
+  if (!t) return !strict;
+  if (section === 'filmes') return RE_FILM.test(t);
+  if (RE_NOT_SHOW.test(t)) return false;
+  if (section === 'doramas') return (search.re || (search.pop ? /corean/i : RE_ASIA)).test(t) && !/anime|animad|musical|tokusatsu/i.test(t);
+  return RE_SHOW.test(t) || !strict;
+}
+function fromWiki(p) {
+  const desc = p.description || '';
+  const paren = (p.title.match(/\(([^)]*)\)\s*$/) || [])[1] || '';
+  const img = p.thumbnail ? safeUrl(p.thumbnail.source) : '';
+  return {
+    id: 'wp:' + p.pageid, source: 'wikipedia', kind: section === 'filmes' ? 'movie' : 'show', wikiId: p.pageid,
+    title: p.title.replace(/\s*\([^)]*\)\s*$/, '') || p.title, subtitle: '',
+    authors: desc ? [desc.charAt(0).toUpperCase() + desc.slice(1)] : [],
+    year: ((desc + ' ' + paren).match(/\b(19|20)\d{2}\b/) || [''])[0], publisher: '', pages: 0,
+    categories: [], language: '', isbn: '', cover: img, coverLarge: img,
+    description: '', info: `https://pt.wikipedia.org/?curid=${p.pageid}`,
+    download: [], read: [], buy: [], enriched: false,
+  };
+}
+async function wikiSearch() {
+  const p = {
+    action: 'query', generator: 'search', gsrsearch: `${search.q} hastemplate:"${S().tpl}"`.trim(), gsrlimit: '50', gsroffset: String(search.start),
+    gsrnamespace: '0', prop: 'pageimages|description', piprop: 'thumbnail', pithumbsize: '500', pilicense: 'any', pilimit: 'max', format: 'json', origin: '*',
+  };
+  if (search.pop) p.gsrsort = 'incoming_links_desc'; // assuntos: os mais conhecidos primeiro
+  const j = await getJSON('https://pt.wikipedia.org/w/api.php?' + new URLSearchParams(p), 15000);
+  const pages = j.query ? Object.values(j.query.pages).sort((a, b) => a.index - b.index) : [];
+  let ok = pages.filter((x) => mediaOk(x.description, true));
+  if (!ok.length && !search.pop) ok = pages.filter((x) => mediaOk(x.description, false) && (section !== 'doramas' || !x.description || RE_SHOW.test(x.description)));
+  return { items: ok.map(fromWiki), total: search.start + pages.length + (j.continue ? 1 : 0), raw: pages.length };
+}
+async function enrichMedia(b) {
+  try {
+    const j = await getJSON('https://pt.wikipedia.org/w/api.php?' + new URLSearchParams({
+      action: 'query', pageids: String(b.wikiId), prop: 'extracts', exintro: '1', explaintext: '1', format: 'json', origin: '*' }));
+    const pg = j.query && Object.values(j.query.pages)[0];
+    if (pg && pg.extract) b.description = cleanText(pg.extract);
+  } catch { /* fica sem texto */ }
+  b.enriched = true;
+}
+function watchLinks(b) {
+  const t = encodeURIComponent(b.title);
+  const list = [
+    { label: 'JustWatch (mostra em qual streaming está)', url: `https://www.justwatch.com/br/busca?q=${t}` },
+    { label: 'Netflix', url: `https://www.netflix.com/search?q=${t}` },
+    { label: 'Prime Video', url: `https://www.primevideo.com/search?phrase=${t}` },
+    { label: 'Globoplay', url: `https://globoplay.globo.com/busca/?q=${t}` },
+    { label: 'Trailer no YouTube', url: `https://www.youtube.com/results?search_query=${encodeURIComponent('trailer ' + b.title + ' ' + (b.year || ''))}` },
+    { label: 'Procurar “onde assistir” no Google', url: `https://www.google.com/search?q=${encodeURIComponent('onde assistir ' + b.title)}` },
+  ];
+  if (section === 'doramas') list.splice(1, 0, { label: 'Viki (doramas)', url: `https://www.viki.com/search?q=${t}` });
+  return list;
+}
+
 const titleMatch = (a, b) => {
   const x = norm(a).slice(0, 30), y = norm(b).slice(0, 30);
   return !!x && !!y && (x.startsWith(y) || y.startsWith(x));
@@ -195,6 +294,7 @@ const authorMatch = (list, name) => {
 
 // Busca downloads gratuitos (Open Library / Internet Archive, Project Gutenberg) e descrição extra
 async function enrich(b) {
+  if (b.kind) return enrichMedia(b);
   const author = b.authors[0] || '';
   const tasks = [];
   let ptDesc = '';
@@ -301,12 +401,12 @@ function cardHTML(b) {
     ${prog >= 0 ? `<div class="bar" title="${prog}% lido"><i style="width:${prog}%"></i></div>` : ''}
     <div class="meta">
       <h3 data-act="open">${esc(b.title)}</h3>
-      <p>${esc(b.authors.join(', ') || 'Autor desconhecido')}</p>
+      <p>${esc(b.authors.join(', ') || (b.kind ? '' : 'Autor desconhecido'))}</p>
       ${e && e.rating ? `<p class="stars-sm" aria-label="Nota ${e.rating}">${'★'.repeat(e.rating)}${'☆'.repeat(5 - e.rating)}</p>` : ''}
     </div>
     ${e && e.file ? `<button class="btn small primary" data-act="read">📖 ${readPct(e) ? `Continuar · ${readPct(e)}%` : 'Ler'}</button>`
       : autoUrl(b) ? `<button class="btn small primary" data-act="fetch-file" data-url="${esc(autoUrl(b))}">📖 Ler grátis agora</button>` : ''}
-    <button class="btn small ${e ? 'ghost' : ''}" data-act="${e ? 'open' : 'want'}">${e ? '✓ Na estante' : '+ Desejo'}</button>
+    <button class="btn small ${e ? 'ghost' : ''}" data-act="${e ? 'open' : 'want'}">${e ? (b.kind ? '✓ Na lista' : '✓ Na estante') : '+ ' + STATUS.want}</button>
   </article>`;
 }
 
@@ -317,13 +417,14 @@ function skeletons(n = 12) {
 function setStatusMsg(msg) { $('#status').textContent = msg; }
 
 function renderGenres() {
-  $('#genres').innerHTML = GENRES.map((g, i) => `<button class="chip" data-act="genre" data-i="${i}">${esc(g[0])}</button>`).join('');
+  $('#genres').innerHTML = genresNow().map((g, i) => `<button class="chip" data-act="genre" data-i="${i}">${esc(g[0])}</button>`).join('');
 }
 
 /* ========== Busca ========== */
 // Com idioma escolhido, junta Google Books (edições no idioma, com preço) e Open Library (edições no idioma);
 // sem idioma, usa o Google e só recorre à Open Library se ele falhar.
 async function fetchPage() {
+  if (!isBooks()) return wikiSearch().catch(() => null);
   const g = search.source !== 'openlibrary' ? googleSearch().catch(() => null) : Promise.resolve(null);
   if (!search.lang) {
     const r = await g;
@@ -365,11 +466,13 @@ async function runSearch(reset = true) {
   grid.insertAdjacentHTML('beforeend', fresh.map((b) => cardHTML(books.get(b.id))).join(''));
   search.start += res.raw != null ? res.raw : res.items.length;
   search.total = res.total;
-  setStatusMsg(grid.children.length ? '' : 'Nenhum livro encontrado. Tente outras palavras ou "Todos os idiomas".');
+  setStatusMsg(grid.children.length ? '' : (isBooks() ? 'Nenhum livro encontrado. Tente outras palavras ou "Todos os idiomas".' : `Nada encontrado em ${S().name}. Tente o nome original ou outras palavras.`));
   $('#moreBtn').hidden = !((res.raw || res.items.length) > 0 && search.start < res.total);
 }
 
-function startSearch(q, label, free) {
+function startSearch(q, label, free, pop = false, re = null) {
+  search.pop = pop;
+  search.re = re;
   search.q = q;
   search.label = label;
   search.free = free;
@@ -406,7 +509,7 @@ function removeBook(id) {
   delete shelf[id];
   saveShelf();
   refresh(id);
-  toast(`“${e.book.title}” removido da estante`);
+  toast(`“${e.book.title}” removido`);
 }
 
 function refresh(id) {
@@ -451,14 +554,14 @@ function renderGoal() {
   $('#goalPanel').innerHTML = `
     <div class="goal-ring" style="--p:${pct}"><span>${target ? pct + '%' : '—'}</span></div>
     <div class="goal-info">
-      <strong>Meta de leitura ${year} · ${esc(profile)}</strong>
-      <p>${target ? `${done} de ${target} livros lidos` : `${done} livro(s) lido(s) este ano. Defina uma meta!`}</p>
-      <label>Meta: <input id="goalInput" type="number" min="0" max="999" value="${target || ''}" placeholder="ex.: 12"> livros</label>
+      <strong>${S().goal} ${year} · ${esc(profile)}</strong>
+      <p>${target ? `${done} de ${target} ${S().many} ${S().done}` : `${done} ${S().done} este ano. Defina uma meta!`}</p>
+      <label>Meta: <input id="goalInput" type="number" min="0" max="999" value="${target || ''}" placeholder="ex.: 12"> ${S().many}</label>
     </div>
     <div class="goal-stats">
-      <div><b>${Object.values(shelf).filter((e) => e.status === 'want').length}</b><span>Desejos</span></div>
-      <div><b>${Object.values(shelf).filter((e) => e.status === 'reading').length}</b><span>Lendo</span></div>
-      <div><b>${Object.values(shelf).filter((e) => e.status === 'read').length}</b><span>Lidos</span></div>
+      <div><b>${Object.values(shelf).filter((e) => e.status === 'want').length}</b><span>${STATUS.want}</span></div>
+      <div><b>${Object.values(shelf).filter((e) => e.status === 'reading').length}</b><span>${STATUS.reading}</span></div>
+      <div><b>${Object.values(shelf).filter((e) => e.status === 'read').length}</b><span>${STATUS.read}</span></div>
     </div>`;
 }
 
@@ -499,8 +602,8 @@ function renderShelf() {
   const empty = $('#shelfEmpty');
   empty.hidden = list.length > 0;
   empty.textContent = entries.length
-    ? 'Nenhum livro com esse filtro.'
-    : `A estante de ${profile} está vazia. Vá em “Descobrir”, encontre livros e toque em “+ Desejo”.`;
+    ? 'Nada com esse filtro.'
+    : `A lista de ${S().many} de ${profile} está vazia. Vá em “Descobrir”, encontre ${S().many} e toque em “+ ${STATUS.want}”.`;
 }
 
 /* ========== Estantes por pessoa ========== */
@@ -511,8 +614,66 @@ function avatarHTML(p) {
 }
 function renderProfiles() {
   $('#profiles').innerHTML = PROFILES.map((p) =>
-    `<button class="profile ${p === profile ? 'on' : ''}" data-act="profile" data-p="${esc(p)}" title="Estante de ${esc(p)} (segure 3 segundos no círculo para colocar uma foto)">${avatarHTML(p)}${esc(p)}</button>`).join('');
-  $('#shelfLabel').textContent = `Estante de ${profile}`;
+    `<button class="profile ${p === profile ? 'on' : ''}" data-act="profile" data-p="${esc(p)}" title="Listas de ${esc(p)} (segure 3 segundos no círculo para colocar uma foto)">${avatarHTML(p)}${esc(p)}</button>`).join('');
+  $('#shelfLabel').textContent = `${S().shelf} de ${profile}`;
+}
+
+function loadShelf() {
+  shelf = loadJSON(storeKey(), {});
+  goals = loadJSON(goalKey(), {});
+  Object.entries(shelf).forEach(([id, e]) => { if (e && e.book) books.set(id, e.book); else delete shelf[id]; });
+  shelfFilter = 'all';
+  tagFilter = '';
+  saveShelf();
+}
+
+/* ========== Abertura e seções ========== */
+function applySection(s, quiet) {
+  if (!SECTIONS[s]) return;
+  $$('dialog[open]').forEach((d) => d.close());
+  section = s;
+  STATUS = S().status;
+  localStorage.setItem(SECTION_KEY, s);
+  document.body.dataset.section = s;
+  loadShelf();
+  renderProfiles();
+  $('#brandSub').textContent = `${S().icon} ${S().name}`;
+  $('#q').placeholder = S().ph;
+  $('#q').value = '';
+  $('#pickBtn').textContent = `🎲 Escolher próximo ${S().one}`;
+  $('#importListBtn').textContent = isBooks() ? '📋 Importar lista de títulos (Kindle, Apple Books…)' : `📋 Importar lista de ${S().many}`;
+  $('#shelfSearch').placeholder = `Filtrar ${S().many}…`;
+  renderGenres();
+  $('#genres .chip').classList.add('on');
+  const g = genresNow()[0];
+  startSearch(g[1], g[0], false, !isBooks());
+  showView('discover');
+  if (!quiet) toast(`${S().icon} ${S().name}`);
+}
+
+function renderHome() {
+  $('#homeCards').innerHTML = Object.entries(SECTIONS).map(([k, v], i) => {
+    const n = Object.keys(loadJSON(storeKey(k), {})).length;
+    return `<button class="home-card hc-${k}" style="--i:${i}" data-act="section" data-s="${k}">
+      <span class="hc-icon">${v.icon}</span><strong>${v.name}</strong>
+      <small>${n ? `${n} na lista de ${esc(profile)}` : 'avaliar e guardar interesses'}</small></button>`;
+  }).join('');
+}
+function showHome() {
+  $$('dialog[open]').forEach((d) => d.close());
+  renderHome();
+  const h = $('#home');
+  h.hidden = false;
+  h.classList.remove('leaving');
+  h.classList.remove('play');
+  void h.offsetWidth; // reinicia a animação
+  h.classList.add('play');
+}
+function leaveHome(s) {
+  const h = $('#home');
+  if (s !== section) applySection(s, true); else showView('discover');
+  h.classList.add('leaving');
+  setTimeout(() => { h.hidden = true; h.classList.remove('leaving'); }, 480);
 }
 
 function switchProfile(p) {
@@ -520,16 +681,11 @@ function switchProfile(p) {
   $$('dialog[open]').forEach((d) => d.close());
   profile = p;
   localStorage.setItem(PROFILE_KEY, p);
-  shelf = loadJSON(storeKey(), {});
-  goals = loadJSON(goalKey(), {});
-  Object.entries(shelf).forEach(([id, e]) => { if (e && e.book) books.set(id, e.book); else delete shelf[id]; });
-  shelfFilter = 'all';
-  tagFilter = '';
-  saveShelf();
+  loadShelf();
   renderProfiles();
   $$('#results .card:not(.sk)').forEach((c) => { const b = books.get(c.dataset.id); if (b) c.outerHTML = cardHTML(b); });
   if (!$('#view-shelf').hidden) renderShelf();
-  toast(`Estante de ${p}`);
+  toast(`${S().shelf} de ${p}`);
 }
 
 // Foto da pessoa: segurar o botão por 3 segundos e soltar abre a escolha da foto
@@ -584,7 +740,7 @@ $('#photoInput').addEventListener('change', async (ev) => {
 /* ========== Detalhes ========== */
 function descHTML(b) {
   if (b.description) return b.description.split(/\n+/).filter(Boolean).map((p) => `<p>${esc(p)}</p>`).join('');
-  return `<p class="muted">${b.enriched ? 'Sem sinopse disponível para esta edição.' : 'Carregando sinopse…'}</p>`;
+  return `<p class="muted">${b.enriched ? 'Sem texto disponível.' : 'Carregando…'}</p>`;
 }
 
 function dedupe(arr) {
@@ -596,6 +752,9 @@ function linkList(arr, cls) {
       <span>${esc(l.label)}</span>${l.price ? `<b>${esc(l.price)}</b>` : '<i>↗</i>'}</a>`).join('');
 }
 function linksHTML(b) {
+  if (b.kind) return `<div class="lgroup">${linkList(watchLinks(b), 'buy')}</div>
+    <p class="muted small">Os links abrem a busca de cada serviço; nem todo título está em todos.
+    ${b.info ? ` <a href="${esc(b.info)}" target="_blank" rel="noopener noreferrer">Página na Wikipédia ↗</a>` : ''}</p>`;
   const dl = dedupe(b.download), rd = dedupe(b.read), buy = dedupe([...b.buy, ...storeLinks(b)]);
   return `
     <div class="lgroup"><h4>⬇️ Baixar grátis</h4>${dl.length ? linkList(dl, 'dl')
@@ -623,11 +782,10 @@ function detailHTML(b) {
       ${facts ? `<ul class="facts">${facts}</ul>` : ''}
       ${b.categories.length ? `<div class="tags">${b.categories.map((c) => `<span>${esc(c)}</span>`).join('')}</div>` : ''}
       <div id="d-shelf" class="d-shelf"></div>
-      <h3>Ler no app</h3>
-      <div id="d-reader"></div>
-      <h3>Sinopse</h3>
+      ${b.kind ? '' : '<h3>Ler no app</h3><div id="d-reader"></div>'}
+      <h3>${b.kind ? 'Sobre' : 'Sinopse'}</h3>
       <div id="d-desc" class="desc">${descHTML(b)}</div>
-      <h3>Onde conseguir</h3>
+      <h3>${b.kind ? 'Onde assistir' : 'Onde conseguir'}</h3>
       <div id="d-links">${linksHTML(b)}</div>
     </div>
   </div>`;
@@ -642,16 +800,19 @@ function renderDetailShelf(id) {
     ${e ? '<button class="pill danger" data-act="remove">Remover</button>' : ''}</div>`;
   if (e) {
     const pages = e.book.pages || 0;
-    html += `<div class="rate"><span>Minha nota:</span>${[1, 2, 3, 4, 5].map((n) =>
+    html += `<div class="rate"><span>Minha avaliação:</span>${[1, 2, 3, 4, 5].map((n) =>
       `<button class="star ${n <= e.rating ? 'on' : ''}" data-act="rate" data-rate="${n}" aria-label="${n} estrela(s)">★</button>`).join('')}</div>`;
-    if (e.status === 'reading') {
+    if (e.status === 'reading' && e.book.kind === 'show') {
+      html += `<div class="progress-edit"><label>Parei na temporada <input id="seasonInput" type="number" min="0" max="99" value="${e.season || ''}"></label>
+        <label>episódio <input id="episodeInput" type="number" min="0" max="9999" value="${e.episode || ''}"></label></div>`;
+    } else if (e.status === 'reading' && !e.book.kind) {
       html += `<div class="progress-edit"><label>Estou na página <input id="pageInput" type="number" min="0" ${pages ? `max="${pages}"` : ''} value="${e.page || ''}"> ${pages ? `de ${pages}` : ''}</label>
         ${pages ? `<div class="bar big"><i style="width:${progressOf(e)}%"></i></div>` : ''}</div>`;
     }
     html += `<label class="field">Etiquetas <small>(separe por vírgula)</small>
-        <input id="tagsInput" type="text" value="${esc((e.tags || []).join(', '))}" placeholder="ex.: presente, clube do livro, férias"></label>
+        <input id="tagsInput" type="text" value="${esc((e.tags || []).join(', '))}" placeholder="${e.book.kind ? 'ex.: ver com a família, indicação, favorito' : 'ex.: presente, clube do livro, férias'}"></label>
       <label class="field">Minhas anotações
-        <textarea id="notesInput" rows="3" placeholder="O que achei, citações, quem indicou…">${esc(e.notes || '')}</textarea></label>`;
+        <textarea id="notesInput" rows="3" placeholder="O que achei, quem indicou…">${esc(e.notes || '')}</textarea></label>`;
   }
   box.innerHTML = html;
 }
@@ -685,8 +846,8 @@ function openPicker() {
   d.innerHTML = `<div class="pick-wrap">
     <button class="close" data-act="close" aria-label="Fechar">✕</button>
     <h2>🎲 Qual será o próximo?</h2>
-    <p class="muted">Sorteio entre os desejos da estante de ${esc(profile)}.</p>
-    <label class="pick-filter">Tamanho:
+    <p class="muted">Sorteio entre os itens “${STATUS.want}” de ${esc(profile)} em ${S().name}.</p>
+    <label class="pick-filter" ${isBooks() ? '' : 'hidden'}>Tamanho:
       <select id="pickPages">
         <option value="0">Qualquer</option>
         <option value="200">Até 200 páginas</option>
@@ -711,8 +872,8 @@ function roll() {
   if (!c.length) {
     delete d.dataset.id;
     box.innerHTML = `<p class="empty-pick">${Object.values(shelf).some((e) => e.status === 'want')
-      ? 'Nenhum livro da lista de desejos cabe nesse filtro.'
-      : 'A lista de desejos está vazia. Adicione alguns livros em “Descobrir” e volte aqui!'}</p>`;
+      ? 'Nada da lista cabe nesse filtro.'
+      : `Ainda não há ${S().many} marcados como “${STATUS.want}”. Adicione alguns em “Descobrir” e volte aqui!`}</p>`;
     actions.innerHTML = '<button class="btn primary" data-act="go-discover">Ir para Descobrir</button>';
     return;
   }
@@ -735,7 +896,7 @@ function roll() {
           ${short ? `<p class="pick-desc">${esc(short)}</p>` : ''}</div></div>`;
       actions.innerHTML = `<button class="btn" data-act="reroll">🎲 Sortear outro</button>
         <button class="btn" data-act="pick-open">Ver detalhes</button>
-        <button class="btn primary" data-act="pick-start">📖 Começar a ler</button>`;
+        <button class="btn primary" data-act="pick-start">${isBooks() ? '📖 Começar a ler' : '▶ Começar a ver'}</button>`;
     }
   }, 70);
 }
@@ -746,9 +907,10 @@ function openImportList() {
   delete d.dataset.id;
   d.innerHTML = `<div class="pick-wrap">
     <button class="close" data-act="close" aria-label="Fechar">✕</button>
-    <h2>📋 Importar lista de livros</h2>
-    <p class="muted">Cole aqui os títulos da sua biblioteca do Kindle, Apple Books, Google Play Livros, Skeelo ou de qualquer outra lista, <strong>um livro por linha</strong>. Pode incluir o autor: “Título - Autor”.</p>
-    <textarea id="listText" rows="9" placeholder="Dom Casmurro - Machado de Assis&#10;O Pequeno Príncipe&#10;Torto Arado - Itamar Vieira Junior"></textarea>
+    <h2>📋 Importar lista de ${S().many}</h2>
+    <p class="muted">${isBooks() ? 'Cole aqui os títulos da sua biblioteca do Kindle, Apple Books, Google Play Livros, Skeelo ou de qualquer outra lista, <strong>um livro por linha</strong>. Pode incluir o autor: “Título - Autor”.'
+      : 'Cole aqui os nomes, <strong>um por linha</strong>.'}</p>
+    <textarea id="listText" rows="9" placeholder="${isBooks() ? 'Dom Casmurro - Machado de Assis&#10;O Pequeno Príncipe&#10;Torto Arado - Itamar Vieira Junior' : 'Um nome por linha'}"></textarea>
     <label class="pick-filter">Adicionar como:
       <select id="listStatus">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
     <div id="listProgress" class="muted"></div>
@@ -759,10 +921,11 @@ function openImportList() {
 
 async function findOne(q) {
   const saved = { ...search };
-  Object.assign(search, { q, lang: '', free: false, start: 0 });
+  Object.assign(search, { q, lang: '', free: false, start: 0, pop: false, re: null });
   try {
     let res;
-    try { res = await googleSearch(); } catch { res = await olSearch(); }
+    if (!isBooks()) res = await wikiSearch();
+    else try { res = await googleSearch(); } catch { res = await olSearch(); }
     return res.items[0] || null;
   } catch { return null; } finally { Object.assign(search, saved); }
 }
@@ -784,7 +947,7 @@ async function runImportList(btn) {
     if (b && !titleMatch(b.title, title)) b = null;
     if (!b) {
       manual++;
-      b = { id: 'm:' + hash(norm(lines[i])), source: 'manual', title: title.trim(), subtitle: '', authors: rest.length ? [rest.join(' ').trim()] : [],
+      b = { id: 'm:' + hash(section + norm(lines[i])), source: 'manual', kind: isBooks() ? undefined : (section === 'filmes' ? 'movie' : 'show'), title: title.trim(), subtitle: '', authors: rest.length ? [rest.join(' ').trim()] : [],
         year: '', publisher: '', pages: 0, categories: [], language: '', isbn: '', cover: '', coverLarge: '', description: '', info: '',
         download: [], read: [], buy: [], enriched: false };
     } else found++;
@@ -797,16 +960,16 @@ async function runImportList(btn) {
     await new Promise((r) => setTimeout(r, 250));
   }
   btn.disabled = false;
-  prog.innerHTML = `<strong>Pronto!</strong> ${found} encontrado(s) com capa e sinopse${manual ? `, ${manual} adicionado(s) só com o título` : ''}${dup ? `, ${dup} já estava(m) na estante` : ''}.`;
+  prog.innerHTML = `<strong>Pronto!</strong> ${found} encontrado(s) com capa${manual ? `, ${manual} adicionado(s) só com o título` : ''}${dup ? `, ${dup} já estava(m) na lista` : ''}.`;
   renderShelf();
 }
 
 /* ========== Backup ========== */
 function exportBackup() {
-  const data = JSON.stringify({ app: 'livros-de-moema', version: 1, profile, exportedAt: new Date().toISOString(), shelf, goals }, null, 2);
+  const data = JSON.stringify({ app: 'livros-de-moema', version: 1, section, profile, exportedAt: new Date().toISOString(), shelf, goals }, null, 2);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
-  a.download = `livros-de-moema-${profile.toLowerCase()}-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `listas-de-moca-${section}-${profile.toLowerCase()}-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
@@ -815,6 +978,7 @@ async function importBackup(file) {
   try {
     const data = JSON.parse(await file.text());
     if (!data || typeof data.shelf !== 'object') throw new Error('formato');
+    if ((data.section || 'livros') !== section) { toast(`Esse backup é de ${SECTIONS[data.section] ? SECTIONS[data.section].name : 'outra seção'}. Abra essa seção para importar.`); return; }
     let n = 0;
     for (const [id, e] of Object.entries(data.shelf)) {
       if (!e || !e.book || !e.book.title || !STATUS[e.status]) continue;
@@ -831,7 +995,7 @@ async function importBackup(file) {
     if (data.goals && typeof data.goals === 'object') { goals = { ...goals, ...data.goals }; localStorage.setItem(goalKey(), JSON.stringify(goals)); }
     saveShelf();
     renderShelf();
-    toast(`${n} livro(s) importado(s)`);
+    toast(`${n} importado(s)`);
   } catch {
     toast('Arquivo de backup inválido');
   }
@@ -855,11 +1019,13 @@ document.addEventListener('click', (ev) => {
   switch (act) {
     case 'tab': showView(el.dataset.view); break;
     case 'profile': switchProfile(el.dataset.p); break;
+    case 'home': showHome(); break;
+    case 'section': leaveHome(el.dataset.s); break;
     case 'genre': {
-      const g = GENRES[Number(el.dataset.i)];
+      const g = genresNow()[Number(el.dataset.i)];
       $$('#genres .chip').forEach((c) => c.classList.toggle('on', c === el));
       $('#q').value = '';
-      startSearch(g[1], g[0], !!g[2]);
+      startSearch(g[1], g[0], !!g[2], !isBooks(), g[3] || null);
       break;
     }
     case 'more': runSearch(false); break;
@@ -914,6 +1080,8 @@ document.addEventListener('input', (ev) => {
   if (!e || !t.closest('#d-shelf')) return;
   if (t.id === 'notesInput') e.notes = t.value;
   if (t.id === 'tagsInput') e.tags = [...new Set(t.value.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean))];
+  if (t.id === 'seasonInput') e.season = Math.max(0, parseInt(t.value, 10) || 0);
+  if (t.id === 'episodeInput') e.episode = Math.max(0, parseInt(t.value, 10) || 0);
   if (t.id === 'pageInput') {
     const pages = e.book.pages || 0;
     e.page = Math.max(0, parseInt(t.value, 10) || 0);
@@ -965,11 +1133,8 @@ document.addEventListener('change', (ev) => {
 });
 
 /* ========== Início ========== */
-saveShelf();
-renderProfiles();
-renderGenres();
-$('#genres .chip').classList.add('on');
-startSearch(GENRES[0][1], GENRES[0][0], false);
+applySection(section, true);
+showHome();
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});

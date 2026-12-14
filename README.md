@@ -1,5 +1,7 @@
 # 📚 Listas de Moca
 
+**Quatro seções, escolhidas na abertura animada:** 📚 Livros, 📺 Séries, 🌸 Doramas e 🎬 Filmes. Em cada uma, cada pessoa tem a sua lista de interesse ("Quero ver" / "Assistindo" / "Já vi", ou "Desejo" / "Lendo" / "Lido" nos livros), avaliação de 1 a 5 estrelas, etiquetas, anotações, meta do ano e sorteio do próximo. Séries, doramas e filmes vêm da Wikipédia em português (nome, cartaz e texto), com links de onde assistir. Toque no nome do app, no canto, para voltar à abertura.
+
 App para **catalogar, ler, ouvir e escolher o próximo livro**.
 
 ## O que ele faz

@@ -314,3 +314,59 @@ footer { text-align: center; color: var(--muted); font-size: 13px; padding: 30px
   .pick { grid-template-columns: 100px 1fr; }
   .goal-stats { width: 100%; justify-content: space-around; }
 }
+
+
+/* ===== Abertura animada e seções ===== */
+button.brand { background: none; border: 0; color: inherit; cursor: pointer; text-align: left; padding: 0; font: inherit; }
+button.brand span { display: block; }
+body:not([data-section="livros"]) .only-books { display: none !important; }
+.progress-edit input[type="number"] { width: 70px; }
+
+.home { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; overflow: auto; padding: 24px 16px;
+  background: radial-gradient(120% 90% at 50% 0%, #2f5a4c 0%, #1f3d34 45%, #12251f 100%); color: #fff;
+  transition: opacity .45s ease, transform .45s ease; }
+.home[hidden] { display: none; }
+.home.leaving { opacity: 0; transform: scale(1.08); pointer-events: none; }
+.home-in { position: relative; width: min(760px, 100%); text-align: center; }
+.home-logo { border-radius: 22px; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
+.home-title { font: 700 clamp(34px, 8vw, 58px)/1.05 var(--serif); margin: 14px 0 6px; letter-spacing: .5px; }
+.home-title span { display: inline-block; }
+.home-title span:last-child { color: #f0c36a; }
+.home-sub { margin: 0 0 22px; opacity: .85; font-size: 17px; }
+.home-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.home-card { --c: #c8902e; border: 0; cursor: pointer; color: #fff; font: inherit; border-radius: 20px; padding: 22px 10px 18px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 170px; justify-content: center;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 92%, #fff) 0%, color-mix(in srgb, var(--c) 70%, #000) 100%);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .3), inset 0 1px 0 rgba(255, 255, 255, .25); transition: transform .18s ease, box-shadow .18s ease; }
+.home-card:hover, .home-card:focus-visible { transform: translateY(-6px) scale(1.03); box-shadow: 0 16px 32px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .25); }
+.home-card:active { transform: scale(.97); }
+.home-card strong { font: 700 22px/1.1 var(--serif); }
+.home-card small { opacity: .9; font-size: 12.5px; line-height: 1.25; }
+.hc-icon { font-size: 46px; line-height: 1; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .3)); }
+.hc-livros { --c: #c8902e; } .hc-series { --c: #3d6fb6; } .hc-doramas { --c: #d2608c; } .hc-filmes { --c: #7a4fb5; }
+.home-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.home-bg i { position: absolute; bottom: -60px; font-style: normal; font-size: 34px; opacity: .16; }
+.home-bg i:nth-child(1) { left: 6%; } .home-bg i:nth-child(2) { left: 20%; } .home-bg i:nth-child(3) { left: 34%; } .home-bg i:nth-child(4) { left: 48%; }
+.home-bg i:nth-child(5) { left: 62%; } .home-bg i:nth-child(6) { left: 74%; } .home-bg i:nth-child(7) { left: 86%; } .home-bg i:nth-child(8) { left: 94%; }
+
+@keyframes homePop { 0% { opacity: 0; transform: scale(.3) rotate(-25deg); } 70% { transform: scale(1.12) rotate(4deg); } 100% { opacity: 1; transform: none; } }
+@keyframes homeWord { from { opacity: 0; transform: translateY(26px) rotate(-4deg); } to { opacity: 1; transform: none; } }
+@keyframes homeFade { from { opacity: 0; } to { opacity: .85; } }
+@keyframes homeCard { 0% { opacity: 0; transform: translateY(60px) scale(.8) rotate(6deg); } 70% { transform: translateY(-8px) scale(1.03); } 100% { opacity: 1; transform: none; } }
+@keyframes homeBob { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-7px) rotate(6deg); } }
+@keyframes homeFloat { from { transform: translateY(0) rotate(0); } to { transform: translateY(-115vh) rotate(40deg); } }
+.home.play .home-logo { animation: homePop .7s cubic-bezier(.2, .9, .3, 1.2) both; }
+.home.play .home-title span { animation: homeWord .55s ease both; }
+.home.play .home-title span:nth-child(1) { animation-delay: .35s; }
+.home.play .home-title span:nth-child(2) { animation-delay: .5s; }
+.home.play .home-title span:nth-child(3) { animation-delay: .65s; }
+.home.play .home-sub { animation: homeFade .6s ease .95s both; }
+.home.play .home-card { animation: homeCard .6s cubic-bezier(.2, .9, .3, 1.1) both; animation-delay: calc(1.05s + var(--i) * .13s); }
+.home.play .hc-icon { animation: homeBob 2.6s ease-in-out infinite; animation-delay: calc(1.8s + var(--i) * .2s); }
+.home.play .home-bg i { animation: homeFloat 14s linear infinite; }
+.home.play .home-bg i:nth-child(2) { animation-duration: 18s; animation-delay: 2s; } .home.play .home-bg i:nth-child(3) { animation-duration: 12s; animation-delay: 4s; }
+.home.play .home-bg i:nth-child(4) { animation-duration: 20s; animation-delay: 1s; } .home.play .home-bg i:nth-child(5) { animation-duration: 15s; animation-delay: 6s; }
+.home.play .home-bg i:nth-child(6) { animation-duration: 17s; animation-delay: 3s; } .home.play .home-bg i:nth-child(7) { animation-duration: 13s; animation-delay: 7s; }
+.home.play .home-bg i:nth-child(8) { animation-duration: 19s; animation-delay: 5s; }
+@media (max-width: 640px) { .home-cards { grid-template-columns: repeat(2, 1fr); } .home-card { min-height: 140px; } }
+@media (prefers-reduced-motion: reduce) { .home.play * { animation: none !important; } }
