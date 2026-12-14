@@ -239,6 +239,7 @@ function fromWiki(p) {
   const img = p.thumbnail ? safeUrl(p.thumbnail.source) : '';
   return {
     id: 'wp:' + p.pageid, source: 'wikipedia', kind: section === 'filmes' ? 'movie' : 'show', wikiId: p.pageid,
+    wd: (p.pageprops && p.pageprops.wikibase_item) || '',
     title: p.title.replace(/\s*\([^)]*\)\s*$/, '') || p.title, subtitle: '',
     authors: desc ? [desc.charAt(0).toUpperCase() + desc.slice(1)] : [],
     year: ((desc + ' ' + paren).match(/\b(19|20)\d{2}\b/) || [''])[0], publisher: '', pages: 0,
@@ -250,27 +251,65 @@ function fromWiki(p) {
 async function wikiSearch() {
   const p = {
     action: 'query', generator: 'search', gsrsearch: `${search.q} hastemplate:"${S().tpl}"`.trim(), gsrlimit: '50', gsroffset: String(search.start),
-    gsrnamespace: '0', prop: 'pageimages|description', piprop: 'thumbnail', pithumbsize: '500', pilicense: 'any', pilimit: 'max', format: 'json', origin: '*',
+    gsrnamespace: '0', prop: 'pageimages|description|pageprops', ppprop: 'wikibase_item', pplimit: 'max', piprop: 'thumbnail', pithumbsize: '500', pilicense: 'any', pilimit: 'max', format: 'json', origin: '*',
   };
   if (search.pop) p.gsrsort = 'incoming_links_desc'; // assuntos: os mais conhecidos primeiro
   const j = await getJSON('https://pt.wikipedia.org/w/api.php?' + new URLSearchParams(p), 15000);
   const pages = j.query ? Object.values(j.query.pages).sort((a, b) => a.index - b.index) : [];
   let ok = pages.filter((x) => mediaOk(x.description, true));
   if (!ok.length && !search.pop) ok = pages.filter((x) => mediaOk(x.description, false) && (section !== 'doramas' || !x.description || RE_SHOW.test(x.description)));
-  return { items: ok.map(fromWiki), total: search.start + pages.length + (j.continue ? 1 : 0), raw: pages.length };
+  const items = ok.map(fromWiki);
+  setTimeout(() => fillRatings(items), 50);
+  return { items, total: search.start + pages.length + (j.continue ? 1 : 0), raw: pages.length };
+}
+// Busca de uma vez o código IMDb de cada resultado (Wikidata) e mostra a nota nos cartões
+async function fillRatings(items) {
+  const list = items.map((x) => books.get(x.id) || x).filter((b) => /^Q\d+$/.test(b.wd || '') && !b.imdbId);
+  if (!list.length) return;
+  try {
+    const query = `SELECT ?i ?t WHERE { VALUES ?i { ${list.map((b) => 'wd:' + b.wd).join(' ')} } ?i wdt:P345 ?t }`;
+    const j = await getJSON('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(query), 15000);
+    const map = new Map(j.results.bindings.map((r) => [r.i.value.split('/').pop(), r.t.value]));
+    await Promise.all(list.map(async (b) => {
+      const tt = map.get(b.wd);
+      if (!/^tt\d+$/.test(tt || '')) return;
+      b.imdbId = tt;
+      b.imdbRating = await imdbRating(tt);
+      if (b.imdbRating) $$(`#results .card[data-id="${CSS.escape(b.id)}"]`).forEach((c) => { c.outerHTML = cardHTML(b); });
+    }));
+  } catch { /* sem nota desta vez */ }
+}
+// Nota do IMDb: o app traz as notas oficiais (arquivo público do IMDb) em pedaços pequenos na pasta imdb/
+const imdbShards = new Map();
+async function imdbRating(tt) {
+  const n = parseInt(String(tt).slice(2), 10);
+  if (!n) return 0;
+  const k = String(n % 1).padStart(2, '0');
+  if (!imdbShards.has(k)) imdbShards.set(k, getJSON(`imdb/${k}.json`).catch(() => ({})));
+  return (await imdbShards.get(k))[n] || 0;
 }
 async function enrichMedia(b) {
+  if (!b.wikiId) { b.enriched = true; return; }
   try {
     const j = await getJSON('https://pt.wikipedia.org/w/api.php?' + new URLSearchParams({
-      action: 'query', pageids: String(b.wikiId), prop: 'extracts', exintro: '1', explaintext: '1', format: 'json', origin: '*' }));
+      action: 'query', pageids: String(b.wikiId), prop: 'extracts|pageprops', ppprop: 'wikibase_item', exintro: '1', explaintext: '1', format: 'json', origin: '*' }));
     const pg = j.query && Object.values(j.query.pages)[0];
     if (pg && pg.extract) b.description = cleanText(pg.extract);
-  } catch { /* fica sem texto */ }
+    const q = pg && pg.pageprops && pg.pageprops.wikibase_item;
+    if (q && !b.imdbId) {
+      const w = await getJSON('https://www.wikidata.org/w/api.php?' + new URLSearchParams({
+        action: 'wbgetclaims', entity: q, property: 'P345', format: 'json', origin: '*' }));
+      const c = (w.claims && w.claims.P345 || [])[0];
+      const tt = c && c.mainsnak && c.mainsnak.datavalue && c.mainsnak.datavalue.value;
+      if (/^tt\d+$/.test(tt || '')) { b.imdbId = tt; b.imdbRating = await imdbRating(tt); }
+    }
+  } catch { /* fica sem texto ou sem nota */ }
   b.enriched = true;
 }
 function watchLinks(b) {
   const t = encodeURIComponent(b.title);
   const list = [
+    ...(b.imdbId ? [{ label: 'Página no IMDb (nota, elenco, trailer)', url: `https://www.imdb.com/title/${b.imdbId}/` }] : []),
     { label: 'JustWatch (mostra em qual streaming está)', url: `https://www.justwatch.com/br/busca?q=${t}` },
     { label: 'Netflix', url: `https://www.netflix.com/search?q=${t}` },
     { label: 'Prime Video', url: `https://www.primevideo.com/search?phrase=${t}` },
@@ -402,6 +441,7 @@ function cardHTML(b) {
     <div class="meta">
       <h3 data-act="open">${esc(b.title)}</h3>
       <p>${esc(b.authors.join(', ') || (b.kind ? '' : 'Autor desconhecido'))}</p>
+      ${b.imdbRating ? `<p class="imdb-sm">IMDb ${esc(b.imdbRating.toFixed(1).replace('.', ','))}</p>` : ''}
       ${e && e.rating ? `<p class="stars-sm" aria-label="Nota ${e.rating}">${'★'.repeat(e.rating)}${'☆'.repeat(5 - e.rating)}</p>` : ''}
     </div>
     ${e && e.file ? `<button class="btn small primary" data-act="read">📖 ${readPct(e) ? `Continuar · ${readPct(e)}%` : 'Ler'}</button>`
@@ -770,6 +810,7 @@ function detailHTML(b) {
     b.pages && `<li><span>Páginas</span>${esc(b.pages)}</li>`,
     b.publisher && `<li><span>Editora</span>${esc(b.publisher)}</li>`,
     b.language && `<li><span>Idioma</span>${esc(b.language.toUpperCase())}</li>`,
+    b.imdbRating && `<li><span>Nota IMDb</span>⭐ ${esc(b.imdbRating.toFixed(1).replace('.', ','))} / 10</li>`,
     b.isbn && `<li><span>ISBN</span>${esc(b.isbn)}</li>`,
   ].filter(Boolean).join('');
   return `<div class="detail">
@@ -779,7 +820,7 @@ function detailHTML(b) {
       <h2>${esc(b.title)}</h2>
       ${b.subtitle ? `<p class="sub">${esc(b.subtitle)}</p>` : ''}
       <p class="authors">${esc(b.authors.join(', ') || 'Autor desconhecido')}</p>
-      ${facts ? `<ul class="facts">${facts}</ul>` : ''}
+      <div id="d-facts">${facts ? `<ul class="facts">${facts}</ul>` : ''}</div>
       ${b.categories.length ? `<div class="tags">${b.categories.map((c) => `<span>${esc(c)}</span>`).join('')}</div>` : ''}
       <div id="d-shelf" class="d-shelf"></div>
       ${b.kind ? '' : '<h3>Ler no app</h3><div id="d-reader"></div>'}
@@ -833,6 +874,9 @@ async function openDetail(id) {
     if (d.open && d.dataset.id === id) {
       $('#d-desc').innerHTML = descHTML(b);
       $('#d-links').innerHTML = linksHTML(b);
+      const tmp = document.createElement('div');
+      tmp.innerHTML = detailHTML(b);
+      $('#d-facts').innerHTML = tmp.querySelector('#d-facts').innerHTML;
       renderReaderBox(id);
     }
     refresh(id);
