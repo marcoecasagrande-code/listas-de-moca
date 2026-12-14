@@ -164,7 +164,9 @@ async function googleSearch() {
   let j;
   try { j = await getJSON('https://www.googleapis.com/books/v1/volumes?' + p); }
   catch (e) { googleBlockedUntil = Date.now() + 10 * 60 * 1000; throw e; } // evita repetir por 10 min
-  return { items: (j.items || []).map(fromGoogle), total: j.totalItems || 0 };
+  // o Google trata o idioma só como preferência: aqui ficam apenas os livros realmente no idioma pedido
+  const items = (j.items || []).map(fromGoogle).filter((b) => !search.lang || (b.language || '').toLowerCase().startsWith(search.lang));
+  return { items, total: j.totalItems || 0, raw: (j.items || []).length };
 }
 
 async function olSearch() {
@@ -319,6 +321,28 @@ function renderGenres() {
 }
 
 /* ========== Busca ========== */
+// Com idioma escolhido, junta Google Books (edições no idioma, com preço) e Open Library (edições no idioma);
+// sem idioma, usa o Google e só recorre à Open Library se ele falhar.
+async function fetchPage() {
+  const g = search.source !== 'openlibrary' ? googleSearch().catch(() => null) : Promise.resolve(null);
+  if (!search.lang) {
+    const r = await g;
+    if (r) return r;
+    search.source = 'openlibrary';
+    return olSearch().catch(() => null);
+  }
+  const [gr, or] = await Promise.all([g, olSearch().catch(() => null)]);
+  if (!gr && !or) return null;
+  const seen = new Set();
+  const items = [...(gr ? gr.items : []), ...(or ? or.items : [])].filter((b) => {
+    const k = norm(b.title).slice(0, 40) + '|' + surname(b.authors[0] || '');
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  return { items, total: Math.max(gr ? gr.total : 0, or ? or.total : 0), raw: Math.max(gr ? gr.raw : 0, or ? or.raw : 0) };
+}
+
 async function runSearch(reset = true) {
   const token = ++searchToken;
   const grid = $('#results');
@@ -331,15 +355,7 @@ async function runSearch(reset = true) {
   setStatusMsg(reset ? '' : 'Carregando…');
   $('#moreBtn').hidden = true;
 
-  let res = null;
-  try {
-    res = search.source === 'google' ? await googleSearch() : await olSearch();
-  } catch {
-    if (search.source === 'google') {
-      search.source = 'openlibrary';
-      try { res = await olSearch(); } catch { res = null; }
-    }
-  }
+  const res = await fetchPage();
   if (token !== searchToken) return;
   if (reset) grid.innerHTML = '';
   if (!res) { setStatusMsg('Não foi possível buscar agora. Verifique sua conexão e tente de novo.'); return; }
