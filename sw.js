@@ -1,5 +1,5 @@
 ﻿// Service worker: permite instalar o app e abrir sem internet (estante e livros salvos continuam acessÃ­veis).
-const CACHE = 'moema-v15';
+const CACHE = 'moema-v16';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'reader.js', 'manifest.webmanifest', 'icon.svg'];
 const CDN = 'https://cdn.jsdelivr.net';
 
