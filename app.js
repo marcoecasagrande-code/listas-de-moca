@@ -3,7 +3,7 @@
 /* ========== Configuração ==========
    Opcional: cole aqui uma chave da Google Books API para não depender da cota gratuita compartilhada.
    Veja como criar no README (seção "Chave do Google Books"). Sem chave o app funciona e usa a Open Library quando o Google recusar. */
-const GOOGLE_API_KEY = '';
+const GOOGLE_API_KEY = 'AIzaSyD8XlmZN2ednkISeS2LD7CtcJIWS8os1vw'; // restrita à Books API e ao site marcoecasagrande-code.github.io
 
 /* ========== Utilitários ========== */
 const $ = (s, el = document) => el.querySelector(s);
