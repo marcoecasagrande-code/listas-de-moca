@@ -841,11 +841,17 @@ function renderDetailShelf(id) {
     ${e ? '<button class="pill danger" data-act="remove">Remover</button>' : ''}</div>`;
   if (e) {
     const pages = e.book.pages || 0;
+    if (e.status === 'read' && e.book.kind) {
+      html += `<p class="done-note">✅ ${e.book.kind === 'movie' ? 'Assistido' : 'Finalizado'}${e.finishedAt ? ' em ' + new Date(e.finishedAt).toLocaleDateString('pt-BR') : ''}. Dê a sua nota abaixo.</p>`;
+    }
     html += `<div class="rate"><span>Minha avaliação:</span>${[1, 2, 3, 4, 5].map((n) =>
       `<button class="star ${n <= e.rating ? 'on' : ''}" data-act="rate" data-rate="${n}" aria-label="${n} estrela(s)">★</button>`).join('')}</div>`;
     if (e.status === 'reading' && e.book.kind === 'show') {
       html += `<div class="progress-edit"><label>Parei na temporada <input id="seasonInput" type="number" min="0" max="99" value="${e.season || ''}"></label>
-        <label>episódio <input id="episodeInput" type="number" min="0" max="9999" value="${e.episode || ''}"></label></div>`;
+        <label>episódio <input id="episodeInput" type="number" min="0" max="9999" value="${e.episode || ''}"></label></div>
+        <button class="btn done-btn" data-act="status" data-status="read">✅ Terminei ${section === 'series' ? 'a série toda' : 'o dorama todo'}</button>`;
+    } else if (e.status === 'reading' && e.book.kind === 'movie') {
+      html += '<button class="btn done-btn" data-act="status" data-status="read">✅ Terminei de assistir</button>';
     } else if (e.status === 'reading' && !e.book.kind) {
       html += `<div class="progress-edit"><label>Estou na página <input id="pageInput" type="number" min="0" ${pages ? `max="${pages}"` : ''} value="${e.page || ''}"> ${pages ? `de ${pages}` : ''}</label>
         ${pages ? `<div class="bar big"><i style="width:${progressOf(e)}%"></i></div>` : ''}</div>`;
