@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Livros de Moema</title>
+  <meta name="description" content="Catalogue, descubra, leia e escolha seus próximos livros. Capas, sinopses e onde baixar ou comprar.">
+  <meta name="theme-color" content="#1f3d34">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="icon.svg" alt="" width="34" height="34">
+      <div>
+        <strong>Livros de Moema</strong>
+        <small>biblioteca virtual</small>
+      </div>
+    </div>
+    <div id="profiles" class="profiles" aria-label="De quem é a estante"></div>
+    <nav class="tabs">
+      <button class="tab on" data-act="tab" data-view="discover">Descobrir</button>
+      <button class="tab" data-act="tab" data-view="shelf"><span id="shelfLabel">Minha estante</span> <span id="shelfCount" class="count">0</span></button>
+    </nav>
+    <button class="btn primary" data-act="pick">🎲 Escolher próximo livro</button>
+  </header>
+
+  <main>
+    <section id="view-discover" class="view">
+      <form id="searchForm" class="search" autocomplete="off">
+        <input id="q" type="search" placeholder="Busque por título, autor, ISBN ou assunto…" aria-label="Buscar livros">
+        <select id="lang" aria-label="Idioma">
+          <option value="pt">Português</option>
+          <option value="">Todos os idiomas</option>
+          <option value="en">Inglês</option>
+          <option value="es">Espanhol</option>
+        </select>
+        <label class="chk"><input type="checkbox" id="freeOnly"> Só grátis</label>
+        <button class="btn primary" type="submit">Buscar</button>
+      </form>
+      <div id="genres" class="chips"></div>
+      <h2 id="resultsTitle" class="section-title"></h2>
+      <div id="results" class="grid"></div>
+      <p id="status" class="status"></p>
+      <div class="center"><button id="moreBtn" class="btn" data-act="more" hidden>Carregar mais</button></div>
+    </section>
+
+    <section id="view-shelf" class="view" hidden>
+      <div id="goalPanel" class="goal"></div>
+      <div id="continueRow" class="continue"></div>
+      <div class="shelf-bar">
+        <div id="shelfFilters" class="chips"></div>
+        <div class="shelf-tools">
+          <input id="shelfSearch" type="search" placeholder="Filtrar minha estante…" aria-label="Filtrar estante">
+          <select id="shelfSort" aria-label="Ordenar">
+            <option value="recent">Mais recentes</option>
+            <option value="title">Título (A–Z)</option>
+            <option value="author">Autor (A–Z)</option>
+            <option value="rating">Minha nota</option>
+          </select>
+        </div>
+      </div>
+      <div id="tagFilters" class="chips tags-row"></div>
+      <div id="shelfGrid" class="grid"></div>
+      <p id="shelfEmpty" class="status" hidden></p>
+      <div class="backup">
+        <button class="btn primary" data-act="import-list">📋 Importar lista de títulos (Kindle, Apple Books…)</button>
+        <button class="btn" data-act="export">⬇ Exportar backup</button>
+        <label class="btn">⬆ Importar backup<input type="file" id="importFile" accept="application/json,.json" hidden></label>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="detail" class="modal"></dialog>
+  <dialog id="picker" class="modal picker"></dialog>
+
+  <!-- Leitor de livros -->
+  <dialog id="reader" class="reader" data-theme="sepia">
+    <div class="r-top">
+      <button class="r-btn" data-act="r-close" aria-label="Fechar leitor">← Voltar</button>
+      <div id="r-title" class="r-title"></div>
+      <div class="r-tools">
+        <button class="r-btn speak" data-act="r-speak" id="r-speakBtn" title="Ouvir o livro em voz alta">🔊 Ouvir</button>
+        <button class="r-btn" data-act="r-toc" id="r-tocBtn" aria-label="Sumário" title="Sumário">☰</button>
+        <button class="r-btn" data-act="r-font" data-d="-10" aria-label="Diminuir letra" title="Diminuir letra">A−</button>
+        <button class="r-btn" data-act="r-font" data-d="10" aria-label="Aumentar letra" title="Aumentar letra">A+</button>
+        <button class="r-btn" data-act="r-theme" aria-label="Trocar tema" title="Tema: claro, sépia ou escuro">◐</button>
+      </div>
+    </div>
+    <div class="r-stage">
+      <div id="r-view" class="r-view"></div>
+      <div id="r-toc" class="r-toc" hidden></div>
+      <div id="r-msg" class="r-msg" hidden></div>
+    </div>
+    <div id="r-audio" class="r-audio" hidden>
+      <span>🔊 Lendo em voz alta</span>
+      <label>Ler: <select id="r-amode">
+        <option value="book">o livro (vira as páginas sozinho)</option>
+        <option value="page">só esta página</option>
+      </select></label>
+      <label>Velocidade: <select id="r-rate">
+        <option value="0.8">Devagar</option>
+        <option value="1">Normal</option>
+        <option value="1.25">Rápida</option>
+        <option value="1.5">Mais rápida</option>
+        <option value="1.8">Muito rápida</option>
+      </select></label>
+      <small>Para ouvir só um trecho, selecione o texto antes de tocar em “Ouvir”.</small>
+    </div>
+    <div class="r-bottom">
+      <button class="r-btn big" data-act="r-prev" aria-label="Página anterior">‹</button>
+      <div class="r-prog">
+        <input type="range" id="r-range" min="0" max="1000" step="1" value="0" aria-label="Posição no livro">
+        <span id="r-pct">0%</span>
+      </div>
+      <button class="r-btn big" data-act="r-next" aria-label="Próxima página">›</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <footer>
+    <strong>Livros de Moema</strong> · Dados de <a href="https://books.google.com" target="_blank" rel="noopener">Google Books</a>,
+    <a href="https://openlibrary.org" target="_blank" rel="noopener">Open Library</a> e
+    <a href="https://www.gutenberg.org" target="_blank" rel="noopener">Project Gutenberg</a>.
+    Downloads indicados apenas de fontes gratuitas e legais. Sua estante e seus livros ficam salvos neste aparelho.
+  </footer>
+
+  <script src="app.js"></script>
+  <script src="reader.js"></script>
+</body>
+</html>

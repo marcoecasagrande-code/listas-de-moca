@@ -1,0 +1,14 @@
+{
+  "name": "Livros de Moema",
+  "short_name": "Livros de Moema",
+  "description": "Catalogue, descubra, leia e escolha seus próximos livros.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f1e7",
+  "theme_color": "#1f3d34",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

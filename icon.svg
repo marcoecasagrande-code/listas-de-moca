@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a5346"/>
+      <stop offset="1" stop-color="#16302a"/>
+    </linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c99a5b"/>
+      <stop offset="1" stop-color="#8d6233"/>
+    </linearGradient>
+    <linearGradient id="shade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#000" stop-opacity=".28"/>
+      <stop offset=".25" stop-color="#000" stop-opacity="0"/>
+      <stop offset=".8" stop-color="#fff" stop-opacity=".1"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".18"/>
+    </linearGradient>
+  </defs>
+
+  <!-- fundo -->
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- nicho da estante -->
+  <rect x="72" y="84" width="368" height="348" rx="14" fill="#102520"/>
+
+  <!-- ===== prateleira de cima ===== -->
+  <g>
+    <!-- livro vermelho -->
+    <rect x="92" y="112" width="40" height="130" rx="4" fill="#b4443a"/>
+    <rect x="92" y="130" width="40" height="8" fill="#f1d9a0"/>
+    <rect x="92" y="214" width="40" height="8" fill="#f1d9a0"/>
+    <rect x="104" y="156" width="16" height="40" rx="3" fill="#f1d9a0" opacity=".85"/>
+    <rect x="92" y="112" width="40" height="130" rx="4" fill="url(#shade)"/>
+    <!-- livro creme alto -->
+    <rect x="136" y="98" width="34" height="144" rx="4" fill="#f3e7cb"/>
+    <rect x="136" y="116" width="34" height="5" fill="#b4443a"/>
+    <rect x="136" y="126" width="34" height="3" fill="#b4443a"/>
+    <circle cx="153" cy="176" r="9" fill="none" stroke="#1f3d34" stroke-width="4"/>
+    <rect x="136" y="222" width="34" height="5" fill="#1f3d34"/>
+    <rect x="136" y="98" width="34" height="144" rx="4" fill="url(#shade)"/>
+    <!-- livro azul fino -->
+    <rect x="174" y="124" width="24" height="118" rx="3" fill="#3d6fb6"/>
+    <rect x="174" y="140" width="24" height="4" fill="#dfe9f7"/>
+    <rect x="182" y="158" width="8" height="52" rx="2" fill="#dfe9f7" opacity=".8"/>
+    <rect x="174" y="124" width="24" height="118" rx="3" fill="url(#shade)"/>
+    <!-- livro dourado grosso -->
+    <rect x="202" y="106" width="48" height="136" rx="5" fill="#c8902e"/>
+    <rect x="202" y="122" width="48" height="6" fill="#6b4a12"/>
+    <rect x="202" y="220" width="48" height="6" fill="#6b4a12"/>
+    <path d="M226 150l7 14 15 2-11 11 3 15-14-7-14 7 3-15-11-11 15-2z" fill="#fff4d6" transform="translate(0 6) scale(.9) translate(25 14)"/>
+    <rect x="202" y="106" width="48" height="136" rx="5" fill="url(#shade)"/>
+    <!-- livro verde -->
+    <rect x="254" y="118" width="30" height="124" rx="4" fill="#2f8a5b"/>
+    <rect x="254" y="134" width="30" height="5" fill="#d9f0e2"/>
+    <rect x="254" y="144" width="30" height="5" fill="#d9f0e2"/>
+    <rect x="254" y="216" width="30" height="5" fill="#d9f0e2"/>
+    <rect x="254" y="118" width="30" height="124" rx="4" fill="url(#shade)"/>
+    <!-- livro inclinado roxo -->
+    <g transform="rotate(14 322 242)">
+      <rect x="296" y="110" width="36" height="132" rx="4" fill="#7a4f9a"/>
+      <rect x="296" y="128" width="36" height="6" fill="#eadcf5"/>
+      <rect x="306" y="150" width="16" height="46" rx="3" fill="#eadcf5" opacity=".8"/>
+      <rect x="296" y="214" width="36" height="6" fill="#eadcf5"/>
+      <rect x="296" y="110" width="36" height="132" rx="4" fill="url(#shade)"/>
+    </g>
+    <!-- vasinho com planta -->
+    <path d="M384 242h36l-5-34h-26z" fill="#c9764a"/>
+    <rect x="380" y="202" width="44" height="10" rx="3" fill="#dd8a5c"/>
+    <path d="M402 202c0-26-8-44-22-52 2 22 8 40 22 52z" fill="#4fae7c"/>
+    <path d="M402 202c0-30 6-52 22-62 0 26-6 48-22 62z" fill="#3c9567"/>
+    <path d="M402 202c-2-16-10-28-24-32 4 16 10 26 24 32z" fill="#6cc493"/>
+  </g>
+  <!-- tábua de cima -->
+  <rect x="64" y="242" width="384" height="22" rx="6" fill="url(#wood)"/>
+  <rect x="64" y="260" width="384" height="6" rx="3" fill="#000" opacity=".25"/>
+
+  <!-- ===== prateleira de baixo ===== -->
+  <g>
+    <!-- pilha deitada -->
+    <rect x="92" y="382" width="120" height="28" rx="4" fill="#3d6fb6"/>
+    <rect x="108" y="382" width="6" height="28" fill="#dfe9f7"/>
+    <rect x="186" y="382" width="6" height="28" fill="#dfe9f7"/>
+    <rect x="100" y="356" width="104" height="26" rx="4" fill="#f3e7cb"/>
+    <rect x="116" y="356" width="5" height="26" fill="#b4443a"/>
+    <rect x="140" y="364" width="44" height="10" rx="3" fill="#b4443a" opacity=".8"/>
+    <rect x="110" y="332" width="86" height="24" rx="4" fill="#b4443a"/>
+    <rect x="124" y="332" width="5" height="24" fill="#f1d9a0"/>
+    <rect x="178" y="332" width="5" height="24" fill="#f1d9a0"/>
+    <!-- livros em pé -->
+    <rect x="226" y="284" width="36" height="126" rx="4" fill="#2f6b57"/>
+    <rect x="226" y="300" width="36" height="6" fill="#f1d9a0"/>
+    <rect x="236" y="322" width="16" height="50" rx="3" fill="#f1d9a0" opacity=".85"/>
+    <rect x="226" y="388" width="36" height="6" fill="#f1d9a0"/>
+    <rect x="226" y="284" width="36" height="126" rx="4" fill="url(#shade)"/>
+
+    <rect x="266" y="298" width="26" height="112" rx="3" fill="#e0a43a"/>
+    <rect x="266" y="312" width="26" height="4" fill="#6b4a12"/>
+    <rect x="266" y="320" width="26" height="4" fill="#6b4a12"/>
+    <rect x="266" y="390" width="26" height="4" fill="#6b4a12"/>
+    <rect x="266" y="298" width="26" height="112" rx="3" fill="url(#shade)"/>
+
+    <rect x="296" y="276" width="44" height="134" rx="5" fill="#8c3b52"/>
+    <rect x="296" y="294" width="44" height="7" fill="#f6d7de"/>
+    <path d="M318 318c-10-12-24 2 0 22 24-20 10-34 0-22z" fill="#f6d7de"/>
+    <rect x="308" y="352" width="20" height="5" rx="2" fill="#f6d7de"/>
+    <rect x="296" y="386" width="44" height="7" fill="#f6d7de"/>
+    <rect x="296" y="276" width="44" height="134" rx="5" fill="url(#shade)"/>
+
+    <rect x="344" y="306" width="28" height="104" rx="3" fill="#f3e7cb"/>
+    <rect x="344" y="320" width="28" height="5" fill="#3d6fb6"/>
+    <rect x="353" y="338" width="10" height="42" rx="2" fill="#3d6fb6" opacity=".8"/>
+    <rect x="344" y="306" width="28" height="104" rx="3" fill="url(#shade)"/>
+
+    <rect x="376" y="290" width="38" height="120" rx="4" fill="#2b4f8c"/>
+    <rect x="376" y="306" width="38" height="6" fill="#c8902e"/>
+    <circle cx="395" cy="344" r="10" fill="#c8902e"/>
+    <rect x="376" y="388" width="38" height="6" fill="#c8902e"/>
+    <rect x="376" y="290" width="38" height="120" rx="4" fill="url(#shade)"/>
+  </g>
+  <!-- tábua de baixo -->
+  <rect x="64" y="410" width="384" height="24" rx="6" fill="url(#wood)"/>
+  <rect x="64" y="430" width="384" height="6" rx="3" fill="#000" opacity=".25"/>
+  <!-- laterais -->
+  <rect x="64" y="78" width="16" height="356" rx="6" fill="url(#wood)"/>
+  <rect x="432" y="78" width="16" height="356" rx="6" fill="url(#wood)"/>
+  <rect x="64" y="72" width="384" height="18" rx="6" fill="url(#wood)"/>
+</svg>
