@@ -432,3 +432,13 @@ body:not([data-section="livros"]) .only-books { display: none !important; }
 .ticket ul { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 3px; font-size: 14px; }
 .ticket li span { display: inline-block; min-width: 82px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
 .ticket a { font-weight: 600; font-size: 14px; }
+
+/* Cartão de Doramas com foto (arquivo capa-doramas.jpg); sem o arquivo, fica só o degradê rosa */
+.hc-doramas { position: relative; overflow: hidden; justify-content: flex-end; text-shadow: 0 1px 6px rgba(60, 10, 35, .8);
+  background: linear-gradient(180deg, rgba(210, 96, 140, .10) 0%, rgba(150, 45, 95, .55) 55%, rgba(95, 20, 60, .92) 100%), url("capa-doramas.jpg") center 22% / cover no-repeat, linear-gradient(160deg, #d9749b, #93375f); }
+.hc-doramas .hc-icon { font-size: 26px; position: absolute; top: 10px; right: 12px; }
+
+/* Cartão de Séries com foto (arquivo capa-series.png) */
+.hc-series { position: relative; overflow: hidden; justify-content: flex-end; text-shadow: 0 1px 6px rgba(8, 20, 45, .85);
+  background: linear-gradient(180deg, rgba(61, 111, 182, .08) 0%, rgba(40, 80, 145, .50) 55%, rgba(18, 40, 85, .93) 100%), url("capa-series.png") center 18% / cover no-repeat, linear-gradient(160deg, #5a86c6, #274a80); }
+.hc-series .hc-icon { font-size: 26px; position: absolute; top: 10px; right: 12px; }

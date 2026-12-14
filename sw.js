@@ -1,5 +1,5 @@
-// Service worker: permite instalar o app e abrir sem internet (estante e livros salvos continuam acessíveis).
-const CACHE = 'moema-v11';
+﻿// Service worker: permite instalar o app e abrir sem internet (estante e livros salvos continuam acessÃ­veis).
+const CACHE = 'moema-v12';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'reader.js', 'manifest.webmanifest', 'icon.svg'];
 const CDN = 'https://cdn.jsdelivr.net';
 
@@ -17,7 +17,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
 
-  // Bibliotecas do leitor (versão fixa): guarda na primeira vez e depois usa o que está guardado.
+  // Bibliotecas do leitor (versÃ£o fixa): guarda na primeira vez e depois usa o que estÃ¡ guardado.
   if (url.origin === CDN) {
     e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((r) => {
       const copy = r.clone();
@@ -27,10 +27,10 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Arquivos do próprio app: tenta a rede primeiro (para pegar atualizações) e usa o cache se estiver offline.
+  // Arquivos do prÃ³prio app: tenta a rede primeiro (para pegar atualizaÃ§Ãµes) e usa o cache se estiver offline.
   if (url.origin !== self.location.origin) return;
   e.respondWith(
-    fetch(e.request, { cache: 'no-cache' }) // sempre confere no servidor se há versão nova
+    fetch(e.request, { cache: 'no-cache' }) // sempre confere no servidor se hÃ¡ versÃ£o nova
       .then((r) => {
         const copy = r.clone();
         caches.open(CACHE).then((c) => c.put(e.request, copy));
