@@ -1,0 +1,79 @@
+{
+ "updated": "2026-12-14",
+ "items": [
+  {
+   "key": "2026-09-06-coyote-vs-acme",
+   "perfil": "Marco",
+   "filme": "Coyote vs. Acme",
+   "data": "06/09/2026",
+   "hora": "17:00",
+   "cinema": "Cinemark Pátio Savassi",
+   "sala": "Sala 02",
+   "formato": "Legendado 2D",
+   "endereco": "Av. do Contorno, 6061 - Lj 337 - Nível L3, São Pedro, Belo Horizonte",
+   "poster": "https://ingresso-a.akamaihd.net/prd/img/movie/coyote-vs-acme/6d8c7366-d4cb-408c-b3c8-43f2eabcf709.webp",
+   "sinopse": "Em COYOTE VS. ACME, um advogado sem sorte que assume Wile E. como cliente em seu processo contra a Acme por seus produtos defeituosos. No entanto, ele logo descobrirá que seu antigo chefe é o advogado de defesa da empresa processada.",
+   "ano": 2026,
+   "original": "Coyote Vs. Acme",
+   "elenco": [
+    "John Cena",
+    "Will Forte",
+    "Lana Condor"
+   ],
+   "direcao": [
+    "Dave Green"
+   ],
+   "duracao": 103
+  },
+  {
+   "key": "2026-08-02-homem-aranha-um-novo-dia",
+   "perfil": "Marco",
+   "filme": "Homem-Aranha: Um Novo Dia",
+   "data": "02/08/2026",
+   "hora": "15:25",
+   "cinema": "Cineart Del Rey",
+   "sala": "Sala 5",
+   "formato": "Legendado 2D",
+   "endereco": "Av. Presidente Carlos Luz, 3001 - Shopping Del Rey, Caiçara, Belo Horizonte",
+   "poster": "https://ingresso-a.akamaihd.net/prd/img/movie/homem-aranha-um-novo-dia/257f9c31-7c31-4bfd-b903-2b398f4830dc.webp",
+   "sinopse": "Após o fenômeno global de Homem-Aranha: Sem Volta Para Casa, Homem-Aranha: Um Novo Dia marca um capítulo totalmente novo para Peter Parker e o Homem-Aranha. Quatro anos se passaram desde os eventos de Sem Volta Para Casa, e Peter agora é um adulto vivendo completamente sozinho, tendo se apagado voluntariamente da vida e das memórias de quem ama. Combatendo o crime em uma Nova York que já não sabe mais o seu nome, ele se dedica integralmente a proteger a cidade — um Homem-Aranha em tempo integral —, mas, à medida que as exigências aumentam, a pressão desencadeia uma surpreendente evolução física que ameaça sua própria existência, enquanto um estranho padrão de crimes dá origem a uma das ameaças mais poderosas que ele já enfrentou.",
+   "ano": 2026,
+   "original": "Spider-Man: Brand New Day",
+   "elenco": [
+    "Tom Holland",
+    "Zendaya",
+    "Sadie Sink",
+    "Jacob Batalon"
+   ],
+   "direcao": [
+    "Destin Daniel Cretton"
+   ],
+   "duracao": 144
+  },
+  {
+   "key": "2026-07-19-a-odisseia",
+   "perfil": "Marco",
+   "filme": "A Odisseia",
+   "data": "19/07/2026",
+   "hora": "17:10",
+   "cinema": "Cineart Ponteio",
+   "sala": "Sala 1",
+   "formato": "Legendado Premier",
+   "endereco": "Rod. BR-356, 2500, Santa Lúcia, Belo Horizonte",
+   "poster": "https://ingresso-a.akamaihd.net/prd/img/movie/a-odisseia/91713f7f-195b-4d60-89c2-8c94588f7aa5.webp",
+   "sinopse": "Após a Guerra de Troia, Odisseu enfrenta uma perigosa jornada de volta para Ítaca, encontrando criaturas como o Ciclope Polifemo, as Sereias e Calipso pelo caminho.",
+   "ano": 2026,
+   "original": "The Odyssey",
+   "elenco": [
+    "Matt Damon",
+    "Anne Hathaway",
+    "Tom Holland",
+    "Zendaya"
+   ],
+   "direcao": [
+    "Christopher Nolan"
+   ],
+   "duracao": 172
+  }
+ ]
+}

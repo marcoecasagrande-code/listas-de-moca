@@ -5,6 +5,9 @@
    Veja como criar no README (seção "Chave do Google Books"). Sem chave o app funciona e usa a Open Library quando o Google recusar. */
 const GOOGLE_API_KEY = 'AIzaSyD8XlmZN2ednkISeS2LD7CtcJIWS8os1vw'; // restrita à Books API e ao site marcoecasagrande-code.github.io
 
+// Chave do TMDB (catálogo de filmes, séries e doramas: busca, nota, elenco e onde assistir no Brasil)
+const TMDB_KEY = '687312b252799674933c1283026cd22f';
+
 /* ========== Utilitários ========== */
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -66,11 +69,11 @@ const SECTIONS = {
   livros: { name: 'Livros', icon: '📚', one: 'livro', many: 'livros', shelf: 'Estante', status: { want: 'Desejo', reading: 'Lendo', read: 'Lido' },
     sub: 'biblioteca virtual', ph: 'Busque por título, autor, ISBN ou assunto…', goal: 'Meta de leitura', done: 'lidos' },
   series: { name: 'Séries', icon: '📺', one: 'série', many: 'séries', shelf: 'Séries', status: WATCH,
-    sub: 'séries para ver', ph: 'Busque uma série pelo nome…', goal: 'Meta de séries', done: 'vistas', tpl: 'Info/Televisão' },
+    sub: 'séries para ver', ph: 'Busque por nome da série, ator ou diretor…', goal: 'Meta de séries', done: 'vistas', tpl: 'Info/Televisão' },
   doramas: { name: 'Doramas', icon: '🌸', one: 'dorama', many: 'doramas', shelf: 'Doramas', status: WATCH,
-    sub: 'doramas para ver', ph: 'Busque um dorama pelo nome…', goal: 'Meta de doramas', done: 'vistos', tpl: 'Info/Televisão' },
+    sub: 'doramas para ver', ph: 'Busque por nome do dorama, ator ou diretor…', goal: 'Meta de doramas', done: 'vistos', tpl: 'Info/Televisão' },
   filmes: { name: 'Filmes', icon: '🎬', one: 'filme', many: 'filmes', shelf: 'Filmes', status: WATCH,
-    sub: 'filmes para ver', ph: 'Busque um filme pelo nome…', goal: 'Meta de filmes', done: 'vistos', tpl: 'Info/Filme' },
+    sub: 'filmes para ver', ph: 'Busque por nome do filme, ator ou diretor…', goal: 'Meta de filmes', done: 'vistos', tpl: 'Info/Filme' },
 };
 const SECTION_KEY = 'moema.secao';
 let section = SECTIONS[localStorage.getItem(SECTION_KEY)] ? localStorage.getItem(SECTION_KEY) : 'livros';
@@ -81,20 +84,24 @@ const isBooks = () => section === 'livros';
 // Assuntos de séries, doramas e filmes (busca na Wikipédia em português)
 const MEDIA_GENRES = {
   series: [
-    ['⭐ Destaques', '"série de televisão"'], ['Comédia', 'sitcom comédia'], ['Drama', 'série drama'], ['Policial', 'série policial'],
-    ['Ficção científica', 'série "ficção científica"'], ['Fantasia', 'série fantasia'], ['Suspense', 'série suspense'],
-    ['Brasileiras', '"série de televisão brasileira"'], ['Minisséries', 'minissérie'],
+    ['⭐ Em alta', 'trending/tv/week'], ['Mais bem avaliadas', 'tv/top_rated'], ['Comédia', 'discover/tv?with_genres=35'], ['Drama', 'discover/tv?with_genres=18'],
+    ['Crime', 'discover/tv?with_genres=80'], ['Mistério', 'discover/tv?with_genres=9648'], ['Ficção e fantasia', 'discover/tv?with_genres=10765'],
+    ['Ação e aventura', 'discover/tv?with_genres=10759'], ['Animes e animações', 'discover/tv?with_genres=16'], ['Documentários', 'discover/tv?with_genres=99'],
+    ['Brasileiras', 'discover/tv?with_origin_country=BR'],
   ],
   doramas: [
-    ['⭐ Destaques', '"sul-coreana" série'], ['Romance', '"sul-coreana" romance'], ['Comédia romântica', '"sul-coreana" "comédia romântica"'],
-    ['Históricos', '"sul-coreana" histórico'], ['Suspense', '"sul-coreana" suspense'], ['Fantasia', '"sul-coreana" fantasia'],
-    ['Chineses', '"série de televisão chinesa"', false, /chines|taiwan/i],
-    ['Tailandeses', 'tailandesa', false, /tailand/i],
+    ['⭐ Em alta', 'discover/tv?with_origin_country=KR'], ['Mais bem avaliados', 'discover/tv?with_origin_country=KR&sort_by=vote_average.desc&vote_count.gte=200'],
+    ['Novos', 'discover/tv?with_origin_country=KR&first_air_date.gte=NEW'], ['Comédia', 'discover/tv?with_origin_country=KR&with_genres=35'],
+    ['Mistério', 'discover/tv?with_origin_country=KR&with_genres=9648'], ['Fantasia', 'discover/tv?with_origin_country=KR&with_genres=10765'],
+    ['Crime', 'discover/tv?with_origin_country=KR&with_genres=80'], ['Ação', 'discover/tv?with_origin_country=KR&with_genres=10759'],
+    ['Chineses', 'discover/tv?with_origin_country=CN'], ['Japoneses', 'discover/tv?with_origin_country=JP'], ['Tailandeses', 'discover/tv?with_origin_country=TH'],
   ],
   filmes: [
-    ['⭐ Destaques', ''], ['Ação', 'filme de ação'], ['Comédia', 'filme de comédia'], ['Romance', 'filme de romance'], ['Drama', 'filme de drama'],
-    ['Terror', 'filme de terror'], ['Suspense', 'filme de suspense'], ['Ficção científica', 'filme de "ficção científica"'],
-    ['Animação', 'filme de animação'], ['Brasileiros', '"filme brasileiro"'], ['Documentários', 'documentário'],
+    ['⭐ Em alta', 'trending/movie/week'], ['🎟️ Em cartaz nos cinemas', 'cartaz-bh'], ['Em breve', 'movie/upcoming'], ['Mais bem avaliados', 'movie/top_rated'],
+    ['Ação', 'discover/movie?with_genres=28'], ['Comédia', 'discover/movie?with_genres=35'], ['Romance', 'discover/movie?with_genres=10749'],
+    ['Drama', 'discover/movie?with_genres=18'], ['Terror', 'discover/movie?with_genres=27'], ['Suspense', 'discover/movie?with_genres=53'],
+    ['Ficção científica', 'discover/movie?with_genres=878'], ['Animação', 'discover/movie?with_genres=16'], ['Família', 'discover/movie?with_genres=10751'],
+    ['Documentários', 'discover/movie?with_genres=99'], ['Brasileiros', 'discover/movie?with_origin_country=BR'],
   ],
 };
 const GENRES = [
@@ -119,6 +126,7 @@ const PROFILES = ['Moema', 'Alice', 'Marco'];
 const PROFILE_KEY = 'moema.perfil';
 let profile = PROFILES.includes(localStorage.getItem(PROFILE_KEY)) ? localStorage.getItem(PROFILE_KEY) : PROFILES[0];
 const storeKey = (s = section) => (s === 'livros' ? `moema.estante.v1.${profile}` : `moema.lista.v1.${s}.${profile}`);
+const storeKeyFor = (p, s = section) => (s === 'livros' ? `moema.estante.v1.${p}` : `moema.lista.v1.${s}.${p}`);
 const goalKey = () => (isBooks() ? `moema.meta.v1.${profile}` : `moema.meta.v1.${section}.${profile}`);
 const genresNow = () => (isBooks() ? GENRES : MEDIA_GENRES[section]);
 const fileKey = (id) => `${profile}|${id}`;
@@ -220,7 +228,147 @@ async function olSearch() {
   return { items: (j.docs || []).map(fromOL).filter(Boolean), total: j.numFound || 0, raw: (j.docs || []).length };
 }
 
-/* ---- Séries, doramas e filmes: Wikipédia em português (título, cartaz e texto em português, sem chave) ---- */
+/* ---- Séries, doramas e filmes: TMDB (catálogo em português, nota, elenco e onde assistir no Brasil) ---- */
+const tm = (path, params = {}) => getJSON('https://api.themoviedb.org/3/' + path + '?' + new URLSearchParams({ api_key: TMDB_KEY, language: 'pt-BR', ...params }), 7000);
+let tmdbDownUntil = 0; // se o TMDB não responder (algumas redes bloqueiam), usa a Wikipédia por 10 minutos e tenta de novo depois
+const COUNTRY = { KR: 'Coreia do Sul', CN: 'China', JP: 'Japão', TW: 'Taiwan', TH: 'Tailândia', HK: 'Hong Kong', BR: 'Brasil', US: 'EUA', GB: 'Reino Unido', ES: 'Espanha', FR: 'França', IT: 'Itália', DE: 'Alemanha', MX: 'México', AR: 'Argentina', CA: 'Canadá', AU: 'Austrália', IN: 'Índia', TR: 'Turquia', PT: 'Portugal' };
+const ASIA = ['KR', 'CN', 'JP', 'TW', 'TH', 'HK'];
+const isDorama = (r) => (r.origin_country || []).some((c) => ASIA.includes(c)) && !(r.genre_ids || []).includes(16);
+function fromTmdb(r, type) {
+  const title = r.title || r.name || 'Sem título';
+  const orig = r.original_title || r.original_name || '';
+  const yr = String(r.release_date || r.first_air_date || '').slice(0, 4);
+  const cc = (r.origin_country || [])[0];
+  return {
+    id: `tm:${type}:${r.id}`, source: 'tmdb', kind: type === 'movie' ? 'movie' : 'show', tmdb: { type, id: r.id },
+    title, subtitle: orig && norm(orig) !== norm(title) ? orig : '',
+    authors: [[type === 'movie' ? 'Filme' : 'Série', yr, COUNTRY[cc] || ''].filter(Boolean).join(' · ')],
+    year: yr, publisher: '', pages: 0, categories: [], language: '', isbn: '',
+    cover: r.poster_path ? `https://image.tmdb.org/t/p/w342${r.poster_path}` : '',
+    coverLarge: r.poster_path ? `https://image.tmdb.org/t/p/w500${r.poster_path}` : '',
+    description: r.overview || '', tmdbRating: r.vote_count >= 5 ? r.vote_average : 0,
+    info: `https://www.themoviedb.org/${type}/${r.id}`, download: [], read: [], buy: [], enriched: false,
+  };
+}
+async function tmdbSearch() {
+  const type = section === 'filmes' ? 'movie' : 'tv';
+  const page = Math.floor(search.start / 20) + 1;
+  if (search.pop) { // assuntos
+    const [path, qs] = search.q.split('?');
+    const extra = Object.fromEntries(new URLSearchParams((qs || '').replace('NEW', `${year - 1}-07-01`)));
+    if (path.startsWith('discover')) {
+      if (!extra.sort_by) extra.sort_by = 'popularity.desc';
+      if (type === 'tv') extra.without_genres = extra.with_genres === '16' ? '10764,10767,10763' : (section === 'doramas' ? '16,10764,10767,10763,10762' : '10764,10767,10763');
+    }
+    const j = await tm(path, { page: String(page), region: 'BR', ...extra });
+    const res = (j.results || []).filter((r) => r.poster_path);
+    return { items: res.map((r) => fromTmdb(r, type)), total: Math.min(j.total_results || 0, 400), raw: (j.results || []).length };
+  }
+  const nq = norm(search.q);
+  const [j, pj] = await Promise.all([
+    tm('search/' + type, { query: search.q, page: String(page), include_adult: 'false' }),
+    page === 1 ? tm('search/person', { query: search.q, include_adult: 'false' }).catch(() => null) : null,
+  ]);
+  let res = j.results || [];
+  if (section === 'doramas') { const asia = res.filter(isDorama); if (asia.length) res = asia; }
+  let people = [], title = '';
+  const person = pj && (pj.results || []).find((p) => norm(p.name) === nq || (nq.length >= 5 && norm(p.name).includes(nq)));
+  if (person) { // busca por ator ou diretor
+    try {
+      const c = await tm(`person/${person.id}/${type}_credits`);
+      const seen = new Set();
+      people = [...(c.cast || []), ...(c.crew || []).filter((x) => x.department === 'Directing' || x.job === 'Creator')]
+        .filter((x) => x.poster_path && !seen.has(x.id) && seen.add(x.id))
+        .filter((x) => type === 'movie' || !(x.genre_ids || []).some((g) => [10767, 10763, 10764].includes(g)))
+        .sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
+      if (people.length) title = `${S().name} com ${person.name}`;
+    } catch { /* segue só com os títulos */ }
+  }
+  const ids = new Set(people.map((x) => x.id));
+  const items = [...people, ...res.filter((r) => !ids.has(r.id))].map((r) => fromTmdb(r, type));
+  return { items, total: people.length ? search.start + (j.results || []).length : (j.total_results || 0), raw: (j.results || []).length, title };
+}
+// Assuntos equivalentes na fonte reserva (Wikipédia)
+function wikiFallback() {
+  if (!search.pop) return wikiSearch();
+  const l = norm(search.label || '');
+  const generic = /em alta|avaliad|cartaz|em breve|novos/.test(l);
+  const country = { chineses: ['chinesa', /chines|taiwan/i], japoneses: ['japonesa', /japon/i], tailandeses: ['tailandesa', /tailand/i] }[l];
+  const saved = { q: search.q, re: search.re };
+  search.q = country ? country[0] : generic ? (section === 'doramas' ? 'sul-coreana' : '') : l.replace(/s$/, '');
+  search.re = country ? country[1] : null;
+  return wikiSearch().finally(() => Object.assign(search, saved));
+}
+// Filmes em cartaz nos cinemas de Belo Horizonte (arquivo cartaz-bh.json, montado a partir da programação da Ingresso.com)
+async function cartazSearch() {
+  const j = await getJSON('cartaz-bh.json', 12000);
+  const when = j.updated ? new Date(j.updated + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '';
+  const items = search.start ? [] : (j.items || []).map((x) => ({
+    id: 'ing:' + x.id, source: 'ingresso', kind: 'movie', title: x.title,
+    subtitle: x.original && norm(x.original) !== norm(x.title) ? x.original : '',
+    authors: [[x.presale && !x.playing ? 'Pré-venda' : 'Em cartaz em BH', x.genres[0] || '', x.age].filter(Boolean).join(' · ')],
+    year: String(x.year || ''), publisher: '', pages: 0, categories: x.genres || [], language: '', isbn: '',
+    cover: safeUrl(x.poster || ''), coverLarge: safeUrl(x.poster || ''), description: x.synopsis || '',
+    runtime: x.duration || 0, cast: x.cast || [], directors: x.directors || [], ticket: safeUrl(x.url || ''),
+    info: '', download: [], read: [], buy: [], enriched: true,
+  }));
+  return { items, total: items.length, raw: items.length, title: `🎟️ Em cartaz nos cinemas de ${j.city || 'BH'}${when ? ' · lista de ' + when : ''}` };
+}
+async function mediaSearch() {
+  if (search.q === 'cartaz-bh') return cartazSearch();
+  if (!TMDB_KEY || Date.now() < tmdbDownUntil) return wikiFallback();
+  try { return await tmdbSearch(); } catch (e) {
+    tmdbDownUntil = Date.now() + 10 * 60e3;
+    toast('O catálogo TMDB não respondeu nesta rede. Usando a Wikipédia por enquanto.');
+    return wikiFallback();
+  }
+}
+async function enrichTmdb(b) {
+  const { type, id } = b.tmdb;
+  try {
+    const d0 = await tm(`${type}/${id}`, { append_to_response: 'external_ids,watch/providers,credits' });
+    if (d0.overview) b.description = d0.overview;
+    else if (!b.description) {
+      const en = await tm(`${type}/${id}`, { language: 'en-US' }).catch(() => null);
+      if (en && en.overview) b.description = en.overview + '\n(Sinopse disponível só em inglês.)';
+    }
+    b.categories = (d0.genres || []).map((g) => g.name);
+    b.runtime = d0.runtime || 0;
+    b.seasons = d0.number_of_seasons || 0;
+    b.episodes = d0.number_of_episodes || 0;
+    const cr = d0.credits || {};
+    b.directors = (type === 'movie' ? (cr.crew || []).filter((c) => c.job === 'Director') : (d0.created_by || [])).map((c) => c.name).slice(0, 4);
+    b.cast = (cr.cast || []).slice(0, 8).map((c) => c.name);
+    if (d0.vote_count >= 5) b.tmdbRating = d0.vote_average;
+    const tt = d0.imdb_id || (d0.external_ids || {}).imdb_id;
+    if (/^tt\d+$/.test(tt || '')) { b.imdbId = tt; b.imdbRating = await imdbRating(tt); }
+    const br = ((d0['watch/providers'] || {}).results || {}).BR;
+    const names = (k) => [...new Set(((br && br[k]) || []).map((p) => p.provider_name))];
+    b.providers = br ? { link: safeUrl(br.link || ''), flatrate: names('flatrate'), free: [...names('free'), ...names('ads')], rent: names('rent'), buy: names('buy') } : null;
+    b.provAt = Date.now();
+    b.enriched = true;
+  } catch { b.enriched = true; }
+}
+function providersHTML(b) {
+  if (b.ticket) return `<div class="prov">
+    <a class="link buy" href="${esc(b.ticket)}" target="_blank" rel="noopener noreferrer"><span>🎟️ Horários, salas e ingressos em BH (Ingresso.com)</span><i>↗</i></a>
+    <a class="link" href="https://www.ingresso.com/minha-conta/meus-pedidos" target="_blank" rel="noopener noreferrer"><span>🎫 Meus ingressos (minha conta na Ingresso.com)</span><i>↗</i></a>
+    <p class="muted small">Programação informada pela Ingresso.com. Confira horários e salas no link antes de sair de casa.</p></div>`;
+  if (!b.tmdb) return '';
+  if (!b.enriched) return '<p class="muted">Procurando onde está passando…</p>';
+  const p = b.providers;
+  const rows = p ? [['📺 Por assinatura', p.flatrate], ['🆓 Grátis', p.free], ['💳 Alugar', p.rent], ['🛒 Comprar', p.buy]].filter((r) => r[1] && r[1].length) : [];
+  if (!rows.length) return '<p class="muted">Não encontrei este título em streaming no Brasil agora (pode estar só no cinema ou ainda não ter chegado).</p>';
+  return `<div class="prov">${rows.map(([l, list]) => `<p><b>${l}:</b> ${list.map((n) => `<span>${esc(n)}</span>`).join('')}</p>`).join('')}
+    ${p.link ? `<a class="link buy" href="${esc(p.link)}" target="_blank" rel="noopener noreferrer"><span>Abrir as opções de onde assistir</span><i>↗</i></a>` : ''}
+    <p class="muted small">Disponibilidade no Brasil informada pelo JustWatch, via TMDB${b.provAt ? ' · conferido em ' + new Date(b.provAt).toLocaleDateString('pt-BR') : ''}.</p></div>`;
+}
+function peopleHTML(b) {
+  const row = (label, list) => (list && list.length ? `<p class="people"><span>${label}</span>${list.map((n) => `<button class="pill" data-act="person" data-n="${esc(n)}" title="Ver outros títulos com ${esc(n)}">${esc(n)}</button>`).join('')}</p>` : '');
+  return row(b.kind === 'movie' ? 'Direção' : 'Criação', b.directors) + row('Elenco', b.cast);
+}
+
+/* ---- Fonte reserva: Wikipédia em português (título, cartaz e texto em português, sem chave) ---- */
 const RE_NOT_SHOW = /programa|reality|telejornal|talk show|game show|luta livre|canal de|emissora|premia/i;
 const RE_SHOW = /s[ée]rie|miniss[ée]rie|sitcom|drama|novela|dorama/i;
 const RE_ASIA = /corean|japon|chines|taiwan|tailand/i;
@@ -333,6 +481,7 @@ const authorMatch = (list, name) => {
 
 // Busca downloads gratuitos (Open Library / Internet Archive, Project Gutenberg) e descrição extra
 async function enrich(b) {
+  if (b.tmdb) return enrichTmdb(b);
   if (b.kind) return enrichMedia(b);
   const author = b.authors[0] || '';
   const tasks = [];
@@ -441,7 +590,8 @@ function cardHTML(b) {
     <div class="meta">
       <h3 data-act="open">${esc(b.title)}</h3>
       <p>${esc(b.authors.join(', ') || (b.kind ? '' : 'Autor desconhecido'))}</p>
-      ${b.imdbRating ? `<p class="imdb-sm">IMDb ${esc(b.imdbRating.toFixed(1).replace('.', ','))}</p>` : ''}
+      ${b.imdbRating ? `<p class="imdb-sm">IMDb ${esc(b.imdbRating.toFixed(1).replace('.', ','))}</p>`
+        : b.tmdbRating ? `<p class="imdb-sm tm">TMDB ${esc(b.tmdbRating.toFixed(1).replace('.', ','))}</p>` : ''}
       ${e && e.rating ? `<p class="stars-sm" aria-label="Nota ${e.rating}">${'★'.repeat(e.rating)}${'☆'.repeat(5 - e.rating)}</p>` : ''}
     </div>
     ${e && e.file ? `<button class="btn small primary" data-act="read">📖 ${readPct(e) ? `Continuar · ${readPct(e)}%` : 'Ler'}</button>`
@@ -464,7 +614,7 @@ function renderGenres() {
 // Com idioma escolhido, junta Google Books (edições no idioma, com preço) e Open Library (edições no idioma);
 // sem idioma, usa o Google e só recorre à Open Library se ele falhar.
 async function fetchPage() {
-  if (!isBooks()) return wikiSearch().catch(() => null);
+  if (!isBooks()) return mediaSearch().catch(() => null);
   const g = search.source !== 'openlibrary' ? googleSearch().catch(() => null) : Promise.resolve(null);
   if (!search.lang) {
     const r = await g;
@@ -499,6 +649,7 @@ async function runSearch(reset = true) {
   const res = await fetchPage();
   if (token !== searchToken) return;
   if (reset) grid.innerHTML = '';
+  if (res && res.title && reset) $('#resultsTitle').textContent = res.title;
   if (!res) { setStatusMsg('Não foi possível buscar agora. Verifique sua conexão e tente de novo.'); return; }
 
   const fresh = res.items.filter((b) => !grid.querySelector(`[data-id="${CSS.escape(b.id)}"]`));
@@ -510,7 +661,9 @@ async function runSearch(reset = true) {
   $('#moreBtn').hidden = !((res.raw || res.items.length) > 0 && search.start < res.total);
 }
 
-function startSearch(q, label, free, pop = false, re = null) {
+function startSearch(q, label, free, pop = false, re = null, user = false) {
+  search.user = user; // busca digitada (o Voltar retorna aos assuntos)
+  if (user && !(history.state && history.state.nav === 'search')) pushNav('search');
   search.pop = pop;
   search.re = re;
   search.q = q;
@@ -711,6 +864,7 @@ function showHome() {
 }
 function leaveHome(s) {
   const h = $('#home');
+  if (!h.hidden) pushNav('section');
   if (s !== section) applySection(s, true); else showView('discover');
   h.classList.add('leaving');
   setTimeout(() => { h.hidden = true; h.classList.remove('leaving'); }, 480);
@@ -792,9 +946,9 @@ function linkList(arr, cls) {
       <span>${esc(l.label)}</span>${l.price ? `<b>${esc(l.price)}</b>` : '<i>↗</i>'}</a>`).join('');
 }
 function linksHTML(b) {
-  if (b.kind) return `<div class="lgroup">${linkList(watchLinks(b), 'buy')}</div>
+  if (b.kind) return `${providersHTML(b)}<div class="lgroup">${b.tmdb || b.ticket ? '<h4>🔎 Procurar em cada serviço</h4>' : ''}${linkList(watchLinks(b), 'buy')}</div>
     <p class="muted small">Os links abrem a busca de cada serviço; nem todo título está em todos.
-    ${b.info ? ` <a href="${esc(b.info)}" target="_blank" rel="noopener noreferrer">Página na Wikipédia ↗</a>` : ''}</p>`;
+    ${b.info ? ` <a href="${esc(b.info)}" target="_blank" rel="noopener noreferrer">${b.tmdb ? 'Página no TMDB' : 'Página na Wikipédia'} ↗</a>` : ''}</p>`;
   const dl = dedupe(b.download), rd = dedupe(b.read), buy = dedupe([...b.buy, ...storeLinks(b)]);
   return `
     <div class="lgroup"><h4>⬇️ Baixar grátis</h4>${dl.length ? linkList(dl, 'dl')
@@ -810,7 +964,11 @@ function detailHTML(b) {
     b.pages && `<li><span>Páginas</span>${esc(b.pages)}</li>`,
     b.publisher && `<li><span>Editora</span>${esc(b.publisher)}</li>`,
     b.language && `<li><span>Idioma</span>${esc(b.language.toUpperCase())}</li>`,
+    b.runtime && `<li><span>Duração</span>${Math.floor(b.runtime / 60) ? Math.floor(b.runtime / 60) + 'h ' : ''}${b.runtime % 60}min</li>`,
+    b.seasons && `<li><span>Temporadas</span>${esc(b.seasons)}</li>`,
+    b.episodes && `<li><span>Episódios</span>${esc(b.episodes)}</li>`,
     b.imdbRating && `<li><span>Nota IMDb</span>⭐ ${esc(b.imdbRating.toFixed(1).replace('.', ','))} / 10</li>`,
+    b.tmdbRating && `<li><span>Nota TMDB</span>⭐ ${esc(b.tmdbRating.toFixed(1).replace('.', ','))} / 10</li>`,
     b.isbn && `<li><span>ISBN</span>${esc(b.isbn)}</li>`,
   ].filter(Boolean).join('');
   return `<div class="detail">
@@ -820,7 +978,7 @@ function detailHTML(b) {
       <h2>${esc(b.title)}</h2>
       ${b.subtitle ? `<p class="sub">${esc(b.subtitle)}</p>` : ''}
       <p class="authors">${esc(b.authors.join(', ') || 'Autor desconhecido')}</p>
-      <div id="d-facts">${facts ? `<ul class="facts">${facts}</ul>` : ''}</div>
+      <div id="d-facts">${facts ? `<ul class="facts">${facts}</ul>` : ''}${b.kind ? peopleHTML(b) : ''}</div>
       ${b.categories.length ? `<div class="tags">${b.categories.map((c) => `<span>${esc(c)}</span>`).join('')}</div>` : ''}
       <div id="d-shelf" class="d-shelf"></div>
       ${b.kind ? '' : '<h3>Ler no app</h3><div id="d-reader"></div>'}
@@ -832,11 +990,91 @@ function detailHTML(b) {
   </div>`;
 }
 
+// Quem assistiu / quem leu: marca para cada pessoa; a nota é dada por ela, na lista dela
+function whoHTML(id) {
+  const pills = PROFILES.map((p) => {
+    const e = p === profile ? shelf[id] : loadJSON(storeKeyFor(p), {})[id];
+    const on = !!(e && e.status === 'read');
+    return `<button class="pill who ${on ? 'on' : ''}" data-act="who" data-p="${esc(p)}" aria-pressed="${on}">${on ? '✓ ' : ''}${esc(p)}${on ? (e.rating ? ` <b>${'★'.repeat(e.rating)}</b>` : ' <i>sem nota</i>') : ''}</button>`;
+  }).join('');
+  return `<div class="who-row"><span>${isBooks() ? 'Quem leu' : 'Quem assistiu'}:</span>${pills}
+    <small>Cada pessoa dá a sua nota na própria lista: toque no nome dela no topo do app.</small></div>`;
+}
+// Ingressos comprados (arquivo ingressos.json, atualizado a partir dos e-mails de compra): entram sozinhos na lista de filmes da pessoa
+async function syncTickets() {
+  let j;
+  try { j = await getJSON('ingressos.json', 10000); } catch { return; }
+  const seen = new Set(loadJSON('moema.ingressos.vistos', []));
+  const added = {};
+  for (const t of (j && j.items) || []) {
+    if (!t.key || !t.filme || seen.has(t.key) || !PROFILES.includes(t.perfil)) continue;
+    const mine = t.perfil === profile && section === 'filmes';
+    const k = storeKeyFor(t.perfil, 'filmes');
+    const st = mine ? shelf : loadJSON(k, {});
+    const [dd, mm, yy] = String(t.data || '').split('/').map(Number);
+    const [hh, mi] = String(t.hora || '12:00').split(':').map(Number);
+    const when = yy ? new Date(yy, mm - 1, dd, hh || 12, mi || 0).getTime() : Date.now();
+    const ticket = { cinema: t.cinema || '', data: t.data || '', hora: t.hora || '', sala: t.sala || '', formato: t.formato || '', endereco: t.endereco || '', fonte: 'Ingresso.com' };
+    const list = Object.values(st);
+    if (!list.some((e) => e.ticket && e.ticket.data === ticket.data && e.ticket.hora === ticket.hora)) {
+      let e = list.find((x) => x.book && x.book.kind === 'movie' && norm(x.book.title) === norm(t.filme));
+      if (e) { e.ticket = e.ticket || ticket; e.updatedAt = Date.now(); }
+      else {
+        const id = 'ingt:' + t.key;
+        const b = {
+          id, source: 'ingresso', kind: 'movie', title: t.filme, subtitle: t.original && norm(t.original) !== norm(t.filme) ? t.original : '',
+          authors: ['Filme · visto no cinema'], year: String(t.ano || yy || ''), publisher: '', pages: 0, categories: [], language: '', isbn: '',
+          cover: safeUrl(t.poster || ''), coverLarge: safeUrl(t.poster || ''), description: t.sinopse || '', runtime: t.duracao || 0,
+          cast: t.elenco || [], directors: t.direcao || [], info: '', download: [], read: [], buy: [], enriched: true,
+        };
+        const past = when < Date.now();
+        st[id] = { book: b, status: past ? 'read' : 'want', rating: 0, notes: '', tags: ['cinema'], page: 0, addedAt: Date.now(), updatedAt: Date.now(), ticket };
+        if (past) st[id].finishedAt = when;
+        if (mine) books.set(id, b);
+      }
+      if (mine) saveShelf(); else localStorage.setItem(k, JSON.stringify(st));
+      added[t.perfil] = (added[t.perfil] || 0) + 1;
+    }
+    seen.add(t.key);
+  }
+  localStorage.setItem('moema.ingressos.vistos', JSON.stringify([...seen]));
+  const who = Object.keys(added);
+  if (who.length) {
+    renderHome();
+    if (!$('#view-shelf').hidden) renderShelf();
+    toast(`🎟️ ${who.map((p) => `${added[p]} ingresso(s) novo(s) em Filmes de ${p}`).join(' · ')}`);
+  }
+}
+// Ingresso de cinema guardado junto do filme (dados copiados da conta na Ingresso.com)
+function ticketHTML(e) {
+  const t = e && e.ticket;
+  if (!t) return '';
+  const row = (l, v) => (v ? `<li><span>${l}</span>${esc(v)}</li>` : '');
+  return `<div class="ticket"><strong>🎟️ Ingresso · ${esc(t.cinema || '')}</strong>
+    <ul>${row('Sessão', [t.data, t.hora].filter(Boolean).join(' às '))}${row('Sala', [t.sala, t.formato].filter(Boolean).join(' · '))}${row('Assentos', t.assentos)}${row('Ingressos', t.tipos)}${row('Total', t.total)}${row('Código', t.codigo)}${row('Endereço', t.endereco)}</ul>
+    <a href="https://www.ingresso.com/minha-conta/meus-pedidos" target="_blank" rel="noopener noreferrer">Abrir o ingresso na ${esc(t.fonte || 'Ingresso.com')} ↗</a></div>`;
+}
+function toggleWho(id, p) {
+  const b = books.get(id);
+  if (!b || !PROFILES.includes(p)) return;
+  const mine = p === profile;
+  const st = mine ? shelf : loadJSON(storeKeyFor(p), {});
+  const e = st[id];
+  const now = Date.now();
+  let on = true;
+  if (e && e.status === 'read') {
+    on = false;
+    if (e.rating || e.notes) { e.status = 'want'; delete e.finishedAt; e.updatedAt = now; } else delete st[id];
+  } else if (e) { e.status = 'read'; e.finishedAt = e.finishedAt || now; e.updatedAt = now; }
+  else st[id] = { book: b, status: 'read', rating: 0, notes: '', tags: [], page: 0, addedAt: now, updatedAt: now, finishedAt: now };
+  if (mine) { saveShelf(); refresh(id); } else { localStorage.setItem(storeKeyFor(p), JSON.stringify(st)); renderDetailShelf(id); }
+  toast(on ? `${p} ${isBooks() ? 'leu' : 'assistiu'} “${b.title}”` : `Desmarcado para ${p}`);
+}
 function renderDetailShelf(id) {
   const e = shelf[id];
   const box = $('#d-shelf');
   if (!box) return;
-  let html = `<div class="status-row">${Object.entries(STATUS).map(([k, v]) =>
+  let html = whoHTML(id) + ticketHTML(e) + `<div class="status-row">${Object.entries(STATUS).map(([k, v]) =>
     `<button class="pill ${e && e.status === k ? 'on' : ''}" data-act="status" data-status="${k}">${v}</button>`).join('')}
     ${e ? '<button class="pill danger" data-act="remove">Remover</button>' : ''}</div>`;
   if (e) {
@@ -844,7 +1082,7 @@ function renderDetailShelf(id) {
     if (e.status === 'read' && e.book.kind) {
       html += `<p class="done-note">✅ ${e.book.kind === 'movie' ? 'Assistido' : 'Finalizado'}${e.finishedAt ? ' em ' + new Date(e.finishedAt).toLocaleDateString('pt-BR') : ''}. Dê a sua nota abaixo.</p>`;
     }
-    html += `<div class="rate"><span>Minha avaliação:</span>${[1, 2, 3, 4, 5].map((n) =>
+    html += `<div class="rate"><span>Avaliação de ${esc(profile)}:</span>${[1, 2, 3, 4, 5].map((n) =>
       `<button class="star ${n <= e.rating ? 'on' : ''}" data-act="rate" data-rate="${n}" aria-label="${n} estrela(s)">★</button>`).join('')}</div>`;
     if (e.status === 'reading' && e.book.kind === 'show') {
       html += `<div class="progress-edit"><label>Parei na temporada <input id="seasonInput" type="number" min="0" max="99" value="${e.season || ''}"></label>
@@ -872,9 +1110,9 @@ async function openDetail(id) {
   d.innerHTML = detailHTML(b);
   renderDetailShelf(id);
   renderReaderBox(id);
-  if (!d.open) d.showModal();
+  if (!d.open) openDlg(d);
   d.scrollTop = 0;
-  if (!b.enriched) {
+  if (!b.enriched || (b.tmdb && Date.now() - (b.provAt || 0) > 3 * 864e5)) { // streaming muda: confere de novo a cada 3 dias
     await enrich(b);
     if (shelf[id]) saveShelf();
     if (d.open && d.dataset.id === id) {
@@ -907,7 +1145,7 @@ function openPicker() {
     <div id="pickResult" class="pick-result"></div>
     <div class="pick-actions" id="pickActions"></div>
   </div>`;
-  if (!d.open) d.showModal();
+  if (!d.open) openDlg(d);
   roll();
 }
 
@@ -966,7 +1204,7 @@ function openImportList() {
     <div id="listProgress" class="muted"></div>
     <div class="pick-actions"><button class="btn primary" data-act="import-run">Importar</button></div>
   </div>`;
-  if (!d.open) d.showModal();
+  if (!d.open) openDlg(d);
 }
 
 async function findOne(q) {
@@ -974,7 +1212,7 @@ async function findOne(q) {
   Object.assign(search, { q, lang: '', free: false, start: 0, pop: false, re: null });
   try {
     let res;
-    if (!isBooks()) res = await wikiSearch();
+    if (!isBooks()) res = await mediaSearch();
     else try { res = await googleSearch(); } catch { res = await olSearch(); }
     return res.items[0] || null;
   } catch { return null; } finally { Object.assign(search, saved); }
@@ -1051,8 +1289,41 @@ async function importBackup(file) {
   }
 }
 
+/* ========== Tema claro / escuro ========== */
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  localStorage.setItem('moema.tema', t);
+  const b = $('#themeBtn');
+  if (b) { b.textContent = t === 'dark' ? '☀️' : '🌙'; b.title = t === 'dark' ? 'Mudar para o tema claro' : 'Mudar para o tema escuro'; }
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.content = t === 'dark' ? '#17231e' : '#1f3d34';
+}
+setTheme(localStorage.getItem('moema.tema') || 'dark');
+
+/* ========== Voltar (botão do app e o voltar do celular) ========== */
+let skipPop = 0;
+function pushNav(nav) { try { history.pushState({ nav }, ''); } catch { /* sem histórico */ } }
+function openDlg(dlg) { dlg.showModal(); pushNav('dialog'); }
+function goBack() { // desfaz um passo: janela aberta → estante → busca → abertura
+  const open = $$('dialog[open]');
+  if (open.length) { skipPop++; open[open.length - 1].close(); setTimeout(() => { skipPop = 0; }, 0); return; }
+  if (!$('#home').hidden) return;
+  if (!$('#view-shelf').hidden) { showView('discover', true); return; }
+  if (search.user) {
+    const g = genresNow()[0];
+    $('#q').value = '';
+    $$('#genres .chip').forEach((c, i) => c.classList.toggle('on', i === 0));
+    startSearch(g[1], g[0], !!g[2], !isBooks(), g[3] || null);
+    return;
+  }
+  showHome();
+}
+function backBtn() { if (history.state && history.state.nav) history.back(); else goBack(); }
+window.addEventListener('popstate', () => { if (skipPop) { skipPop--; return; } goBack(); });
+
 /* ========== Eventos ========== */
-function showView(v) {
+function showView(v, fromBack) {
+  if (v === 'shelf' && $('#view-shelf').hidden && !fromBack) pushNav('shelf');
   $$('.tab').forEach((t) => t.classList.toggle('on', t.dataset.view === v));
   $('#view-discover').hidden = v !== 'discover';
   $('#view-shelf').hidden = v !== 'shelf';
@@ -1070,6 +1341,18 @@ document.addEventListener('click', (ev) => {
     case 'tab': showView(el.dataset.view); break;
     case 'profile': switchProfile(el.dataset.p); break;
     case 'home': showHome(); break;
+    case 'person': {
+      const n = el.dataset.n;
+      $('#detail').close();
+      showView('discover');
+      $('#q').value = n;
+      $$('#genres .chip').forEach((c) => c.classList.remove('on'));
+      startSearch(n, `Resultados para “${n}”`, false, false, null, true);
+      break;
+    }
+    case 'back': backBtn(); break;
+    case 'who': toggleWho(id, el.dataset.p); break;
+    case 'theme': setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); break;
     case 'section': leaveHome(el.dataset.s); break;
     case 'genre': {
       const g = genresNow()[Number(el.dataset.i)];
@@ -1112,6 +1395,10 @@ document.addEventListener('click', (ev) => {
 
 // Fecha o modal ao clicar fora
 $$('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
+$$('dialog').forEach((d) => d.addEventListener('close', () => {
+  if (skipPop) return; // fechado pelo próprio Voltar
+  if (history.state && history.state.nav === 'dialog') { skipPop++; history.back(); }
+}));
 
 // Campos editáveis do detalhe (anotações, etiquetas, página) e meta
 let saveTimer;
@@ -1166,7 +1453,7 @@ $('#searchForm').addEventListener('submit', (ev) => {
   const q = $('#q').value.trim();
   if (!q) return;
   $$('#genres .chip').forEach((c) => c.classList.remove('on'));
-  startSearch(q, `Resultados para “${q}”`, $('#freeOnly').checked);
+  startSearch(q, `Resultados para “${q}”`, $('#freeOnly').checked, false, null, true);
 });
 $('#lang').addEventListener('change', () => { search.lang = $('#lang').value; if (search.q) runSearch(true); });
 $('#freeOnly').addEventListener('change', () => { search.free = $('#freeOnly').checked; if (search.q) runSearch(true); });
@@ -1185,6 +1472,7 @@ document.addEventListener('change', (ev) => {
 /* ========== Início ========== */
 applySection(section, true);
 showHome();
+syncTickets();
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});

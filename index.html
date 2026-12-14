@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+  <script>document.documentElement.dataset.theme = localStorage.getItem('moema.tema') || 'dark';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Listas de Moca</title>
@@ -23,6 +24,7 @@
     </div>
   </div>
   <header class="topbar">
+    <button class="back" data-act="back" id="backBtn" aria-label="Voltar" title="Voltar">←<span> Voltar</span></button>
     <button class="brand" data-act="home" title="Voltar à abertura (Livros, Séries, Doramas, Filmes)">
       <img src="icon.svg" alt="" width="34" height="34">
       <span>
@@ -35,7 +37,8 @@
       <button class="tab on" data-act="tab" data-view="discover">Descobrir</button>
       <button class="tab" data-act="tab" data-view="shelf"><span id="shelfLabel">Minha estante</span> <span id="shelfCount" class="count">0</span></button>
     </nav>
-    <button class="btn primary" data-act="pick" id="pickBtn">🎲 Escolher próximo livro</button>
+    <button class="back theme" data-act="theme" id="themeBtn" aria-label="Alternar tema claro ou escuro">☀️</button>
+    <button class="btn primary" data-act="pick" id="pickBtn" hidden>🎲 Escolher próximo livro</button>
   </header>
 
   <main>
@@ -137,7 +140,9 @@
     <strong>Listas de Moca</strong> · Dados de <a href="https://books.google.com" target="_blank" rel="noopener">Google Books</a>,
     <a href="https://openlibrary.org" target="_blank" rel="noopener">Open Library</a>,
     <a href="https://www.gutenberg.org" target="_blank" rel="noopener">Project Gutenberg</a> e
-    <a href="https://pt.wikipedia.org" target="_blank" rel="noopener">Wikipédia</a>.
+    <a href="https://pt.wikipedia.org" target="_blank" rel="noopener">Wikipédia</a>,
+    <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a>, IMDb, JustWatch e Ingresso.com.
+    Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.
     Downloads indicados apenas de fontes gratuitas e legais. Suas listas ficam salvas neste aparelho.
   </footer>
 
