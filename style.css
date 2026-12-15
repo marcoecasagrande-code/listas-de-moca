@@ -454,7 +454,7 @@ body:not([data-section="livros"]) .only-books { display: none !important; }
 .hc-livros { position: relative; overflow: hidden; text-shadow: 0 1px 6px rgba(40, 22, 5, .9);
   background: linear-gradient(180deg, rgba(120, 75, 20, .05) 0%, rgba(95, 58, 15, .50) 55%, rgba(50, 28, 6, .93) 100%), url("capa-livros.png") center / cover no-repeat, linear-gradient(160deg, #d3a046, #8a5f17); }
 
-.hc-doramas { background: linear-gradient(180deg, rgba(210, 96, 140, .06) 0%, rgba(150, 45, 95, .45) 58%, rgba(95, 20, 60, .93) 100%), url("capa-doramas.png") center 12% / cover no-repeat, linear-gradient(160deg, #d9749b, #93375f); }
+.hc-doramas { background: linear-gradient(180deg, rgba(210, 96, 140, .06) 0%, rgba(150, 45, 95, .45) 58%, rgba(95, 20, 60, .93) 100%), url("capa-doramas2.png") center / cover no-repeat, linear-gradient(160deg, #d9749b, #93375f); }
 
 /* Assuntos em um seletor único */
 .genre-pick { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted, inherit); }
