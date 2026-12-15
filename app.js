@@ -1518,7 +1518,7 @@ function openSync() {
   if (s === 'denied') {
     body = `<p>A conta <strong>${esc(u ? u.email : '')}</strong> ainda não foi liberada para estas listas.</p>
       <p>Peça para o Marco liberar o seu e-mail (no app dele, em ☁️) e entre de novo.</p>
-      <div class="pick-actions"><button class="btn primary" data-act="sync-in">Tentar de novo</button><button class="btn" data-act="sync-out">Usar outra conta</button></div>`;
+      <div class="pick-actions"><button class="btn primary" data-act="sync-out">Usar outra conta</button></div>`;
   } else if (s === 'choose') {
     body = `<p>Você entrou como <strong>${esc(u ? u.email : '')}</strong>. Qual é o seu nome no app?</p>
       <div class="pick-actions">${PROFILES.map((p) => `<button class="btn" data-act="sync-me" data-p="${esc(p)}">${esc(p)}</button>`).join('')}</div>`;
@@ -1535,10 +1535,11 @@ function openSync() {
     body = `<p>Entre com a sua conta Google para manter livros, séries, doramas, filmes, notas e fotos iguais em todos os aparelhos da família, sempre.</p>
       <p>O app reconhece quem é você pela conta e já abre nas suas listas.</p>
       ${s === 'signedout' ? '<p class="sync-warn">Este aparelho saiu da conta. Entre de novo para voltar a sincronizar.</p>' : ''}
-      <div class="pick-actions"><button class="btn primary" data-act="sync-in">Entrar com Google</button></div>`;
+      ${s === 'error' && moemaSync.lastError() ? `<p class="sync-warn">Não deu certo: ${esc(moemaSync.lastError())}</p>` : ''}<div class="pick-actions"><div id="gBtn" class="g-btn"><small>Carregando o botão do Google…</small></div></div>`;
   }
   d.innerHTML = `<div class="sync-box"><button class="close" data-act="close" aria-label="Fechar">✕</button><h2>☁️ Sincronizar aparelhos</h2>${body}</div>`;
   if (!d.open) openDlg(d);
+  const gb = $('#gBtn'); if (gb) moemaSync.mountButton(gb).catch(() => { gb.innerHTML = '<small>Sem internet para carregar o login do Google.</small>'; });
   if (moemaSync.enabled() && moemaSync.isAdmin() && !syncPeople) loadSyncPeople();
 }
 function syncPeopleHTML() {
@@ -1557,7 +1558,6 @@ document.addEventListener('click', async (ev) => {
   try {
     switch (el.dataset.act) {
       case 'sync': openSync(); break;
-      case 'sync-in': toast('Abrindo o login do Google…'); await moemaSync.signIn(); break;
       case 'sync-out':
         if (confirm('Sair da conta neste aparelho? As listas continuam aqui, mas param de ser atualizadas.')) { syncPeople = null; await moemaSync.signOut(); openSync(); }
         break;

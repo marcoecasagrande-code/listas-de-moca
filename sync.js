@@ -227,11 +227,33 @@
     if (first) { try { if (typeof window.moemaSyncPerson === 'function') window.moemaSyncPerson(who); } catch (e) { console.error(e); } }
     connect();
   }
-  async function signIn() {
-    await sdk();
-    const provider = new window.firebase.auth.GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: 'select_account' });
-    await auth.signInWithPopup(provider);
+  // Botão oficial do Google desenhado dentro do app: o login vai direto ao Google, sem passar pelo endereço firebaseapp.com
+  // (que algumas redes não alcançam); o passe devolvido pelo Google é trocado pelo acesso ao banco.
+  const CLIENT_ID = '699482237884-bfthll36baf9v48hr6gc8mevpjkbkcrb.apps.googleusercontent.com';
+  let gsiPromise = null;
+  function gsi() {
+    if (!gsiPromise) {
+      gsiPromise = loadScript('https://accounts.google.com/gsi/client').then(() => {
+        window.google.accounts.id.initialize({
+          client_id: CLIENT_ID, ux_mode: 'popup', auto_select: false,
+          callback: async (resp) => {
+            try {
+              setState('connecting');
+              await sdk();
+              await auth.signInWithCredential(window.firebase.auth.GoogleAuthProvider.credential(resp.credential));
+            } catch (e) { console.error(e); lastError = String((e && (e.code || e.message)) || e); setState('error'); }
+          },
+        });
+      }).catch((e) => { gsiPromise = null; throw e; });
+    }
+    return gsiPromise;
+  }
+  let lastError = '';
+  async function mountButton(el) {
+    await gsi();
+    if (!el.isConnected) return;
+    el.innerHTML = '';
+    window.google.accounts.id.renderButton(el, { type: 'standard', theme: 'filled_blue', size: 'large', shape: 'pill', text: 'signin_with', locale: 'pt-BR' });
   }
   async function signOut() {
     disconnect(); on = false; person = ''; meta = {}; pend = {};
@@ -257,7 +279,7 @@
     enabled: () => on, state: () => state, pending: () => Object.keys(pend).length,
     user: () => (user ? { email: user.email, name: user.displayName || '' } : null), isAdmin: () => admin, person: () => person,
     whenReady: (ms = 8000) => (on ? Promise.race([ready, new Promise((r) => setTimeout(r, ms))]) : Promise.resolve()),
-    onChange: (f) => listeners.add(f), signIn, signOut, members, setMember, removeMember, flush,
+    onChange: (f) => listeners.add(f), mountButton, lastError: () => lastError, signOut, members, setMember, removeMember, flush,
     emailOf: (k) => String(k).replace(/,/g, '.'),
   };
 

@@ -471,4 +471,4 @@ body:not([data-section="livros"]) .only-books { display: none !important; }
 .sync-people { display: grid; gap: 6px; margin-bottom: 10px; }
 .sync-person { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; overflow-wrap: anywhere; }
 .sync-person .btn { padding: 4px 10px; font-size: 13px; }
-.sync-row select { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); }
+.sync-row select { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); }.g-btn { min-height: 44px; display: flex; align-items: center; justify-content: center; color-scheme: light; }
