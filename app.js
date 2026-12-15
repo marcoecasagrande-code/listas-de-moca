@@ -1463,7 +1463,95 @@ document.addEventListener('change', (ev) => {
 /* ========== Início ========== */
 applySection(section, true);
 showHome();
-syncTickets();
+/* ========== Sincronização entre aparelhos (sync.js) ========== */
+// Chamado pelo sync.js quando chegam mudanças de outro aparelho
+// Ao unir aparelhos, o mesmo ingresso pode chegar duas vezes (um criado aqui, outro vindo de fora): fica só um
+function dedupTickets() {
+  for (const p of PROFILES) {
+    const k = storeKeyFor(p, 'filmes'), st = loadJSON(k, {}), byT = {};
+    let ch = false;
+    for (const [id, e] of Object.entries(st)) if (e && e.book) (byT[norm(e.book.title)] = byT[norm(e.book.title)] || []).push(id);
+    for (const ids of Object.values(byT)) {
+      const keep = ids.find((i) => !i.startsWith('ingt:'));
+      if (ids.length < 2 || !keep) continue;
+      for (const i of ids) {
+        if (!i.startsWith('ingt:')) continue;
+        const a = st[i], b = st[keep];
+        if (!b.ticket && a.ticket) b.ticket = a.ticket;
+        if (!b.rating && a.rating) b.rating = a.rating;
+        if (!b.notes && a.notes) b.notes = a.notes;
+        delete st[i]; ch = true;
+      }
+    }
+    if (ch) localStorage.setItem(k, JSON.stringify(st));
+  }
+}
+window.moemaSyncRefresh = (keys, extras) => {
+  if (keys.some((k) => k.includes('.filmes.'))) dedupTickets();
+  if (keys.includes(storeKey()) || extras) {
+    shelf = loadJSON(storeKey(), {});
+    goals = loadJSON(goalKey(), {});
+    Object.entries(shelf).forEach(([id, e]) => { if (e && e.book) books.set(id, e.book); });
+    $('#shelfCount').textContent = Object.keys(shelf).length;
+    renderShelf(); renderGoal();
+  }
+  if (extras) renderProfiles();
+};
+const SYNC_TXT = { off: 'Desligada', connecting: 'Conectando…', sending: 'Enviando…', ok: 'Tudo sincronizado', offline: 'Sem internet: envia quando voltar', error: 'Sem conexão com a nuvem: tentando de novo' };
+function syncPaint() {
+  const s = moemaSync.state(), b = $('#syncBtn');
+  b.textContent = s === 'off' ? '☁️' : (s === 'ok' ? '☁️✓' : (s === 'offline' || s === 'error' ? '☁️!' : '☁️…'));
+  b.title = `Sincronização: ${SYNC_TXT[s] || s}`;
+  const st = $('#syncState'); if (st) st.textContent = SYNC_TXT[s] || s;
+}
+function openSync() {
+  const d = $('#picker'), on = moemaSync.enabled();
+  d.innerHTML = `<div class="sync-box">
+    <button class="close" data-act="close" aria-label="Fechar">×</button>
+    <h2>☁️ Sincronizar aparelhos</h2>
+    ${on ? `<p>Este aparelho está ligado às listas da família. Situação: <strong id="syncState"></strong></p>
+      <p>Para ligar outro aparelho, envie o convite para ele (por WhatsApp, por exemplo) e abra o link lá. Se o app estiver instalado na tela inicial, copie o código e cole nele em ☁️.</p>
+      <div class="pick-actions"><button class="btn primary" data-act="sync-link">🔗 Copiar link de convite</button>
+      <button class="btn" data-act="sync-copy">Copiar código da família</button></div>
+      <p class="sync-warn">Quem tiver o código vê e altera as listas. Envie só para a família.</p>
+      <div class="pick-actions"><button class="btn" data-act="sync-off">Desligar neste aparelho</button></div>`
+    : `<p>Com a sincronização, livros, séries, doramas, filmes, notas e fotos ficam iguais em todos os aparelhos da família, sempre.</p>
+      <p><strong>Já ativou em outro aparelho?</strong> Cole aqui o código da família:</p>
+      <div class="sync-row"><input id="syncCode" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Código da família">
+      <button class="btn primary" data-act="sync-join">Conectar</button></div>
+      <p><strong>É o primeiro aparelho?</strong></p>
+      <div class="pick-actions"><button class="btn" data-act="sync-new">Ativar e criar o código da família</button></div>`}
+  </div>`;
+  if (!d.open) openDlg(d);
+  syncPaint();
+}
+async function syncCopy(text, msg) {
+  try { await navigator.clipboard.writeText(text); toast(msg); }
+  catch { prompt('Copie o texto abaixo:', text); }
+}
+document.addEventListener('click', (ev) => {
+  const el = ev.target.closest('[data-act^="sync"]'); if (!el) return;
+  switch (el.dataset.act) {
+    case 'sync': openSync(); break;
+    case 'sync-new': moemaSync.enable(moemaSync.newCode()); toast('☁️ Sincronização ativada'); openSync(); break;
+    case 'sync-join': {
+      const c = ($('#syncCode').value || '').trim().replace(/^.*familia=/, '');
+      if (!moemaSync.enable(c)) { toast('Código inválido. Copie de novo no outro aparelho.'); break; }
+      toast('☁️ Conectado: baixando as listas…'); openSync(); break;
+    }
+    case 'sync-copy': syncCopy(moemaSync.code(), 'Código copiado'); break;
+    case 'sync-link': syncCopy(`${location.origin}${location.pathname}#familia=${moemaSync.code()}`, 'Link de convite copiado'); break;
+    case 'sync-off':
+      if (confirm('Desligar a sincronização neste aparelho? As listas continuam aqui, mas param de ser atualizadas.')) { moemaSync.disable(); openSync(); }
+      break;
+  }
+});
+moemaSync.onChange(syncPaint);
+syncPaint();
+if (window.moemaSyncInvite && confirm('Ligar este aparelho às listas da família? As listas daqui serão unidas com as dos outros aparelhos.')) {
+  moemaSync.enable(window.moemaSyncInvite); toast('☁️ Conectado: baixando as listas…');
+}
+moemaSync.whenReady().then(() => { dedupTickets(); return syncTickets(); });
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});

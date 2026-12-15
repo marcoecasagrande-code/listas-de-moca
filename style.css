@@ -459,3 +459,12 @@ body:not([data-section="livros"]) .only-books { display: none !important; }
 /* Assuntos em um seletor único */
 .genre-pick { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted, inherit); }
 .genre-pick select { padding: 8px 34px 8px 14px; border: 1px solid var(--line); border-radius: 999px; background-color: var(--paper); color: var(--ink); font-weight: 600; cursor: pointer; max-width: 100%; }
+
+/* Sincronização */
+.sync-box { padding: 22px; max-width: 520px; position: relative; }
+.sync-box h2 { margin: 0 0 10px; }
+.sync-box p { margin: 10px 0; line-height: 1.45; }
+.sync-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.sync-row input { flex: 1 1 220px; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); }
+.sync-warn { font-size: 13px; opacity: .8; }
+#syncBtn { white-space: nowrap; }
