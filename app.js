@@ -1602,3 +1602,26 @@ document.addEventListener('change', (ev) => {
   $('#q').value = '';
   startSearch(g[1], g[0], !!g[2], !isBooks(), g[3] || null);
 });
+
+// Capas do TMDB: algumas redes não alcançam image.tmdb.org. O app testa ao abrir e, se não der, busca as capas por um cache público de imagens (wsrv.nl).
+(() => {
+  const viaCache = (u) => 'https://wsrv.nl/?url=' + encodeURIComponent(u.replace(/^https?:\/\//, ''));
+  const isTm = (u) => /^https:\/\/image\.tmdb\.org\//.test(u || '');
+  let down = sessionStorage.getItem('moema.tmdbimg') === 'fora';
+  const fix = (img) => { const u = img.getAttribute('src'); if (down && isTm(u)) img.src = viaCache(u); };
+  const fixAll = () => document.querySelectorAll('img').forEach(fix);
+  const setDown = () => { down = true; sessionStorage.setItem('moema.tmdbimg', 'fora'); fixAll(); };
+  new MutationObserver((ms) => {
+    if (!down) return;
+    for (const m of ms) {
+      if (m.type === 'attributes') fix(m.target);
+      else m.addedNodes.forEach((n) => { if (n.nodeType !== 1) return; if (n.tagName === 'IMG') fix(n); else n.querySelectorAll('img').forEach(fix); });
+    }
+  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+  if (down) { fixAll(); return; }
+  const probe = new Image();
+  const timer = setTimeout(setDown, 3500);
+  probe.onload = () => clearTimeout(timer);
+  probe.onerror = () => { clearTimeout(timer); setDown(); };
+  probe.src = 'https://image.tmdb.org/t/p/w92/t5P4tXxvPt2K8sVUBU0Flzg3IDV.jpg?t=' + Date.now();
+})();
