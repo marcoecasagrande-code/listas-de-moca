@@ -323,7 +323,7 @@ body:not([data-section="livros"]) .only-books { display: none !important; }
 .progress-edit input[type="number"] { width: 70px; }
 
 .home { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; overflow: auto; padding: 24px 16px;
-  background: radial-gradient(120% 90% at 50% 0%, #2f5a4c 0%, #1f3d34 45%, #12251f 100%); color: #fff;
+  background: radial-gradient(120% 90% at 50% 0%, #1a221e 0%, #141917 45%, #121614 100%); color: #fff;
   transition: opacity .45s ease, transform .45s ease; }
 .home[hidden] { display: none; }
 .home.leaving { opacity: 0; transform: scale(1.08); pointer-events: none; }
