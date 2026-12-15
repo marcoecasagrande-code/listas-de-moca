@@ -607,7 +607,7 @@ function skeletons(n = 12) {
 function setStatusMsg(msg) { $('#status').textContent = msg; }
 
 function renderGenres() {
-  $('#genres').innerHTML = genresNow().map((g, i) => `<button class="chip" data-act="genre" data-i="${i}">${esc(g[0])}</button>`).join('');
+  $('#genres').innerHTML = `<label class="genre-pick"><span>Assunto</span><select id="genreSel" aria-label="Escolher assunto">${genresNow().map((g, i) => `<option value="${i}">${esc(g[0])}</option>`).join('')}</select></label>`;
 }
 
 /* ========== Busca ========== */
@@ -837,7 +837,6 @@ function applySection(s, quiet) {
   $('#importListBtn').textContent = isBooks() ? '📋 Importar lista de títulos (Kindle, Apple Books…)' : `📋 Importar lista de ${S().many}`;
   $('#shelfSearch').placeholder = `Filtrar ${S().many}…`;
   renderGenres();
-  $('#genres .chip').classList.add('on');
   const g = genresNow()[0];
   startSearch(g[1], g[0], false, !isBooks());
   showView('discover');
@@ -848,8 +847,7 @@ function renderHome() {
   $('#homeCards').innerHTML = Object.entries(SECTIONS).map(([k, v], i) => {
     const n = Object.keys(loadJSON(storeKey(k), {})).length;
     return `<button class="home-card hc-${k}" style="--i:${i}" data-act="section" data-s="${k}">
-      <span class="hc-icon">${v.icon}</span><strong>${v.name}</strong>
-      <small>${n ? `${n} na lista de ${esc(profile)}` : 'avaliar e guardar interesses'}</small></button>`;
+      <span class="hc-icon">${v.icon}</span><strong>${v.name}</strong></button>`;
   }).join('');
 }
 function showHome() {
@@ -1312,7 +1310,7 @@ function goBack() { // desfaz um passo: janela aberta → estante → busca → 
   if (search.user) {
     const g = genresNow()[0];
     $('#q').value = '';
-    $$('#genres .chip').forEach((c, i) => c.classList.toggle('on', i === 0));
+    if ($('#genreSel')) $('#genreSel').value = '0';
     startSearch(g[1], g[0], !!g[2], !isBooks(), g[3] || null);
     return;
   }
@@ -1354,13 +1352,6 @@ document.addEventListener('click', (ev) => {
     case 'who': toggleWho(id, el.dataset.p); break;
     case 'theme': setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); break;
     case 'section': leaveHome(el.dataset.s); break;
-    case 'genre': {
-      const g = genresNow()[Number(el.dataset.i)];
-      $$('#genres .chip').forEach((c) => c.classList.toggle('on', c === el));
-      $('#q').value = '';
-      startSearch(g[1], g[0], !!g[2], !isBooks(), g[3] || null);
-      break;
-    }
     case 'more': runSearch(false); break;
     case 'open': openDetail(id); break;
     case 'want': addOrUpdate(id, 'want'); break;
@@ -1477,3 +1468,12 @@ syncTickets();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+
+// Assunto escolhido no seletor
+document.addEventListener('change', (ev) => {
+  if (ev.target.id !== 'genreSel') return;
+  const g = genresNow()[Number(ev.target.value)];
+  if (!g) return;
+  $('#q').value = '';
+  startSearch(g[1], g[0], !!g[2], !isBooks(), g[3] || null);
+});
