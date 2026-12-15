@@ -1497,60 +1497,97 @@ window.moemaSyncRefresh = (keys, extras) => {
   }
   if (extras) renderProfiles();
 };
-const SYNC_TXT = { off: 'Desligada', connecting: 'Conectando…', sending: 'Enviando…', ok: 'Tudo sincronizado', offline: 'Sem internet: envia quando voltar', error: 'Sem conexão com a nuvem: tentando de novo' };
+// Quem entra com a conta Google cai direto no próprio nome
+window.moemaSyncPerson = (who) => { if (PROFILES.includes(who) && who !== profile) switchProfile(who); };
+const SYNC_TXT = { off: 'Desligada', signedout: 'Entre de novo com a sua conta', connecting: 'Conectando…', sending: 'Enviando…', ok: 'Tudo sincronizado', offline: 'Sem internet: envia quando voltar', error: 'Sem conexão com a nuvem: tentando de novo', denied: 'Conta não liberada', choose: 'Falta escolher o seu nome' };
+let syncPeople = null;
 function syncPaint() {
   const s = moemaSync.state(), b = $('#syncBtn');
-  b.textContent = s === 'off' ? '☁️' : (s === 'ok' ? '☁️✓' : (s === 'offline' || s === 'error' ? '☁️!' : '☁️…'));
+  b.textContent = s === 'off' ? '☁️' : (s === 'ok' ? '☁️✓' : (s === 'connecting' || s === 'sending' ? '☁️…' : '☁️!'));
   b.title = `Sincronização: ${SYNC_TXT[s] || s}`;
-  const st = $('#syncState'); if (st) st.textContent = SYNC_TXT[s] || s;
+  const d = $('#picker');
+  if (d.open && d.querySelector('.sync-box')) {
+    if (d.dataset.syncState !== s && !['sending', 'ok', 'connecting', 'offline', 'error'].includes(s)) openSync();
+    else { d.dataset.syncState = s; const st = $('#syncState'); if (st) st.textContent = SYNC_TXT[s] || s; }
+  }
 }
 function openSync() {
-  const d = $('#picker'), on = moemaSync.enabled();
-  d.innerHTML = `<div class="sync-box">
-    <button class="close" data-act="close" aria-label="Fechar">×</button>
-    <h2>☁️ Sincronizar aparelhos</h2>
-    ${on ? `<p>Este aparelho está ligado às listas da família. Situação: <strong id="syncState"></strong></p>
-      <p>Para ligar outro aparelho, envie o convite para ele (por WhatsApp, por exemplo) e abra o link lá. Se o app estiver instalado na tela inicial, copie o código e cole nele em ☁️.</p>
-      <div class="pick-actions"><button class="btn primary" data-act="sync-link">🔗 Copiar link de convite</button>
-      <button class="btn" data-act="sync-copy">Copiar código da família</button></div>
-      <p class="sync-warn">Quem tiver o código vê e altera as listas. Envie só para a família.</p>
-      <div class="pick-actions"><button class="btn" data-act="sync-off">Desligar neste aparelho</button></div>`
-    : `<p>Com a sincronização, livros, séries, doramas, filmes, notas e fotos ficam iguais em todos os aparelhos da família, sempre.</p>
-      <p><strong>Já ativou em outro aparelho?</strong> Cole aqui o código da família:</p>
-      <div class="sync-row"><input id="syncCode" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Código da família">
-      <button class="btn primary" data-act="sync-join">Conectar</button></div>
-      <p><strong>É o primeiro aparelho?</strong></p>
-      <div class="pick-actions"><button class="btn" data-act="sync-new">Ativar e criar o código da família</button></div>`}
-  </div>`;
+  const d = $('#picker'), s = moemaSync.state(), u = moemaSync.user();
+  d.dataset.syncState = s;
+  let body;
+  if (s === 'denied') {
+    body = `<p>A conta <strong>${esc(u ? u.email : '')}</strong> ainda não foi liberada para estas listas.</p>
+      <p>Peça para o Marco liberar o seu e-mail (no app dele, em ☁️) e entre de novo.</p>
+      <div class="pick-actions"><button class="btn primary" data-act="sync-in">Tentar de novo</button><button class="btn" data-act="sync-out">Usar outra conta</button></div>`;
+  } else if (s === 'choose') {
+    body = `<p>Você entrou como <strong>${esc(u ? u.email : '')}</strong>. Qual é o seu nome no app?</p>
+      <div class="pick-actions">${PROFILES.map((p) => `<button class="btn" data-act="sync-me" data-p="${esc(p)}">${esc(p)}</button>`).join('')}</div>`;
+  } else if (moemaSync.enabled() && u) {
+    body = `<p>Você entrou como <strong>${esc(u.email)}</strong> e este aparelho abre nas listas de <strong>${esc(moemaSync.person())}</strong>.</p>
+      <p>Situação: <strong id="syncState">${esc(SYNC_TXT[s] || s)}</strong></p>
+      ${moemaSync.isAdmin() ? `<h3>Pessoas com acesso</h3><div id="syncPeople" class="sync-people">${syncPeopleHTML()}</div>
+        <div class="sync-row"><input id="syncEmail" type="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e-mail do Gmail da pessoa">
+        <select id="syncName" aria-label="Nome no app">${PROFILES.map((p) => `<option>${esc(p)}</option>`).join('')}</select>
+        <button class="btn primary" data-act="sync-add">Liberar</button></div>
+        <p class="sync-warn">Só as contas desta lista conseguem ver e alterar as listas. Cada pessoa entra com a própria conta Google no aparelho dela.</p>` : ''}
+      <div class="pick-actions"><button class="btn" data-act="sync-out">Sair neste aparelho</button></div>`;
+  } else {
+    body = `<p>Entre com a sua conta Google para manter livros, séries, doramas, filmes, notas e fotos iguais em todos os aparelhos da família, sempre.</p>
+      <p>O app reconhece quem é você pela conta e já abre nas suas listas.</p>
+      ${s === 'signedout' ? '<p class="sync-warn">Este aparelho saiu da conta. Entre de novo para voltar a sincronizar.</p>' : ''}
+      <div class="pick-actions"><button class="btn primary" data-act="sync-in">Entrar com Google</button></div>`;
+  }
+  d.innerHTML = `<div class="sync-box"><button class="close" data-act="close" aria-label="Fechar">✕</button><h2>☁️ Sincronizar aparelhos</h2>${body}</div>`;
   if (!d.open) openDlg(d);
-  syncPaint();
+  if (moemaSync.enabled() && moemaSync.isAdmin() && !syncPeople) loadSyncPeople();
 }
-async function syncCopy(text, msg) {
-  try { await navigator.clipboard.writeText(text); toast(msg); }
-  catch { prompt('Copie o texto abaixo:', text); }
+function syncPeopleHTML() {
+  if (!syncPeople) return '<small>Carregando…</small>';
+  const rows = Object.entries(syncPeople);
+  if (!rows.length) return '<small>Ninguém liberado ainda.</small>';
+  return rows.map(([k, name]) => `<div class="sync-person"><span><strong>${esc(name)}</strong> · ${esc(moemaSync.emailOf(k))}</span>
+    <button class="btn" data-act="sync-del" data-e="${esc(moemaSync.emailOf(k))}" aria-label="Tirar o acesso">Tirar</button></div>`).join('');
 }
-document.addEventListener('click', (ev) => {
+async function loadSyncPeople() {
+  try { syncPeople = await moemaSync.members(); } catch { syncPeople = {}; }
+  const el = $('#syncPeople'); if (el) el.innerHTML = syncPeopleHTML();
+}
+document.addEventListener('click', async (ev) => {
   const el = ev.target.closest('[data-act^="sync"]'); if (!el) return;
-  switch (el.dataset.act) {
-    case 'sync': openSync(); break;
-    case 'sync-new': moemaSync.enable(moemaSync.newCode()); toast('☁️ Sincronização ativada'); openSync(); break;
-    case 'sync-join': {
-      const c = ($('#syncCode').value || '').trim().replace(/^.*familia=/, '');
-      if (!moemaSync.enable(c)) { toast('Código inválido. Copie de novo no outro aparelho.'); break; }
-      toast('☁️ Conectado: baixando as listas…'); openSync(); break;
+  try {
+    switch (el.dataset.act) {
+      case 'sync': openSync(); break;
+      case 'sync-in': toast('Abrindo o login do Google…'); await moemaSync.signIn(); break;
+      case 'sync-out':
+        if (confirm('Sair da conta neste aparelho? As listas continuam aqui, mas param de ser atualizadas.')) { syncPeople = null; await moemaSync.signOut(); openSync(); }
+        break;
+      case 'sync-me': await moemaSync.setMember(moemaSync.user().email, el.dataset.p); syncPeople = null; toast(`☁️ Você é ${el.dataset.p}`); break;
+      case 'sync-add': {
+        const em = ($('#syncEmail').value || '').trim().toLowerCase();
+        await moemaSync.setMember(em, $('#syncName').value);
+        toast(`Acesso liberado para ${em}`); await loadSyncPeople(); $('#syncEmail').value = ''; break;
+      }
+      case 'sync-del':
+        if (el.dataset.e === moemaSync.user().email) { toast('Essa é a sua própria conta.'); break; }
+        if (confirm(`Tirar o acesso de ${el.dataset.e}?`)) { await moemaSync.removeMember(el.dataset.e); await loadSyncPeople(); }
+        break;
     }
-    case 'sync-copy': syncCopy(moemaSync.code(), 'Código copiado'); break;
-    case 'sync-link': syncCopy(`${location.origin}${location.pathname}#familia=${moemaSync.code()}`, 'Link de convite copiado'); break;
-    case 'sync-off':
-      if (confirm('Desligar a sincronização neste aparelho? As listas continuam aqui, mas param de ser atualizadas.')) { moemaSync.disable(); openSync(); }
-      break;
+  } catch (e) {
+    const m = String((e && (e.code || e.message)) || e);
+    toast(/popup-blocked/.test(m) ? 'O navegador bloqueou a janela de login. Permita pop-ups e tente de novo.'
+      : /popup-closed|cancelled/.test(m) ? 'Login cancelado.'
+      : /inválido/.test(m) ? 'E-mail inválido.'
+      : /sem internet|network/.test(m) ? 'Sem internet para entrar agora.' : `Não deu certo: ${m}`);
   }
 });
-moemaSync.onChange(syncPaint);
+let syncWas = moemaSync.state();
+moemaSync.onChange(() => {
+  const s = moemaSync.state();
+  if (s === 'ok' && syncWas !== 'ok' && syncWas !== 'sending') toast(`☁️ Sincronizado como ${moemaSync.person()}`);
+  if ((s === 'denied' || s === 'choose') && syncWas !== s) openSync();
+  syncWas = s; syncPaint();
+});
 syncPaint();
-if (window.moemaSyncInvite && confirm('Ligar este aparelho às listas da família? As listas daqui serão unidas com as dos outros aparelhos.')) {
-  moemaSync.enable(window.moemaSyncInvite); toast('☁️ Conectado: baixando as listas…');
-}
 moemaSync.whenReady().then(() => { dedupTickets(); return syncTickets(); });
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {

@@ -1,29 +1,41 @@
-// Sincronização entre aparelhos (Firebase Realtime Database, via REST).
-// As listas ficam em /familias/<código>/…; só quem tem o código da família lê ou grava.
+// Sincronização entre aparelhos (Firebase: login com Google + Realtime Database via REST).
+// As listas ficam em /familia; só entra quem faz login com um e-mail liberado em /membros.
+// A conta do dono libera as outras pessoas e diz qual é o nome de cada uma no app.
 // Carregado antes do app.js: acompanha tudo o que o app grava no aparelho e envia; o que chega de outro aparelho é gravado aqui.
 (() => {
+  // Configuração pública do projeto (a proteção está nas regras do banco, não nesta chave)
+  const CFG = { apiKey: 'AIzaSyBID0BhsCokaDlriTfPVJc0OkB4QeZ9Ybc', authDomain: 'listas-de-moca.firebaseapp.com', projectId: 'listas-de-moca' };
   const DB = 'https://listas-de-moca-default-rtdb.firebaseio.com';
-  const CODE_KEY = 'moema.sync.codigo', META_KEY = 'moema.sync.meta', PEND_KEY = 'moema.sync.fila';
+  const SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
+  const ON_KEY = 'moema.sync.on', WHO_KEY = 'moema.sync.pessoa', META_KEY = 'moema.sync.meta', PEND_KEY = 'moema.sync.fila', OLD_CODE = 'moema.sync.codigo';
   const isList = (k) => k.startsWith('moema.estante.v1.') || k.startsWith('moema.lista.v1.');
   const isExtra = (k) => k.startsWith('moema.meta.v1.') || k.startsWith('moema.foto.') || k === 'moema.ingressos.vistos';
   // Chaves do Firebase não aceitam . $ # [ ] /  → tudo o que não for letra, número, _ ou - vira ~código~
   const enc = (s) => String(s).replace(/[^A-Za-z0-9_-]/g, (c) => `~${c.codePointAt(0).toString(16)}~`);
   const dec = (s) => String(s).replace(/~([0-9a-f]+)~/g, (_, h) => String.fromCodePoint(parseInt(h, 16)));
+  const mkey = (email) => String(email || '').trim().toLowerCase().replace(/\./g, ',');
   const rawSet = Storage.prototype.setItem, rawRemove = Storage.prototype.removeItem;
   const get = (k) => localStorage.getItem(k);
   const put = (k, v) => rawSet.call(localStorage, k, v);
+  const del = (k) => rawRemove.call(localStorage, k);
   const parse = (s, d) => { try { const v = JSON.parse(s); return v && typeof v === 'object' ? v : d; } catch { return d; } };
 
-  let code = get(CODE_KEY) || '';
-  let meta = parse(get(META_KEY), {});       // "chave|id" -> hora da versão que este aparelho tem
-  let pend = parse(get(PEND_KEY), {});       // "chave|id" -> 1 (falta enviar)
-  let es = null, flushTimer = 0, state = 'off', lastOk = 0, firstDone = null;
+  let on = get(ON_KEY) === '1';               // este aparelho já entrou com uma conta liberada
+  if (on && get(ON_KEY + '.v') !== '2') { del(META_KEY); del(PEND_KEY); }
+  let meta = parse(get(META_KEY), {});        // "chave|id" -> hora da versão que este aparelho tem
+  let pend = parse(get(PEND_KEY), {});        // "chave|id" -> 1 (falta enviar)
+  let auth = null, user = null, admin = false, person = get(WHO_KEY) || '';
+  let es = null, flushTimer = 0, esTimer = 0, state = on ? 'connecting' : 'off', sdkPromise = null;
   let readyResolve; let ready = new Promise((r) => { readyResolve = r; });
   const listeners = new Set();
-  const setState = (s) => { state = s; if (s === 'ok') lastOk = Date.now(); listeners.forEach((f) => { try { f(); } catch {} }); };
+  const setState = (s) => { state = s; listeners.forEach((f) => { try { f(); } catch {} }); };
   const saveMeta = () => put(META_KEY, JSON.stringify(meta));
   const savePend = () => put(PEND_KEY, JSON.stringify(pend));
-  const base = () => `${DB}/familias/${code}`;
+  const token = async () => (auth && auth.currentUser ? auth.currentUser.getIdToken() : '');
+  const url = async (path, extra = '') => `${DB}/${path}.json?auth=${encodeURIComponent(await token())}${extra}`;
+
+  // Quem já entrou neste aparelho cai direto no próprio nome ao abrir o app
+  if (on && person) put('moema.perfil', person);
 
   /* ---------- Do aparelho para a nuvem ---------- */
   function onLocal(k, oldV, newV) {
@@ -41,13 +53,13 @@
     saveMeta(); savePend(); schedule();
   }
   Storage.prototype.setItem = function (k, v) {
-    const track = this === localStorage && code && (isList(k) || isExtra(k));
+    const track = this === localStorage && on && (isList(k) || isExtra(k));
     const old = track ? this.getItem(k) : null;
     rawSet.call(this, k, v);
     if (track) onLocal(k, old, String(v));
   };
   Storage.prototype.removeItem = function (k) {
-    const track = this === localStorage && code && (isList(k) || isExtra(k));
+    const track = this === localStorage && on && (isList(k) || isExtra(k));
     const old = track ? this.getItem(k) : null;
     rawRemove.call(this, k);
     if (track && old != null) onLocal(k, old, isExtra(k) ? '' : '{}');
@@ -55,9 +67,9 @@
 
   function schedule(ms = 900) { clearTimeout(flushTimer); flushTimer = setTimeout(flush, ms); }
   async function flush() {
-    if (!code) return;
+    if (!on || !user || !person) return;
     const keys = Object.keys(pend);
-    if (!keys.length) { if (state !== 'off' && navigator.onLine) setState('ok'); return; }
+    if (!keys.length) { if (es && navigator.onLine) setState('ok'); return; }
     if (!navigator.onLine) { setState('offline'); return; }
     const body = {};
     for (const pk of keys) {
@@ -72,15 +84,21 @@
     }
     setState('sending');
     try {
-      const r = await fetch(`${base()}.json`, { method: 'PATCH', body: JSON.stringify(body) });
+      const r = await fetch(await url('familia'), { method: 'PATCH', body: JSON.stringify(body) });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       for (const pk of keys) delete pend[pk];
       savePend(); setState('ok');
-      if (Object.keys(pend).length) schedule(300);
+      if (Object.keys(pend).length) schedule(300); else cleanupOld();
     } catch (err) {
       setState(navigator.onLine ? 'error' : 'offline');
       schedule(15000);
     }
+  }
+  // Depois que tudo subiu pelo login, apaga a cópia antiga que ficava protegida só pelo código da família
+  async function cleanupOld() {
+    const c = get(OLD_CODE);
+    if (!c) return;
+    try { const r = await fetch(`${DB}/familias/${c}.json`, { method: 'DELETE' }); if (r.ok || r.status === 401) del(OLD_CODE); } catch {}
   }
 
   /* ---------- Da nuvem para o aparelho ---------- */
@@ -134,7 +152,7 @@
     for (const k of dirty) put(k, JSON.stringify(cache[k]));
     saveMeta(); savePend();
     if (dirty.size || extras) { try { if (typeof window.moemaSyncRefresh === 'function') window.moemaSyncRefresh([...dirty], extras); } catch (e) { console.error(e); } }
-    if (pushed) schedule(200); else if (!Object.keys(pend).length) setState('ok');
+    if (pushed) schedule(200); else if (!Object.keys(pend).length) { setState('ok'); if (full) cleanupOld(); }
   }
 
   function onEvent(ev) {
@@ -146,55 +164,104 @@
     applyRemote(out, full);
     if (full && readyResolve) { readyResolve(true); readyResolve = null; }
   }
-  function connect() {
+  async function connect() {
     disconnect();
-    if (!code) { setState('off'); return; }
+    if (!on || !user || !person) return;
     if (!navigator.onLine) { setState('offline'); return; }
     setState('connecting');
-    es = new EventSource(`${base()}.json`);
+    let u; try { u = await url('familia'); } catch { setState('error'); retry(); return; }
+    es = new EventSource(u);
     es.addEventListener('put', onEvent);
     es.addEventListener('patch', onEvent);
-    es.addEventListener('cancel', () => { setState('error'); });
-    es.onerror = () => { if (state !== 'off') setState(navigator.onLine ? 'error' : 'offline'); }; // o navegador tenta de novo sozinho
+    es.addEventListener('auth_revoked', () => retry(500)); // o passe de acesso vence a cada hora: reconecta com um novo
+    es.addEventListener('cancel', () => { setState('error'); retry(30000); });
+    es.onerror = () => { if (!on) return; setState(navigator.onLine ? 'error' : 'offline'); if (es && es.readyState === 2) retry(); };
+    clearTimeout(esTimer); esTimer = setTimeout(() => connect(), 50 * 60 * 1000);
   }
-  function disconnect() { if (es) { es.close(); es = null; } }
+  let retryTimer = 0;
+  function retry(ms = 8000) { clearTimeout(retryTimer); retryTimer = setTimeout(() => { if (on && user && person && navigator.onLine) connect(); }, ms); }
+  function disconnect() { clearTimeout(esTimer); if (es) { es.close(); es = null; } }
 
-  window.addEventListener('online', () => { if (code) { connect(); schedule(500); } });
-  window.addEventListener('offline', () => { if (code) setState('offline'); });
-  document.addEventListener('visibilitychange', () => { if (code && document.visibilityState === 'visible' && (!es || es.readyState === 2)) connect(); });
+  window.addEventListener('online', () => { if (on && user) { connect(); schedule(500); } });
+  window.addEventListener('offline', () => { if (on) setState('offline'); });
+  document.addEventListener('visibilitychange', () => { if (on && user && document.visibilityState === 'visible' && (!es || es.readyState === 2)) connect(); });
 
-  /* ---------- Ligar e desligar ---------- */
-  const validCode = (c) => /^[A-Za-z0-9_-]{24,64}$/.test(c);
-  function newCode() {
-    const abc = 'abcdefghijkmnpqrstuvwxyz23456789'; const a = new Uint8Array(32); crypto.getRandomValues(a);
-    return [...a].map((n) => abc[n % abc.length]).join('');
+  /* ---------- Login ---------- */
+  function loadScript(src) {
+    return new Promise((ok, bad) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => bad(new Error('sem internet')); document.head.appendChild(s); });
   }
-  function enable(c) {
-    c = String(c || '').trim();
-    if (!validCode(c)) return false;
-    if (c !== code) { meta = {}; pend = {}; saveMeta(); savePend(); }
-    code = c; put(CODE_KEY, c);
-    ready = new Promise((r) => { readyResolve = r; });
+  function sdk() {
+    if (!sdkPromise) {
+      sdkPromise = (async () => {
+        await loadScript(`${SDK}firebase-app-compat.js`);
+        await loadScript(`${SDK}firebase-auth-compat.js`);
+        window.firebase.initializeApp(CFG);
+        auth = window.firebase.auth();
+        auth.onAuthStateChanged(onUser);
+        return auth;
+      })().catch((e) => { sdkPromise = null; throw e; });
+    }
+    return sdkPromise;
+  }
+  async function onUser(u) {
+    user = u || null; admin = false;
+    if (!user) { disconnect(); if (on) setState('signedout'); else setState('off'); return; }
+    try {
+      // O dono consegue ler a lista inteira de pessoas; os outros só a própria linha
+      const all = await fetch(await url('membros'));
+      admin = all.ok;
+      let who = '';
+      if (admin) { const m = (await all.json()) || {}; who = m[mkey(user.email)] || ''; }
+      else { const r = await fetch(await url(`membros/${mkey(user.email)}`)); who = r.ok ? ((await r.json()) || '') : ''; }
+      if (!who && !admin) { disconnect(); setState('denied'); return; }
+      if (!who) { setState('choose'); return; } // dono ainda sem nome: o app pergunta
+      startAs(who);
+    } catch (e) { setState(navigator.onLine ? 'error' : 'offline'); retry(); }
+  }
+  function startAs(who) {
+    const first = !on || person !== who;
+    if (!on || get(ON_KEY + '.v') !== '2') { meta = {}; pend = {}; saveMeta(); savePend(); }
+    on = true; person = who;
+    put(ON_KEY, '1'); put(ON_KEY + '.v', '2'); put(WHO_KEY, who);
+    if (!readyResolve) ready = new Promise((r) => { readyResolve = r; });
+    if (first) { try { if (typeof window.moemaSyncPerson === 'function') window.moemaSyncPerson(who); } catch (e) { console.error(e); } }
     connect();
-    return true;
   }
-  function disable() {
-    disconnect(); code = ''; meta = {}; pend = {};
-    rawRemove.call(localStorage, CODE_KEY); rawRemove.call(localStorage, META_KEY); rawRemove.call(localStorage, PEND_KEY);
-    setState('off');
+  async function signIn() {
+    await sdk();
+    const provider = new window.firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    await auth.signInWithPopup(provider);
+  }
+  async function signOut() {
+    disconnect(); on = false; person = ''; meta = {}; pend = {};
+    [ON_KEY, ON_KEY + '.v', WHO_KEY, META_KEY, PEND_KEY].forEach(del);
+    try { await sdk(); await auth.signOut(); } catch {}
+    user = null; admin = false; setState('off');
+  }
+  // Só para o dono: liberar pessoas
+  async function members() { const r = await fetch(await url('membros')); if (!r.ok) throw new Error('sem permissão'); return (await r.json()) || {}; }
+  async function setMember(email, name) {
+    const k = mkey(email);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(email).trim())) throw new Error('e-mail inválido');
+    const r = await fetch(await url(`membros/${k}`), { method: 'PUT', body: JSON.stringify(name) });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    if (user && mkey(user.email) === k) startAs(name);
+  }
+  async function removeMember(email) {
+    const r = await fetch(await url(`membros/${mkey(email)}`), { method: 'DELETE' });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
   }
 
   window.moemaSync = {
-    enabled: () => !!code, code: () => code, state: () => state, lastOk: () => lastOk, pending: () => Object.keys(pend).length,
-    whenReady: (ms = 8000) => (code ? Promise.race([ready, new Promise((r) => setTimeout(r, ms))]) : Promise.resolve()),
-    onChange: (f) => listeners.add(f), enable, disable, newCode, validCode, flush,
+    enabled: () => on, state: () => state, pending: () => Object.keys(pend).length,
+    user: () => (user ? { email: user.email, name: user.displayName || '' } : null), isAdmin: () => admin, person: () => person,
+    whenReady: (ms = 8000) => (on ? Promise.race([ready, new Promise((r) => setTimeout(r, ms))]) : Promise.resolve()),
+    onChange: (f) => listeners.add(f), signIn, signOut, members, setMember, removeMember, flush,
+    emailOf: (k) => String(k).replace(/,/g, '.'),
   };
 
-  // Convite: abrir o app com #familia=<código> conecta este aparelho
-  const inv = (location.hash.match(/familia=([A-Za-z0-9_-]{24,64})/) || [])[1];
-  if (inv) {
-    history.replaceState(null, '', location.pathname + location.search);
-    if (inv !== code) window.moemaSyncInvite = inv; // o app pergunta antes de conectar
-  }
-  if (code) connect(); else readyResolve(false);
+  if (on) sdk().catch(() => setState('offline')); // sem internet: o app segue funcionando e envia depois
+  else { readyResolve(false); readyResolve = null; }
+  window.addEventListener('online', () => { if (on && !auth) sdk().catch(() => {}); });
 })();
