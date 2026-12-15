@@ -136,6 +136,9 @@ const books = new Map(); // id -> livro
 const search = { q: '', label: '', lang: 'pt', free: false, start: 0, total: 0, source: 'google', pop: false };
 let shelfFilter = 'all';
 let tagFilter = '';
+let fmtFilter = '';
+const FMT = { audio: '🎧 Audiolivro', ebook: '📱 E-book', fisico: '📖 Livro físico' };
+const hasFmt = (e) => !!(e && e.book && !e.book.kind && e.status !== 'want');
 let searchToken = 0;
 let googleBlockedUntil = 0;
 
@@ -584,6 +587,7 @@ function cardHTML(b) {
     <button class="cover-btn" data-act="open" aria-label="Ver detalhes de ${esc(b.title)}">
       ${coverHTML(b)}
       ${e ? `<span class="badge st-${e.status}">${STATUS[e.status]}</span>` : ''}
+      ${hasFmt(e) && FMT[e.fmt] ? `<span class="badge fmt">${FMT[e.fmt]}</span>` : ''}
       ${free ? '<span class="badge free">Grátis</span>' : ''}
     </button>
     ${prog >= 0 ? `<div class="bar" title="${prog}% lido"><i style="width:${prog}%"></i></div>` : ''}
@@ -778,11 +782,24 @@ function renderShelf() {
     ? '<span class="muted">Etiquetas:</span>' + allTags.map((t) => `<button class="chip tag ${tagFilter === t ? 'on' : ''}" data-act="tag-filter" data-t="${esc(t)}">#${esc(t)}</button>`).join('')
     : '';
 
+  const fmtBox = $('#fmtFilters');
+  if (fmtBox) {
+    const fe = isBooks() ? entries.filter(([, e]) => hasFmt(e)) : [];
+    if (!fe.length) fmtFilter = '';
+    const fc = { audio: 0, ebook: 0, fisico: 0, none: 0 };
+    fe.forEach(([, e]) => { fc[FMT[e.fmt] ? e.fmt : 'none']++; });
+    fmtBox.innerHTML = fe.length
+      ? '<span class="muted">Formato:</span>' + [...Object.entries(FMT), ['none', 'Sem formato']].map(([k, v]) =>
+        `<button class="chip ${fmtFilter === k ? 'on' : ''}" data-act="fmt-filter" data-f="${k}">${v} <span>${fc[k]}</span></button>`).join('')
+      : '';
+  }
+
   const q = norm($('#shelfSearch').value);
   const sort = $('#shelfSort').value;
   let list = entries
     .filter(([, e]) => shelfFilter === 'all' || e.status === shelfFilter)
     .filter(([, e]) => !tagFilter || (e.tags || []).includes(tagFilter))
+    .filter(([, e]) => !fmtFilter || (hasFmt(e) && (fmtFilter === 'none' ? !FMT[e.fmt] : e.fmt === fmtFilter)))
     .filter(([, e]) => !q || norm(`${e.book.title} ${e.book.authors.join(' ')} ${(e.tags || []).join(' ')}`).includes(q));
   const cmp = {
     recent: (a, b) => b[1].updatedAt - a[1].updatedAt,
@@ -817,6 +834,7 @@ function loadShelf() {
   Object.entries(shelf).forEach(([id, e]) => { if (e && e.book) books.set(id, e.book); else delete shelf[id]; });
   shelfFilter = 'all';
   tagFilter = '';
+  fmtFilter = '';
   saveShelf();
 }
 
@@ -948,9 +966,15 @@ function linksHTML(b) {
     <p class="muted small">Os links abrem a busca de cada serviço; nem todo título está em todos.
     ${b.info ? ` <a href="${esc(b.info)}" target="_blank" rel="noopener noreferrer">${b.tmdb ? 'Página no TMDB' : 'Página na Wikipédia'} ↗</a>` : ''}</p>`;
   const dl = dedupe(b.download), rd = dedupe(b.read), buy = dedupe([...b.buy, ...storeLinks(b)]);
+  const fq = encodeURIComponent(b.title);
+  const freeSites = [
+    { label: 'Procurar no Baixe Livros (domínio público, PDF e EPUB)', url: `https://www.baixelivros.com.br/search?q=${fq}` },
+    { label: 'Procurar na Kobo (os gratuitos aparecem primeiro)', url: `https://www.kobo.com/br/pt/search?query=${fq}&fcmedia=Book&sort=PriceAsc` },
+  ];
   return `
     <div class="lgroup"><h4>⬇️ Baixar grátis</h4>${dl.length ? linkList(dl, 'dl')
-      : `<p class="muted">${b.enriched ? 'Nenhum download gratuito e legal encontrado — o livro provavelmente ainda tem direitos autorais.' : 'Procurando downloads gratuitos…'}</p>`}</div>
+      : `<p class="muted">${b.enriched ? 'Nenhum download gratuito e legal encontrado — o livro provavelmente ainda tem direitos autorais.' : 'Procurando downloads gratuitos…'}</p>`}
+      ${linkList(freeSites, 'dl')}</div>
     ${rd.length ? `<div class="lgroup"><h4>📖 Ler online / emprestar</h4>${linkList(rd, 'rd')}</div>` : ''}
     <div class="lgroup"><h4>🛒 Comprar</h4>${linkList(buy, 'buy')}</div>
     ${b.info ? `<p class="muted small"><a href="${esc(b.info)}" target="_blank" rel="noopener noreferrer">Ficha completa no ${b.source === 'google' ? 'Google Books' : 'Open Library'} ↗</a></p>` : ''}`;
@@ -1079,6 +1103,10 @@ function renderDetailShelf(id) {
     const pages = e.book.pages || 0;
     if (e.status === 'read' && e.book.kind) {
       html += `<p class="done-note">✅ ${e.book.kind === 'movie' ? 'Assistido' : 'Finalizado'}${e.finishedAt ? ' em ' + new Date(e.finishedAt).toLocaleDateString('pt-BR') : ''}. Dê a sua nota abaixo.</p>`;
+    }
+    if (hasFmt(e)) {
+      html += `<div class="fmt-row"><span>${e.status === 'read' ? 'Como leu' : 'Como está lendo'}:</span>${Object.entries(FMT).map(([k, v]) =>
+        `<button class="pill ${e.fmt === k ? 'on' : ''}" data-act="fmt" data-fmt="${k}">${v}</button>`).join('')}</div>`;
     }
     html += `<div class="rate"><span>Avaliação de ${esc(profile)}:</span>${[1, 2, 3, 4, 5].map((n) =>
       `<button class="star ${n <= e.rating ? 'on' : ''}" data-act="rate" data-rate="${n}" aria-label="${n} estrela(s)">★</button>`).join('')}</div>`;
@@ -1357,6 +1385,16 @@ document.addEventListener('click', (ev) => {
     case 'want': addOrUpdate(id, 'want'); break;
     case 'status': addOrUpdate(id, el.dataset.status); break;
     case 'remove': removeBook(id); break;
+    case 'fmt': {
+      const e = shelf[id];
+      if (!e) break;
+      if (e.fmt === el.dataset.fmt) delete e.fmt; else e.fmt = el.dataset.fmt;
+      e.updatedAt = Date.now();
+      saveShelf();
+      refresh(id);
+      break;
+    }
+    case 'fmt-filter': fmtFilter = fmtFilter === el.dataset.f ? '' : el.dataset.f; renderShelf(); break;
     case 'rate': {
       const e = shelf[id];
       if (!e) break;
