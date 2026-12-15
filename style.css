@@ -448,7 +448,7 @@ body:not([data-section="livros"]) .only-books { display: none !important; }
 .home-card { justify-content: flex-end; }
 /* Cartão de Filmes com foto (arquivo capa-filmes.png); sem o arquivo, fica só o degradê roxo */
 .hc-filmes { position: relative; overflow: hidden; text-shadow: 0 1px 6px rgba(25, 10, 50, .85);
-  background: linear-gradient(180deg, rgba(122, 79, 181, .08) 0%, rgba(90, 55, 145, .50) 55%, rgba(45, 22, 85, .93) 100%), url("capa-filmes.png") center 18% / cover no-repeat, linear-gradient(160deg, #9370c8, #4d2f80); }
+  background: linear-gradient(180deg, rgba(122, 79, 181, .08) 0%, rgba(90, 55, 145, .50) 55%, rgba(45, 22, 85, .93) 100%), url("capa-filmes2.png") 18% center / cover no-repeat, linear-gradient(160deg, #9370c8, #4d2f80); }
 
 /* Cartão de Livros com foto (arquivo capa-livros.png); sem o arquivo, fica só o degradê dourado */
 .hc-livros { position: relative; overflow: hidden; text-shadow: 0 1px 6px rgba(40, 22, 5, .9);
