@@ -57,6 +57,7 @@ let RC_TAGS = { Carnes: '🥩', Frango: '🍗', Peixe: '🐟', Vegetariana: '�
 const rcTagsOf = (b) => (Array.isArray(b.tags) ? b.tags : []).filter((t) => RC_TAGS[t]);
 const rcTagPills = (b) => rcTagsOf(b).map((t) => `<span class="rc-tagpill">${RC_TAGS[t]} ${esc(t)}</span>`).join('');
 let rcTagFilter = '';
+let rcBarMode = ''; // filtro pelo bar: '' (desligado), 'ok' (dá para fazer) ou 'one' (falta só uma bebida)
 // Drinks usam a mesma tela das receitas, com outra lista, outros rótulos e o catálogo de drinks.js
 /* global DRINKS_MAP */
 const FOOD = { cats: RC_CATS, tags: RC_TAGS, store: 'receitas', many: 'Receitas', newBtn: '+ Nova receita', formNew: 'Nova receita', formEdit: 'Editar receita', saved: 'Receita salva', gone: 'Receita excluída', delQ: 'Excluir a receita',
@@ -68,7 +69,7 @@ const DRINK = { cats: { Refrescante: '🧊', Frutado: '🍓', 'Cremoso e doce': 
 let RC = FOOD;
 function rcMode(a) {
   const m = a === 'drinks' ? DRINK : FOOD;
-  if (m !== RC) { rcTagFilter = ''; $('#rcSearch').value = ''; $('#rcCat').value = ''; }
+  if (m !== RC) { rcTagFilter = ''; rcBarMode = ''; $('#rcSearch').value = ''; $('#rcCat').value = ''; }
   RC = m; RC_CATS = m.cats; RC_TAGS = m.tags;
 }
 const rcAll = () => (RC.store === 'drinks' ? { ...DRINKS_MAP, ...xLoad('drinks') } : xLoad('receitas'));
@@ -93,6 +94,7 @@ function openAbout() {
     <p>Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.</p>
     <p>Downloads indicados apenas de fontes gratuitas e legais. As buscas de receitas abrem os sites de origem.</p>
     <p>Fotos dos drinks: <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a>, sob licenças livres (autoria na página de cada imagem).</p>
+    <p>Fotos das garrafas do bar: <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> e Wikimedia Commons.</p>
   </div>`;
   if (!d.open) openDlg(d);
 }
@@ -109,10 +111,22 @@ function renderRecipes() {
   sel.value = used.includes(cur) ? cur : '';
   const usedTags = Object.keys(RC_TAGS).filter((t) => all.some((e) => rcTagsOf(e.book).includes(t)));
   if (!usedTags.includes(rcTagFilter)) rcTagFilter = '';
-  $('#rcTags').innerHTML = usedTags.length ? [['', 'Todas'], ...usedTags.map((t) => [t, `${RC_TAGS[t]} ${t}`])]
-    .map(([k, v]) => `<button class="chip ${rcTagFilter === k ? 'on' : ''}" data-tag="${esc(k)}">${esc(v)}</button>`).join('') : '';
+  const isBar = RC.store === 'drinks', stock = isBar ? barStock() : [];
+  $('#barBtn').hidden = !isBar;
+  if (isBar) $('#barBtn').textContent = `🍾 Meu bar${stock.length ? ` (${stock.length})` : ''}`;
+  if (!isBar) rcBarMode = '';
+  $('#rcTags').innerHTML = (isBar ? `<button class="chip bar-chip ${rcBarMode === 'ok' ? 'on' : ''}" data-bar="ok">🍾 Dá para fazer com o meu bar</button><button class="chip bar-chip ${rcBarMode === 'one' ? 'on' : ''}" data-bar="one">🛒 Falta só 1 bebida</button><span class="rc-tags-break"></span>` : '')
+    + (usedTags.length ? [['', 'Todas'], ...usedTags.map((t) => [t, `${RC_TAGS[t]} ${t}`])]
+      .map(([k, v]) => `<button class="chip ${rcTagFilter === k ? 'on' : ''}" data-tag="${esc(k)}">${esc(v)}</button>`).join('') : '');
   const q = xNorm($('#rcSearch').value.trim());
+  const miss = new Map(); // id do drink -> bebidas que faltam
   const list = all
+    .filter((e) => {
+      if (!rcBarMode) return true;
+      const m = barNeeds(e.book, stock).filter((n) => !n.ok).map((n) => n.label);
+      miss.set(e.book.id, m);
+      return rcBarMode === 'ok' ? m.length === 0 : m.length === 1;
+    })
     .filter((e) => !sel.value || e.book.cat === sel.value)
     .filter((e) => !rcTagFilter || rcTagsOf(e.book).includes(rcTagFilter))
     .filter((e) => !q || xNorm(`${e.book.title} ${e.book.ingr} ${e.book.cat} ${rcTagsOf(e.book).join(' ')}`).includes(q))
@@ -121,7 +135,7 @@ function renderRecipes() {
     const b = e.book, meta = [b.time && `⏱ ${esc(b.time)}`, b.serves && `🍽 ${esc(b.serves)}`].filter(Boolean).join(' · ');
     return `<button class="rc-card" data-act="rc-open" data-id="${esc(b.id)}">
       ${b.photo ? `<img class="rc-photo" src="${esc(b.photo)}" alt="" loading="lazy">` : `<span class="rc-photo rc-ph">${RC.store === 'drinks' ? RC_TAGS[rcTagsOf(b)[0]] || RC.ph : RC_CATS[b.cat] || RC.ph}</span>`}
-      <strong>${esc(b.title)}</strong>${meta ? `<small>${meta}</small>` : ''}${rcTagsOf(b).length ? `<small class="rc-tagline">${rcTagsOf(b).map((t) => RC_TAGS[t] + ' ' + esc(t)).join(' · ')}</small>` : ''}</button>`;
+      <strong>${esc(b.title)}</strong>${meta ? `<small>${meta}</small>` : ''}${rcTagsOf(b).length ? `<small class="rc-tagline">${rcTagsOf(b).map((t) => RC_TAGS[t] + ' ' + esc(t)).join(' · ')}</small>` : ''}${rcBarMode === 'one' ? `<small class="rc-miss">🛒 Falta: ${esc((miss.get(b.id) || [])[0] || '')}</small>` : ''}</button>`;
   }).join('');
   const term = $('#rcSearch').value.trim(), tq = encodeURIComponent(term);
   $('#rcWeb').innerHTML = `<span>${term ? `Procurar “${esc(term)}” em:` : 'Procurar receitas em:'}</span>` + RC_SITES.map(([n, home, s]) =>
@@ -129,7 +143,9 @@ function renderRecipes() {
   $('#rcWeb').style.display = RC.store === 'drinks' ? 'none' : ''; // nos drinks não aparece a busca em sites
   const empty = $('#rcEmpty');
   empty.hidden = list.length > 0;
-  empty.textContent = all.length ? 'Nada encontrado com essas palavras.' : `${profile} ainda não tem receitas. Toque em “+ Nova receita” para começar.`;
+  empty.textContent = rcBarMode && !stock.length ? 'Seu bar ainda está vazio. Toque em “🍾 Meu bar” e cadastre as garrafas que você tem.'
+    : rcBarMode ? 'Nenhum drink com esse filtro. Tente tirar os outros filtros ou cadastre mais garrafas no bar.'
+    : all.length ? 'Nada encontrado com essas palavras.' : `${profile} ainda não tem receitas. Toque em “+ Nova receita” para começar.`;
 }
 
 function recipeView(id) {
@@ -145,6 +161,7 @@ function recipeView(id) {
     <h2>${esc(b.title)}</h2>
     ${meta ? `<p class="muted">${meta}</p>` : ''}
     ${rcTagsOf(b).length ? `<p class="rc-tagrow">${rcTagPills(b)}</p>` : ''}
+    ${barCheckHtml(b)}
     <h3>Ingredientes</h3>
     ${xLines(b.ingr).length ? `<ul class="rc-ingr">${xLines(b.ingr).map((l) => `<li><label><input type="checkbox"> <span>${esc(l)}</span></label></li>`).join('')}</ul>` : '<p class="muted">Sem ingredientes anotados.</p>'}
     <h3>Modo de preparo</h3>
@@ -317,6 +334,176 @@ async function recipePhoto(file) {
   } catch { toast('Não consegui abrir essa imagem.'); }
 }
 
+/* ---------- Meu bar: as garrafas que a pessoa tem (dentro dos Drinks) ---------- */
+// [tipo, emoji, como reconhecer no nome da garrafa ou na linha de ingrediente (texto sem acento, minúsculo)]
+const BAR_KINDS = [
+  ['Cachaça', '🎋', /cachaca|\bpinga\b|ypioca|velho barreiro|\bpitu\b|sagatiba|seleta/],
+  ['Vodka', '🍸', /vodka|vodca|absolut|smirnoff|orloff|ciroc|grey goose|stolichnaya|ketel one/],
+  ['Gin', '🌿', /\bgin\b|tanqueray|beefeater|bombay|gordon|hendrick|seagers/],
+  ['Rum', '🏝️', /\brum\b|bacardi|havana club|montilla|captain morgan/],
+  ['Tequila', '🌵', /tequila|mezcal|jose cuervo|el jimador/],
+  ['Whisky', '🥃', /whisky|whiskey|bourbon|uisque|scotch|johnnie walker|red label|black label|jack daniel|chivas|ballantine|jameson|old parr|passport|white horse|buchanan|jim beam/],
+  ['Conhaque', '🍇', /conhaque|brandy|cognac|dreher|domecq|hennessy|macieira/],
+  ['Pisco', '🍋', /\bpisco\b/],
+  ['Saquê', '🍶', /\bsaque\b|\bsake\b/],
+  ['Vinho do Porto', '🍷', /vinho do porto|\bporto\b/],
+  ['Vinho tinto', '🍷', /vinho tinto/],
+  ['Vinho branco', '🥂', /vinho branco/],
+  ['Vinho rosé', '🌸', /vinho rose/],
+  ['Espumante', '🍾', /espumante|prosecco|champanhe|champagne|chandon/],
+  ['Cerveja', '🍺', /cerveja|heineken|brahma|\bskol\b|stella artois|budweiser|corona|amstel|spaten/],
+  ['Licor de laranja', '🍊', /licor de laranja|cointreau|triple sec|curacau|curacao|grand marnier/],
+  ['Licor de café', '☕', /licor de cafe|kahlua|tia maria/],
+  ['Licor cremoso irlandês', '🥛', /cremoso irlandes|creme irlandes|irish cream|baileys/],
+  ['Amaretto', '🌰', /amaretto|disaronno/],
+  ['Licor de cacau', '🍫', /licor de (cacau|chocolate)/],
+  ['Licor de pêssego', '🍑', /licor de pessego|peach/],
+  ['Licor de cereja', '🍒', /licor de cereja|maraschino/],
+  ['Licor de cassis', '🫐', /cassis/],
+  ['Licor de amora', '🫐', /licor de amora/],
+  ['Licor 43', '🍮', /licor 43|licor de baunilha/],
+  ['Licor de flor de sabugueiro', '🌼', /sabugueiro|st\.? ?germain/],
+  ['Campari (bitter vermelho)', '🔴', /campari|bitter vermelho/],
+  ['Aperol', '🟠', /aperol/],
+  ['Vermute tinto', '🍒', /vermute (tinto|doce|rosso)|martini rosso|cinzano rosso|carpano/],
+  ['Vermute seco', '🫒', /vermute (seco|branco|dry)|martini (bianco|extra dry)|noilly/],
+  ['Outra bebida', '🍶', null],
+];
+const BAR_ICON = Object.fromEntries(BAR_KINDS.map(([k, i]) => [k, i]));
+const barKinds = (text) => { const t = xNorm(text); return BAR_KINDS.filter(([, , re]) => re && re.test(t)).map(([k]) => k); };
+const barAll = () => Object.values(xLoad('bar')).filter((e) => e && e.book);
+const barStock = () => barAll().filter((e) => e.have !== false);
+// O que o drink pede de bebida, linha por linha, e se o bar tem (numa linha "X ou Y", basta ter uma delas)
+function barNeeds(b, stock) {
+  const kindsHave = new Set(stock.map((e) => e.book.type));
+  const names = stock.map((e) => xNorm(e.book.title).trim()).filter((n) => n.length >= 4);
+  const out = [];
+  xLines(b.ingr).forEach((line) => {
+    const t = xNorm(line);
+    if (/opcional|\(ou xarope\)/.test(t)) return;
+    const kinds = barKinds(line);
+    if (!kinds.length && !/\blicor\b/.test(t)) return;
+    const label = kinds.length ? kinds.join(' ou ') : line.replace(/^[\d\s.,/½¼¾-]+(ml|g|doses?|colher(es)?( de)?( \([^)]*\))?)?( de)? /i, '');
+    out.push({ label, ok: kinds.some((k) => kindsHave.has(k)) || names.some((n) => t.includes(n)) });
+  });
+  return out;
+}
+function barCheckHtml(b) {
+  if (RC.store !== 'drinks') return '';
+  const stock = barStock();
+  if (!stock.length) return '';
+  const needs = barNeeds(b, stock);
+  if (!needs.length) return '';
+  const miss = needs.filter((n) => !n.ok).length;
+  return `<p class="bar-check ${miss ? '' : 'all'}"><strong>🍾 No seu bar:</strong> ${needs.map((n) => `<span class="${n.ok ? 'ok' : 'no'}">${n.ok ? '✓' : '✗'} ${esc(n.label)}</span>`).join(' ')}</p>`;
+}
+const barSearching = new Set(); // garrafas com a busca de foto em andamento
+function barView() {
+  const d = $('#xdlg'), all = barAll().sort((a, b) => String(a.book.title).localeCompare(String(b.book.title), 'pt'));
+  const have = all.filter((e) => e.have !== false), out = all.filter((e) => e.have === false);
+  const row = (e) => {
+    const b = e.book;
+    return `<div class="bar-row ${e.have === false ? 'off' : ''}" data-id="${esc(b.id)}">
+      ${b.photo ? `<img class="bar-thumb" src="${esc(b.photo)}" alt="" loading="lazy">` : `<span class="bar-thumb bar-ph">${barSearching.has(b.id) ? '🔎' : BAR_ICON[b.type] || '🍶'}</span>`}
+      <span class="bar-name"><strong>${esc(b.title)}</strong><small>${BAR_ICON[b.type] || '🍶'} ${esc(b.type || 'Outra bebida')}${barSearching.has(b.id) ? ' · procurando a foto…' : ''}</small></span>
+      <button class="btn" data-act="bar-toggle">${e.have === false ? '✓ Comprei' : 'Acabou'}</button>
+      <button class="mt-edit" data-act="bar-edit" aria-label="Editar garrafa" title="Editar">✎</button>
+    </div>`;
+  };
+  delete d.dataset.editing;
+  d.innerHTML = `<div class="x-box bar-box">
+    <button class="close" data-act="close" aria-label="Fechar">✕</button>
+    <h2>🍾 Bar de ${esc(profile)}</h2>
+    <p class="muted small">Cadastre as garrafas que você tem: o app procura a foto e descobre o tipo. Quando uma acabar, toque em “Acabou”.</p>
+    <div class="rc-import-row bar-add"><input id="barF-name" type="text" maxlength="80" placeholder="Ex.: Gin Tanqueray" aria-label="Nome da garrafa"><button class="btn primary" type="button" data-act="bar-add">Adicionar</button></div>
+    <h3>Tenho${have.length ? ` (${have.length})` : ''}</h3>
+    ${have.length ? `<div class="bar-list">${have.map(row).join('')}</div>` : '<p class="muted">Nenhuma garrafa cadastrada ainda.</p>'}
+    ${out.length ? `<h3>Acabou (${out.length}) <small class="muted">· lista de compras</small></h3><div class="bar-list">${out.map(row).join('')}</div>` : ''}
+    <div class="pick-actions"><button class="btn primary" data-act="bar-filter">Ver drinks que dá para fazer</button></div>
+  </div>`;
+  if (!d.open) openDlg(d);
+}
+const barRefresh = () => { renderRecipes(); if ($('.bar-box') && !$('#xdlg').dataset.editing) barView(); };
+function barChange(id, fn) {
+  const all = xLoad('bar'), e = all[id];
+  if (!e) return false;
+  fn(e, all);
+  if (all[id]) e.updatedAt = Date.now();
+  return xSave('bar', all);
+}
+// Procura fotos da garrafa: Open Food Facts (fotos de produtos) e, se faltar, Wikimedia Commons
+async function barFindPhotos(name) {
+  const get = async (url) => {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 9000);
+    try { const r = await fetch(url, { signal: ctl.signal }); return r.ok ? await r.json() : null; } catch { return null; } finally { clearTimeout(timer); }
+  };
+  const q = encodeURIComponent(name), out = [];
+  const [off, com] = await Promise.all([
+    get('https://search.openfoodfacts.org/search?page_size=8&fields=product_name,image_front_url&q=' + q),
+    get('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=6&prop=imageinfo&iiprop=url|mime&iiurlwidth=330&gsrsearch=' + encodeURIComponent(name + ' bottle')),
+  ]);
+  ((off && off.hits) || []).slice(0, 5).forEach((p) => { const u = safeUrl(p.image_front_url); if (u) out.push(u); });
+  Object.values((com && com.query && com.query.pages) || {}).sort((a, b) => a.index - b.index).forEach((p) => {
+    const i = (p.imageinfo || [])[0];
+    if (i && /jpeg|png|webp/.test(i.mime || '') && safeUrl(i.thumburl)) out.push(i.thumburl);
+  });
+  return [...new Set(out)].slice(0, 9);
+}
+async function barAdd() {
+  const inp = $('#barF-name'), name = inp ? inp.value.trim() : '';
+  if (!name) { toast('Escreva o nome da garrafa.'); if (inp) inp.focus(); return; }
+  const all = xLoad('bar'), now = Date.now(), id = xId('bt');
+  all[id] = { addedAt: now, updatedAt: now, have: true, book: { id, kind: 'bottle', title: name, type: barKinds(name)[0] || 'Outra bebida', photo: '' } };
+  if (!xSave('bar', all)) return;
+  barSearching.add(id);
+  barRefresh();
+  const again = $('#barF-name'); if (again) again.focus();
+  const found = await barFindPhotos(name);
+  barSearching.delete(id);
+  if (found[0]) barChange(id, (e) => { if (!e.book.photo) e.book.photo = found[0]; });
+  barRefresh();
+}
+function barForm(id) {
+  const e = xLoad('bar')[id];
+  if (!e) return;
+  const b = e.book, d = $('#xdlg');
+  rcDraft = { id, photo: b.photo || '' };
+  d.dataset.editing = '1';
+  d.innerHTML = `<div class="x-box" data-id="${esc(id)}">
+    <button class="close" data-act="bar-open" aria-label="Fechar">✕</button>
+    <h2>Editar garrafa</h2>
+    <label class="field">Nome<input id="barF-title" type="text" maxlength="80" value="${esc(b.title)}"></label>
+    <label class="field">Tipo de bebida <small>é o que liga a garrafa às receitas</small><select id="barF-type">${BAR_KINDS.map(([k, i]) => `<option value="${esc(k)}" ${b.type === k ? 'selected' : ''}>${i} ${esc(k)}</option>`).join('')}</select></label>
+    <div class="field">Foto
+      <div class="rc-photo-row"><span id="rcF-prev" class="bar-prev"></span>
+        <button class="btn" type="button" data-act="bar-find">🔎 Procurar foto</button>
+        <button class="btn" type="button" data-act="rc-photo">📷 Escolher foto</button>
+        <button class="btn ghost" type="button" data-act="rc-photo-del" id="rcF-photoDel">Tirar foto</button></div>
+      <div id="barF-cands" class="bar-cands"></div></div>
+    <div class="pick-actions"><button class="btn" data-act="bar-del">🗑 Excluir</button><button class="btn" data-act="bar-open">Cancelar</button><button class="btn primary" data-act="bar-save">Salvar</button></div>
+  </div>`;
+  paintDraftPhoto();
+  d.scrollTop = 0;
+}
+async function barFindUi() {
+  const box = $('#barF-cands'), name = $('#barF-title') ? $('#barF-title').value.trim() : '';
+  if (!box || !name) return;
+  box.innerHTML = '<small class="muted">Procurando fotos…</small>';
+  const found = await barFindPhotos(name);
+  if (!$('#barF-cands')) return;
+  $('#barF-cands').innerHTML = found.length ? '<small class="muted">Toque na foto certa:</small>' + found.map((u) => `<button type="button" class="bar-cand" data-act="bar-pick" data-u="${esc(u)}"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')
+    : '<small class="muted">Não achei foto com esse nome. Tente um nome mais simples ou use “Escolher foto”.</small>';
+}
+function barSave(id) {
+  const title = $('#barF-title').value.trim();
+  if (!title) { toast('Escreva o nome da garrafa.'); return; }
+  const photo = rcDraft ? rcDraft.photo : '';
+  if (!barChange(id, (e) => { e.book = { ...e.book, title, type: $('#barF-type').value, photo }; })) return;
+  rcDraft = null;
+  renderRecipes(); barView();
+  toast('Garrafa salva');
+}
+
 /* ---------- Metas livres ---------- */
 function renderGoalsX() {
   const all = Object.values(xLoad('metas')).filter((e) => e && e.book);
@@ -419,6 +606,23 @@ document.addEventListener('click', (ev) => {
       toast(orig ? 'Drink original de volta' : RC.gone);
       break;
     }
+    case 'bar-open': rcDraft = null; barView(); break;
+    case 'bar-add': barAdd(); break;
+    case 'bar-edit': barForm(id); break;
+    case 'bar-save': barSave(id); break;
+    case 'bar-find': barFindUi(); break;
+    case 'bar-pick': if (rcDraft) { rcDraft.photo = el.dataset.u; paintDraftPhoto(); } break;
+    case 'bar-toggle': if (barChange(id, (e) => { e.have = e.have === false; })) barRefresh(); break;
+    case 'bar-filter': rcBarMode = 'ok'; $('#xdlg').close(); renderRecipes(); break;
+    case 'bar-del': {
+      const cur = xLoad('bar')[id];
+      if (!cur || !confirm(`Excluir a garrafa “${cur.book.title}” do bar?`)) break;
+      barChange(id, (e, all) => { delete all[id]; });
+      rcDraft = null;
+      renderRecipes(); barView();
+      toast('Garrafa excluída');
+      break;
+    }
     case 'mt-new': goalForm(''); break;
     case 'mt-edit': goalForm(id); break;
     case 'mt-save': goalSave(id); break;
@@ -440,7 +644,12 @@ document.addEventListener('click', (ev) => {
 });
 $('#rcSearch').addEventListener('input', renderRecipes);
 $('#rcCat').addEventListener('change', renderRecipes);
-$('#rcTags').addEventListener('click', (ev) => { const c = ev.target.closest('[data-tag]'); if (!c) return; rcTagFilter = c.dataset.tag; renderRecipes(); });
+$('#rcTags').addEventListener('click', (ev) => {
+  const bar = ev.target.closest('[data-bar]');
+  if (bar) { rcBarMode = rcBarMode === bar.dataset.bar ? '' : bar.dataset.bar; renderRecipes(); return; }
+  const c = ev.target.closest('[data-tag]'); if (!c) return; rcTagFilter = c.dataset.tag; renderRecipes();
+});
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.id === 'barF-name') { ev.preventDefault(); barAdd(); } });
 $('#rcPhotoInput').addEventListener('change', (ev) => { const f = ev.target.files[0]; ev.target.value = ''; recipePhoto(f); });
 // Com o formulário aberto, tocar fora da janela não fecha (para não perder o que foi digitado)
 $('#xdlg').addEventListener('click', (ev) => { if (ev.target === ev.currentTarget && ev.currentTarget.dataset.editing) ev.stopImmediatePropagation(); }, true);
@@ -451,7 +660,7 @@ $('#xdlg').addEventListener('close', () => { rcDraft = null; delete $('#xdlg').d
   const sp = switchProfile;
   switchProfile = function (p) { sp(p); if (area) { $('#brandSub').textContent = `${AREAS[area].icon} ${AREAS[area].name}`; renderArea(); } }; // eslint-disable-line no-global-assign
   const sr = window.moemaSyncRefresh;
-  window.moemaSyncRefresh = (keys, extras) => { sr(keys, extras); if (area && keys.some((k) => k === xKey(area))) renderArea(); };
+  window.moemaSyncRefresh = (keys, extras) => { sr(keys, extras); if (area && keys.some((k) => k === xKey(area))) renderArea(); if (area === 'drinks' && keys.some((k) => k === xKey('bar'))) barRefresh(); };
 }
 // Recarregou dentro de uma área: volta para ela
 if (pendingArea) { const a = pendingArea; pendingArea = ''; openArea(a, true); }

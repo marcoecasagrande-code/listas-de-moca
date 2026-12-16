@@ -616,3 +616,29 @@ footer .linkbtn { font-size: 12.5px; opacity: .7; }
 .home-card.hc-drinks { justify-content: flex-end; text-shadow: 0 1px 6px rgba(30, 5, 40, .9);
   background: linear-gradient(180deg, rgba(217, 87, 126, .05) 0%, rgba(110, 40, 120, .35) 58%, rgba(55, 18, 75, .93) 100%), url("capa-drinks.webp") center / cover no-repeat, linear-gradient(160deg, #d9577e, #6a2a8c); }
 .home-card.hc-drinks .hc-icon { display: none; }
+
+/* Meu bar (dentro dos Drinks) */
+.x-head-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.x-head-btns [hidden] { display: none; }
+.rc-tags-break { flex-basis: 100%; height: 0; }
+.chip.bar-chip { border-style: dashed; }
+.rc-miss { color: var(--gold, #b07a12); font-weight: 600; }
+.bar-check { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; font-size: .92rem; }
+.bar-check .ok { color: var(--read, #2f8a5b); }
+.bar-check .no { color: var(--danger, #c0392b); }
+.bar-add { margin: 10px 0 4px; }
+.bar-list { display: grid; gap: 8px; }
+.bar-row { display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; }
+.bar-row.off { opacity: .6; }
+.bar-row.off .bar-thumb { filter: grayscale(1); }
+.bar-thumb { width: 52px; height: 72px; flex: none; object-fit: contain; border-radius: 8px; background: #fff; display: grid; place-items: center; font-size: 1.6rem; }
+.bar-thumb.bar-ph { background: var(--line); }
+.bar-name { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.bar-name strong { overflow-wrap: anywhere; }
+.bar-name small { color: var(--muted); }
+.bar-prev img { width: 64px !important; height: 90px !important; object-fit: contain !important; background: #fff; }
+.bar-cands { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; font-weight: 400; }
+.bar-cands small { flex-basis: 100%; }
+.bar-cand { padding: 0; border: 2px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; overflow: hidden; }
+.bar-cand img { width: 70px; height: 96px; object-fit: contain; display: block; }
+.bar-cand:hover, .bar-cand:focus-visible { border-color: var(--accent-2); }
