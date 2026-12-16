@@ -145,6 +145,9 @@ function recipeForm(id) {
   d.innerHTML = `<div class="x-box" data-id="${esc(id || '')}">
     <button class="close" data-act="${id ? 'rc-cancel' : 'close'}" aria-label="Fechar">✕</button>
     <h2>${id ? 'Editar receita' : 'Nova receita'}</h2>
+    ${id ? '' : `<div class="field rc-import">Tem o link da receita? <small>cole aqui e toque em Buscar: o app preenche o que conseguir</small>
+      <div class="rc-import-row"><input id="rcF-url" type="url" inputmode="url" placeholder="https://…"><button class="btn primary" type="button" data-act="rc-import">Buscar</button></div>
+      <small id="rcF-importMsg"></small></div>`}
     <label class="field">Nome da receita<input id="rcF-title" type="text" maxlength="120" value="${esc(b.title || '')}" placeholder="Ex.: Bolo de cenoura"></label>
     <div class="field">Foto
       <div class="rc-photo-row"><span id="rcF-prev"></span>
@@ -190,6 +193,92 @@ function recipeSave() {
   recipeView(id);
   toast('Receita salva');
 }
+/* ---------- Receita por link: lê a ficha que o próprio site publica (JSON-LD "Recipe") ---------- */
+const RC_PROXIES = [
+  (u) => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
+  (u) => 'https://corsproxy.io/?url=' + encodeURIComponent(u),
+  (u) => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u),
+];
+const rcPlain = (s) => new DOMParser().parseFromString(String(s == null ? '' : s), 'text/html').body.textContent.replace(/\s+/g, ' ').trim();
+function rcDuration(iso) {
+  const t = String(iso || '').toUpperCase().split('T')[1] || '';
+  let m = (+(/(\d+)H/.exec(t) || [])[1] || 0) * 60 + (+(/(\d+)M/.exec(t) || [])[1] || 0);
+  if (!m) return '';
+  const h = Math.floor(m / 60); m %= 60;
+  return [h && `${h} h`, m && `${m} min`].filter(Boolean).join(' ');
+}
+function rcSteps(v, out = []) {
+  if (!v) return out;
+  if (typeof v === 'string') {
+    const doc = new DOMParser().parseFromString(v.replace(/<\/(p|li|div)>|<br\s*\/?>/gi, '\n'), 'text/html');
+    doc.body.textContent.split(/\n+/).map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean).forEach((l) => out.push(l));
+  } else if (Array.isArray(v)) v.forEach((x) => rcSteps(x, out));
+  else if (typeof v === 'object') rcSteps(v.itemListElement || v.text || v.name, out);
+  return out;
+}
+function rcImage(v) {
+  if (!v) return '';
+  if (typeof v === 'string') return v;
+  if (Array.isArray(v)) return rcImage(v[0]);
+  return rcImage(v.url || v.contentUrl);
+}
+function rcParsePage(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const meta = (p) => { const m = doc.querySelector(`meta[property="${p}"], meta[name="${p}"]`); return m ? (m.getAttribute('content') || '').trim() : ''; };
+  let rec = null;
+  const walk = (o) => {
+    if (!o || rec) return;
+    if (Array.isArray(o)) return o.forEach(walk);
+    if (typeof o !== 'object') return;
+    if ([].concat(o['@type'] || []).includes('Recipe')) { rec = o; return; }
+    walk(o['@graph']);
+  };
+  doc.querySelectorAll('script[type="application/ld+json"]').forEach((s) => { try { walk(JSON.parse(s.textContent)); } catch {} });
+  const r = rec || {};
+  const yieldV = [].concat(r.recipeYield || [])[0];
+  return {
+    full: !!rec,
+    title: rcPlain(r.name || meta('og:title')).slice(0, 120),
+    photo: safeUrl(rcImage(r.image) || meta('og:image')) || '',
+    time: rcDuration(r.totalTime) || rcDuration(r.cookTime) || rcDuration(r.prepTime),
+    serves: yieldV == null ? '' : (/^\d+$/.test(String(yieldV).trim()) ? `${String(yieldV).trim()} porções` : rcPlain(yieldV)).slice(0, 30),
+    ingr: [].concat(r.recipeIngredient || r.ingredients || []).map(rcPlain).filter(Boolean),
+    steps: rcSteps(r.recipeInstructions),
+  };
+}
+async function recipeImport() {
+  const inp = $('#rcF-url'), msg = $('#rcF-importMsg');
+  if (!inp || !rcDraft) return;
+  const url = safeUrl(inp.value.trim());
+  if (!url || !/^https?:/i.test(url)) { msg.textContent = 'Cole o endereço completo da receita (começa com https://).'; inp.focus(); return; }
+  const btn = $('[data-act="rc-import"]');
+  btn.disabled = true; msg.textContent = 'Buscando a receita…';
+  let best = null;
+  for (const p of RC_PROXIES) {
+    try {
+      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 12000);
+      const res = await fetch(p(url), { signal: ctl.signal });
+      const html = res.ok ? await res.text() : '';
+      clearTimeout(timer);
+      if (!html) continue;
+      const got = rcParsePage(html);
+      if (got.full && got.ingr.length) { best = got; break; }
+      if (!best && got.title) best = got;
+    } catch {}
+  }
+  if (!$('#rcF-url') || !rcDraft) return;   // a janela foi fechada enquanto buscava
+  btn.disabled = false;
+  $('#rcF-link').value = url;
+  if (!best) { msg.textContent = 'Não consegui ler esse site. O link ficou guardado no fim da ficha: preencha o resto à mão.'; return; }
+  const put = (sel, v) => { if (v) $(sel).value = v; };
+  put('#rcF-title', best.title); put('#rcF-time', best.time); put('#rcF-serves', best.serves);
+  put('#rcF-ingr', best.ingr.join('\n')); put('#rcF-steps', best.steps.join('\n'));
+  if (best.photo) { rcDraft.photo = best.photo; paintDraftPhoto(); }
+  msg.textContent = best.full && best.ingr.length
+    ? 'Pronto! Confira, marque a categoria e a classificação e toque em Salvar receita.'
+    : 'Esse site só deixou pegar o nome e a foto. Complete os ingredientes e o preparo à mão.';
+}
+
 async function recipePhoto(file) {
   if (!file || !rcDraft) return;
   try {
@@ -297,6 +386,7 @@ document.addEventListener('click', (ev) => {
     case 'rc-cancel': rcDraft = null; recipeView(id); break;
     case 'rc-save': recipeSave(); break;
     case 'rc-photo': $('#rcPhotoInput').click(); break;
+    case 'rc-import': recipeImport(); break;
     case 'rc-photo-del': if (rcDraft) { rcDraft.photo = ''; paintDraftPhoto(); } break;
     case 'rc-del': {
       const all = xLoad('receitas');

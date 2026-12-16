@@ -601,3 +601,11 @@ footer .linkbtn { font-size: 12.5px; opacity: .7; }
 .rc-tagpick span { display: inline-block; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); font-size: 14px; font-weight: 600; }
 .rc-tagpick input:checked + span { background: var(--gold); border-color: var(--gold); color: #1f2420; }
 .rc-tagpick input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* Receita por link */
+.rc-import { background: rgba(127,127,127,.10); border-radius: 12px; padding: 10px 12px; }
+.rc-import-row { display: flex; gap: 8px; margin-top: 6px; }
+.rc-import-row input { flex: 1; min-width: 0; }
+.rc-import-row .btn { flex: none; }
+#rcF-importMsg { display: block; margin-top: 6px; font-weight: 400; }
+#rcF-importMsg:empty { display: none; }
