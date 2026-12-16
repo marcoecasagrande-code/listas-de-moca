@@ -650,3 +650,15 @@ footer .linkbtn { font-size: 12.5px; opacity: .7; }
 @media (max-width: 760px) {
   .topbar #syncBtn { position: absolute; top: 5px; right: 6px; padding: 3px 7px; font-size: 11px; line-height: 1; opacity: .9; }
 }
+/* Sem o botão de tema claro/escuro */
+#themeBtn { display: none !important; }
+/* Celular: tudo ocupa a largura disponível */
+@media (max-width: 760px) {
+  .topbar .profiles { flex: 1 1 100%; }
+  .topbar .profiles .profile { flex: 1 1 0; justify-content: center; min-width: 0; }
+  .x-head-btns { flex: 1 1 100%; flex-wrap: nowrap; }
+  .x-head-btns .btn { flex: 1 1 0; }
+  .xview .shelf-tools select { flex: 1 1 0; min-width: 0; }
+  .rc-tags:has(.bar-chip) { flex-wrap: nowrap; }
+  .chip.bar-chip { flex: 1 1 0; min-width: 0; padding-inline: 8px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; justify-content: center; }
+}@media (max-width: 760px) { .xview .shelf-tools { flex-wrap: wrap; } .xview .shelf-tools input[type=search] { flex: 1 1 100%; } }

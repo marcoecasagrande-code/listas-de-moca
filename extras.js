@@ -115,7 +115,7 @@ function renderRecipes() {
   $('#barBtn').hidden = !isBar;
   if (isBar) $('#barBtn').textContent = `Meu bar${stock.length ? ` (${stock.length})` : ''}`;
   if (!isBar) rcBarMode = '';
-  $('#rcTags').innerHTML = (isBar ? `<button class="chip bar-chip ${rcBarMode === 'ok' ? 'on' : ''}" data-bar="ok">🍾 Dá para fazer com o meu bar</button><button class="chip bar-chip ${rcBarMode === 'one' ? 'on' : ''}" data-bar="one">🛒 Falta só 1 bebida</button>` : '')
+  $('#rcTags').innerHTML = (isBar ? `<button class="chip bar-chip ${rcBarMode === 'ok' ? 'on' : ''}" data-bar="ok">🍾 Dá para fazer</button><button class="chip bar-chip ${rcBarMode === 'one' ? 'on' : ''}" data-bar="one">🛒 Falta só 1 bebida</button>` : '')
     + (!isBar && usedTags.length ?[['', 'Todas'], ...usedTags.map((t) => [t, `${RC_TAGS[t]} ${t}`])]
       .map(([k, v]) => `<button class="chip ${rcTagFilter === k ? 'on' : ''}" data-tag="${esc(k)}">${esc(v)}</button>`).join('') : '');
   // Nos drinks, o filtro por bebida é uma caixa de seleção (como a de estilos)
