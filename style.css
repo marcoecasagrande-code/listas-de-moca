@@ -588,3 +588,16 @@ footer .linkbtn { font-size: 12.5px; opacity: .7; }
 /* Botão OK da ficha */
 .d-ok { display: flex; justify-content: flex-end; margin-top: 12px; }
 .d-ok .btn { min-width: 120px; }
+
+/* Classificação das receitas */
+.rc-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 0 16px; }
+.rc-tags:empty { display: none; }
+.rc-tagline { display: block; margin-top: 2px; color: var(--muted); }
+.rc-tagrow { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+.rc-tagpill { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); font-size: 13px; font-weight: 600; }
+.rc-tagpick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.rc-tagpick label { cursor: pointer; }
+.rc-tagpick input { position: absolute; opacity: 0; pointer-events: none; }
+.rc-tagpick span { display: inline-block; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); font-size: 14px; font-weight: 600; }
+.rc-tagpick input:checked + span { background: var(--gold); border-color: var(--gold); color: #1f2420; }
+.rc-tagpick input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }

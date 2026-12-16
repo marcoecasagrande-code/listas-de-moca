@@ -51,6 +51,11 @@ function renderArea() {
 
 /* ---------- Receitas ---------- */
 const RC_CATS = { Salgado: '🍲', Doce: '🍰', Massa: '🍝', 'Carne e frango': '🍗', Peixe: '🐟', Sopa: '🥣', Salada: '🥗', Lanche: '🥪', 'Pão e bolo': '🍞', Bebida: '🥤', Outros: '🍽️' };
+// Classificação: uma receita pode ter várias
+const RC_TAGS = { Carnes: '🥩', Frango: '🍗', Peixe: '🐟', Vegetariana: '🥦', Vegana: '🌱', Fitness: '💪', 'Low carb': '🥑', 'Sem glúten': '🌾', 'Sem lactose': '🥛', 'Rápida': '⚡', 'Para festa': '🎉' };
+const rcTagsOf = (b) => (Array.isArray(b.tags) ? b.tags : []).filter((t) => RC_TAGS[t]);
+const rcTagPills = (b) => rcTagsOf(b).map((t) => `<span class="rc-tagpill">${RC_TAGS[t]} ${esc(t)}</span>`).join('');
+let rcTagFilter = '';
 // Sites de receitas: o app só abre a busca neles (o conteúdo é de cada site)
 const RC_SITES = [
   ['TudoGostoso', 'https://www.tudogostoso.com.br/', 'https://www.tudogostoso.com.br/busca?q='],
@@ -83,16 +88,21 @@ function renderRecipes() {
   const used = [...new Set(all.map((e) => e.book.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt'));
   sel.innerHTML = `<option value="">Todas as categorias</option>` + used.map((c) => `<option value="${esc(c)}">${RC_CATS[c] || '🍽️'} ${esc(c)}</option>`).join('');
   sel.value = used.includes(cur) ? cur : '';
+  const usedTags = Object.keys(RC_TAGS).filter((t) => all.some((e) => rcTagsOf(e.book).includes(t)));
+  if (!usedTags.includes(rcTagFilter)) rcTagFilter = '';
+  $('#rcTags').innerHTML = usedTags.length ? [['', 'Todas'], ...usedTags.map((t) => [t, `${RC_TAGS[t]} ${t}`])]
+    .map(([k, v]) => `<button class="chip ${rcTagFilter === k ? 'on' : ''}" data-tag="${esc(k)}">${esc(v)}</button>`).join('') : '';
   const q = xNorm($('#rcSearch').value.trim());
   const list = all
     .filter((e) => !sel.value || e.book.cat === sel.value)
-    .filter((e) => !q || xNorm(`${e.book.title} ${e.book.ingr} ${e.book.cat}`).includes(q))
+    .filter((e) => !rcTagFilter || rcTagsOf(e.book).includes(rcTagFilter))
+    .filter((e) => !q || xNorm(`${e.book.title} ${e.book.ingr} ${e.book.cat} ${rcTagsOf(e.book).join(' ')}`).includes(q))
     .sort((a, b) => String(a.book.title).localeCompare(String(b.book.title), 'pt'));
   $('#rcGrid').innerHTML = list.map((e) => {
     const b = e.book, meta = [b.time && `⏱ ${esc(b.time)}`, b.serves && `🍽 ${esc(b.serves)}`].filter(Boolean).join(' · ');
     return `<button class="rc-card" data-act="rc-open" data-id="${esc(b.id)}">
       ${b.photo ? `<img class="rc-photo" src="${esc(b.photo)}" alt="" loading="lazy">` : `<span class="rc-photo rc-ph">${RC_CATS[b.cat] || '🍽️'}</span>`}
-      <strong>${esc(b.title)}</strong>${meta ? `<small>${meta}</small>` : ''}</button>`;
+      <strong>${esc(b.title)}</strong>${meta ? `<small>${meta}</small>` : ''}${rcTagsOf(b).length ? `<small class="rc-tagline">${rcTagsOf(b).map((t) => RC_TAGS[t] + ' ' + esc(t)).join(' · ')}</small>` : ''}</button>`;
   }).join('');
   const term = $('#rcSearch').value.trim(), tq = encodeURIComponent(term);
   $('#rcWeb').innerHTML = `<span>${term ? `Procurar “${esc(term)}” em:` : 'Procurar receitas em:'}</span>` + RC_SITES.map(([n, home, s]) =>
@@ -114,6 +124,7 @@ function recipeView(id) {
     ${b.photo ? `<img class="rc-big" src="${esc(b.photo)}" alt="">` : ''}
     <h2>${esc(b.title)}</h2>
     ${meta ? `<p class="muted">${meta}</p>` : ''}
+    ${rcTagsOf(b).length ? `<p class="rc-tagrow">${rcTagPills(b)}</p>` : ''}
     <h3>Ingredientes</h3>
     ${xLines(b.ingr).length ? `<ul class="rc-ingr">${xLines(b.ingr).map((l) => `<li><label><input type="checkbox"> <span>${esc(l)}</span></label></li>`).join('')}</ul>` : '<p class="muted">Sem ingredientes anotados.</p>'}
     <h3>Modo de preparo</h3>
@@ -144,6 +155,8 @@ function recipeForm(id) {
       <label class="field">Tempo<input id="rcF-time" type="text" maxlength="30" value="${esc(b.time || '')}" placeholder="Ex.: 40 min"></label>
       <label class="field">Porções<input id="rcF-serves" type="text" maxlength="30" value="${esc(b.serves || '')}" placeholder="Ex.: 8 fatias"></label>
     </div>
+    <div class="field">Classificação <small>marque quantas quiser</small>
+      <div class="rc-tagpick">${Object.keys(RC_TAGS).map((t) => `<label><input type="checkbox" name="rcF-tag" value="${esc(t)}" ${rcTagsOf(b).includes(t) ? 'checked' : ''}><span>${RC_TAGS[t]} ${esc(t)}</span></label>`).join('')}</div></div>
     <label class="field">Ingredientes <small>um por linha</small><textarea id="rcF-ingr" rows="7" placeholder="3 cenouras médias&#10;4 ovos&#10;2 xícaras de açúcar">${esc(b.ingr || '')}</textarea></label>
     <label class="field">Modo de preparo <small>um passo por linha</small><textarea id="rcF-steps" rows="7" placeholder="Bata as cenouras com os ovos e o óleo.&#10;Misture os secos.&#10;Asse por 40 minutos.">${esc(b.steps || '')}</textarea></label>
     <label class="field">Observações <small>opcional</small><textarea id="rcF-notes" rows="2">${esc(b.notes || '')}</textarea></label>
@@ -167,7 +180,7 @@ function recipeSave() {
   const id = rcDraft.id || xId('rc'), old = all[id];
   all[id] = {
     ...(old || { addedAt: now }),
-    book: { id, kind: 'recipe', title, photo: rcDraft.photo || '', cat: $('#rcF-cat').value, time: $('#rcF-time').value.trim(), serves: $('#rcF-serves').value.trim(),
+    book: { id, kind: 'recipe', title, photo: rcDraft.photo || '', cat: $('#rcF-cat').value, tags: $$('[name="rcF-tag"]:checked').map((c) => c.value), time: $('#rcF-time').value.trim(), serves: $('#rcF-serves').value.trim(),
       ingr: $('#rcF-ingr').value.trim(), steps: $('#rcF-steps').value.trim(), notes: $('#rcF-notes').value.trim(), link: $('#rcF-link').value.trim() },
     updatedAt: now,
   };
@@ -316,6 +329,7 @@ document.addEventListener('click', (ev) => {
 });
 $('#rcSearch').addEventListener('input', renderRecipes);
 $('#rcCat').addEventListener('change', renderRecipes);
+$('#rcTags').addEventListener('click', (ev) => { const c = ev.target.closest('[data-tag]'); if (!c) return; rcTagFilter = c.dataset.tag; renderRecipes(); });
 $('#rcPhotoInput').addEventListener('change', (ev) => { const f = ev.target.files[0]; ev.target.value = ''; recipePhoto(f); });
 // Com o formulário aberto, tocar fora da janela não fecha (para não perder o que foi digitado)
 $('#xdlg').addEventListener('click', (ev) => { if (ev.target === ev.currentTarget && ev.currentTarget.dataset.editing) ev.stopImmediatePropagation(); }, true);
