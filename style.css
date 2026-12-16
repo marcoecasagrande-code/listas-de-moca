@@ -646,3 +646,7 @@ footer .linkbtn { font-size: 12.5px; opacity: .7; }
 
 /* Botão Meu bar com foto de fundo */
 #barBtn, :root[data-theme=dark] #barBtn { background: linear-gradient(rgba(20, 10, 5, .45), rgba(20, 10, 5, .62)), url("fundo-bar.png") center / cover no-repeat; color: #fff; border-color: rgba(255, 255, 255, .35); font-weight: 700; text-shadow: 0 1px 4px rgba(0, 0, 0, .9); min-width: 120px; }
+/* Celular: a nuvem da sincronização fica pequena, no canto de cima, sem ocupar uma linha */
+@media (max-width: 760px) {
+  .topbar #syncBtn { position: absolute; top: 5px; right: 6px; padding: 3px 7px; font-size: 11px; line-height: 1; opacity: .9; }
+}
