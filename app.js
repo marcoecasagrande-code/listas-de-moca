@@ -118,7 +118,6 @@ const GENRES = [
   ['Negócios', 'subject:business'],
   ['Infantojuvenil', 'subject:"juvenile fiction"'],
   ['Poesia', 'subject:poetry'],
-  ['📥 Grátis para baixar', 'subject:fiction', true],
 ];
 
 // Cada pessoa tem a sua estante (para mudar os nomes, altere esta lista)
@@ -585,22 +584,14 @@ function progressOf(e) {
   return Math.min(100, Math.round((e.page / e.book.pages) * 100));
 }
 
-// Endereço de onde o app consegue baixar o livro sozinho (só fontes gratuitas e legais)
-function autoUrl(b) {
-  const l = dedupe(b.download).find((x) => /archive\.org\/details\//i.test(x.url));
-  return l ? safeUrl(l.url) : '';
-}
-
 function cardHTML(b) {
   const e = shelf[b.id];
-  const free = b.download.length > 0;
   const prog = e && e.status === 'reading' ? progressOf(e) : -1;
   return `<article class="card" data-id="${esc(b.id)}">
     <button class="cover-btn" data-act="open" aria-label="Ver detalhes de ${esc(b.title)}">
       ${coverHTML(b)}
       ${e ? `<span class="badge st-${e.status}">${STATUS[e.status]}</span>` : ''}
       ${hasFmt(e) && FMT[e.fmt] ? `<span class="badge fmt">${FMT[e.fmt]}</span>` : ''}
-      ${free ? '<span class="badge free">Grátis</span>' : ''}
     </button>
     ${prog >= 0 ? `<div class="bar" title="${prog}% lido"><i style="width:${prog}%"></i></div>` : ''}
     <div class="meta">
@@ -610,8 +601,6 @@ function cardHTML(b) {
         : b.tmdbRating ? `<p class="imdb-sm tm">TMDB ${esc(b.tmdbRating.toFixed(1).replace('.', ','))}</p>` : ''}
       ${e && e.rating ? `<p class="stars-sm" aria-label="Nota ${e.rating}">${'★'.repeat(e.rating)}${'☆'.repeat(5 - e.rating)}</p>` : ''}
     </div>
-    ${e && e.file ? `<button class="btn small primary" data-act="read">📖 ${readPct(e) ? `Continuar · ${readPct(e)}%` : 'Ler'}</button>`
-      : autoUrl(b) ? `<button class="btn small primary" data-act="fetch-file" data-url="${esc(autoUrl(b))}">📖 Ler grátis agora</button>` : ''}
     <button class="btn small ${e ? 'ghost' : ''}" data-act="${e ? 'open' : 'want'}">${e ? (b.kind ? '✓ Na lista' : '✓ Na estante') : '+ ' + STATUS.want}</button>
   </article>`;
 }
@@ -714,7 +703,6 @@ function addOrUpdate(id, status) {
 function removeBook(id) {
   const e = shelf[id];
   if (!e) return;
-  if (e.file) Files.del(fileKey(id)).catch(() => {});
   delete shelf[id];
   saveShelf();
   refresh(id);
@@ -753,33 +741,7 @@ function refresh(id) {
     if (b) c.outerHTML = cardHTML(b);
   });
   if (!$('#view-shelf').hidden) renderShelf();
-  if ($('#detail').open && $('#detail').dataset.id === id) { renderDetailShelf(id); renderReaderBox(id); }
-}
-
-// Caixa "Ler no app" na ficha do livro
-function readPct(e) { return e && e.reader && e.reader.percent ? Math.round(e.reader.percent * 100) : 0; }
-function renderReaderBox(id) {
-  const box = $('#d-reader');
-  const b = books.get(id);
-  if (!box || !b) return;
-  const e = shelf[id];
-  if (e && e.file) {
-    const pct = readPct(e);
-    box.innerHTML = `<div class="reader-box has">
-      <button class="btn primary" data-act="read">📖 ${pct ? `Continuar lendo · ${pct}%` : 'Começar a ler'}</button>
-      <span class="muted small">${esc(e.file.name)} · ${fmtSize(e.file.size)}</span>
-      <button class="pill danger" data-act="file-remove">Remover arquivo</button></div>`;
-    return;
-  }
-  const auto = dedupe(b.download).filter((l) => /archive\.org\/details\//i.test(l.url));
-  box.innerHTML = `<div class="reader-box">
-    <p>Leia aqui dentro do app: ele guarda sozinho a página onde você parou.</p>
-    <div class="reader-actions">
-      ${auto.map((l) => `<button class="btn" data-act="fetch-file" data-url="${esc(safeUrl(l.url))}">📖 Ler grátis agora (baixa do Internet Archive)</button>`).join('')}
-      <label class="btn">📂 Abrir arquivo do aparelho<input type="file" data-file-input accept="${BOOK_ACCEPT},application/epub+zip,application/pdf,text/plain,application/x-mobipocket-ebook" hidden></label>
-    </div>
-    <p class="muted small">Aceita EPUB, Kindle sem proteção (MOBI, AZW3), PDF e TXT. Livros comprados na Amazon têm trava (DRM) e só abrem no app Kindle. Dica: baixe o livro por um dos links de “Onde conseguir” e depois abra o arquivo aqui.</p>
-  </div>`;
+  if ($('#detail').open && $('#detail').dataset.id === id) renderDetailShelf(id);
 }
 
 function renderGoal() {
@@ -812,12 +774,7 @@ function renderShelf() {
   renderGoal();
   paintTabs();
   const entries = Object.entries(shelf);
-  const withFile = entries.filter(([, e]) => e.file && e.status !== 'read')
-    .sort((a, b) => ((b[1].reader || {}).updatedAt || 0) - ((a[1].reader || {}).updatedAt || 0)).slice(0, 3);
-  $('#continueRow').innerHTML = withFile.length
-    ? '<span class="muted">Continuar lendo:</span>' + withFile.map(([id, e]) =>
-      `<button class="btn" data-act="read" data-id="${esc(id)}">📖 ${esc(e.book.title.slice(0, 40))} · ${readPct(e)}%</button>`).join('')
-    : '';
+  $('#continueRow').innerHTML = '';
   const counts = { all: entries.length, want: 0, reading: 0, read: 0 };
   entries.forEach(([, e]) => { counts[e.status]++; });
   $('#shelfFilters').innerHTML = [['all', 'Todos'], ...Object.entries(STATUS)]
@@ -1034,17 +991,8 @@ function linksHTML(b) {
   if (b.kind) return `${providersHTML(b)}<div class="lgroup">${b.tmdb || b.ticket ? '<h4>🔎 Procurar em cada serviço</h4>' : ''}${linkList(watchLinks(b), 'buy')}</div>
     <p class="muted small">Os links abrem a busca de cada serviço; nem todo título está em todos.
     ${b.info ? ` <a href="${esc(b.info)}" target="_blank" rel="noopener noreferrer">${b.tmdb ? 'Página no TMDB' : 'Página na Wikipédia'} ↗</a>` : ''}</p>`;
-  const dl = dedupe(b.download), rd = dedupe(b.read), buy = dedupe([...b.buy, ...storeLinks(b)]);
-  const fq = encodeURIComponent(b.title);
-  const freeSites = [
-    { label: 'Procurar no Baixe Livros (domínio público, PDF e EPUB)', url: `https://www.baixelivros.com.br/search?q=${fq}` },
-    { label: 'Procurar na Kobo (os gratuitos aparecem primeiro)', url: `https://www.kobo.com/br/pt/search?query=${fq}&fcmedia=Book&sort=PriceAsc` },
-  ];
+  const buy = dedupe([...b.buy, ...storeLinks(b)]);
   return `
-    <div class="lgroup"><h4>⬇️ Baixar grátis</h4>${dl.length ? linkList(dl, 'dl')
-      : `<p class="muted">${b.enriched ? 'Nenhum download gratuito e legal encontrado — o livro provavelmente ainda tem direitos autorais.' : 'Procurando downloads gratuitos…'}</p>`}
-      ${linkList(freeSites, 'dl')}</div>
-    ${rd.length ? `<div class="lgroup"><h4>📖 Ler online / emprestar</h4>${linkList(rd, 'rd')}</div>` : ''}
     <div class="lgroup"><h4>🛒 Comprar</h4>${linkList(buy, 'buy')}</div>
     ${b.info ? `<p class="muted small"><a href="${esc(b.info)}" target="_blank" rel="noopener noreferrer">Ficha completa no ${b.source === 'google' ? 'Google Books' : 'Open Library'} ↗</a></p>` : ''}`;
 }
@@ -1072,10 +1020,9 @@ function detailHTML(b) {
       <div id="d-facts">${facts ? `<ul class="facts">${facts}</ul>` : ''}${b.kind ? peopleHTML(b) : ''}</div>
       ${b.categories.length ? `<div class="tags">${b.categories.map((c) => `<span>${esc(c)}</span>`).join('')}</div>` : ''}
       <div id="d-shelf" class="d-shelf"></div>
-      ${b.kind ? '' : '<h3>Ler no app</h3><div id="d-reader"></div>'}
       <h3>${b.kind ? 'Sobre' : 'Sinopse'}</h3>
       <div id="d-desc" class="desc">${descHTML(b)}</div>
-      <h3>${b.kind ? 'Onde assistir' : 'Onde conseguir'}</h3>
+      <h3>${b.kind ? 'Onde assistir' : 'Onde comprar'}</h3>
       <div id="d-links">${linksHTML(b)}</div>
     </div>
   </div>`;
@@ -1239,7 +1186,6 @@ async function openDetail(id) {
   d.dataset.id = id;
   d.innerHTML = detailHTML(b);
   renderDetailShelf(id);
-  renderReaderBox(id);
   if (!d.open) openDlg(d);
   d.scrollTop = 0;
   if (!b.enriched || (b.tmdb && Date.now() - (b.provAt || 0) > 3 * 864e5)) { // streaming muda: confere de novo a cada 3 dias
@@ -1251,7 +1197,6 @@ async function openDetail(id) {
       const tmp = document.createElement('div');
       tmp.innerHTML = detailHTML(b);
       $('#d-facts').innerHTML = tmp.querySelector('#d-facts').innerHTML;
-      renderReaderBox(id);
     }
     refresh(id);
   }
@@ -1533,9 +1478,6 @@ document.addEventListener('click', (ev) => {
     case 'export': exportBackup(); break;
     case 'import-list': openImportList(); break;
     case 'import-run': runImportList(el); break;
-    case 'read': if ($('#detail').open) $('#detail').close(); openReader(id); break;
-    case 'fetch-file': fetchIntoApp(id, el.dataset.url, el); break;
-    case 'file-remove': removeFile(id); break;
   }
 });
 
@@ -1610,11 +1552,6 @@ $('#shelfSort').addEventListener('change', renderShelf);
 $('#importFile').addEventListener('change', (ev) => { const f = ev.target.files[0]; if (f) importBackup(f); ev.target.value = ''; });
 document.addEventListener('change', (ev) => {
   if (ev.target.id === 'pickPages') roll();
-  if (ev.target.matches('[data-file-input]')) {
-    const f = ev.target.files[0];
-    if (f) saveFile($('#detail').dataset.id, f, f.name);
-    ev.target.value = '';
-  }
 });
 
 /* ========== Início ========== */
