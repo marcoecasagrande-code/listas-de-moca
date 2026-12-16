@@ -115,9 +115,16 @@ function renderRecipes() {
   $('#barBtn').hidden = !isBar;
   if (isBar) $('#barBtn').textContent = `🍾 Meu bar${stock.length ? ` (${stock.length})` : ''}`;
   if (!isBar) rcBarMode = '';
-  $('#rcTags').innerHTML = (isBar ? `<button class="chip bar-chip ${rcBarMode === 'ok' ? 'on' : ''}" data-bar="ok">🍾 Dá para fazer com o meu bar</button><button class="chip bar-chip ${rcBarMode === 'one' ? 'on' : ''}" data-bar="one">🛒 Falta só 1 bebida</button><span class="rc-tags-break"></span>` : '')
-    + (usedTags.length ? [['', 'Todas'], ...usedTags.map((t) => [t, `${RC_TAGS[t]} ${t}`])]
+  $('#rcTags').innerHTML = (isBar ? `<button class="chip bar-chip ${rcBarMode === 'ok' ? 'on' : ''}" data-bar="ok">🍾 Dá para fazer com o meu bar</button><button class="chip bar-chip ${rcBarMode === 'one' ? 'on' : ''}" data-bar="one">🛒 Falta só 1 bebida</button>` : '')
+    + (!isBar && usedTags.length ?[['', 'Todas'], ...usedTags.map((t) => [t, `${RC_TAGS[t]} ${t}`])]
       .map(([k, v]) => `<button class="chip ${rcTagFilter === k ? 'on' : ''}" data-tag="${esc(k)}">${esc(v)}</button>`).join('') : '');
+  // Nos drinks, o filtro por bebida é uma caixa de seleção (como a de estilos)
+  const tsel = $('#rcTagSel');
+  tsel.hidden = !isBar;
+  if (isBar) {
+    tsel.innerHTML = '<option value="">Todas as bebidas</option>' + usedTags.map((t) => `<option value="${esc(t)}">${RC_TAGS[t]} ${esc(t)}</option>`).join('');
+    tsel.value = rcTagFilter;
+  }
   const q = xNorm($('#rcSearch').value.trim());
   const miss = new Map(); // id do drink -> bebidas que faltam
   const list = all
@@ -644,6 +651,7 @@ document.addEventListener('click', (ev) => {
 });
 $('#rcSearch').addEventListener('input', renderRecipes);
 $('#rcCat').addEventListener('change', renderRecipes);
+$('#rcTagSel').addEventListener('change', (ev) => { rcTagFilter = ev.target.value; renderRecipes(); });
 $('#rcTags').addEventListener('click', (ev) => {
   const bar = ev.target.closest('[data-bar]');
   if (bar) { rcBarMode = rcBarMode === bar.dataset.bar ? '' : bar.dataset.bar; renderRecipes(); return; }
