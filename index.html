@@ -103,9 +103,36 @@
         <label class="btn">⬆ Importar backup<input type="file" id="importFile" accept="application/json,.json" hidden></label>
       </div>
     </section>
+
+    <!-- Receitas (extras.js) -->
+    <section id="view-receitas" class="view xview" hidden>
+      <div class="x-head">
+        <h2 class="section-title" id="rcTitle">Receitas</h2>
+        <button class="btn primary" data-act="rc-new">+ Nova receita</button>
+      </div>
+      <div class="shelf-tools">
+        <input id="rcSearch" type="search" placeholder="Buscar receita ou ingrediente…" aria-label="Buscar receita">
+        <select id="rcCat" aria-label="Categoria"></select>
+      </div>
+      <div id="rcGrid" class="rc-grid"></div>
+      <p id="rcEmpty" class="status" hidden></p>
+    </section>
+
+    <!-- Metas (extras.js) -->
+    <section id="view-metas" class="view xview" hidden>
+      <div class="x-head">
+        <h2 class="section-title" id="mtTitle">Metas</h2>
+        <button class="btn primary" data-act="mt-new">+ Nova meta</button>
+      </div>
+      <p id="mtSummary" class="muted"></p>
+      <div id="mtList" class="mt-list"></div>
+      <p id="mtEmpty" class="status" hidden></p>
+    </section>
   </main>
 
   <dialog id="detail" class="modal"></dialog>
+  <dialog id="xdlg" class="modal xdlg"></dialog>
+  <input type="file" id="rcPhotoInput" accept="image/*" hidden>
   <dialog id="picker" class="modal picker"></dialog>
 
   <!-- Leitor de livros -->
@@ -167,5 +194,6 @@
   <script src="sync.js"></script>
   <script src="app.js"></script>
   <script src="reader.js"></script>
+  <script src="extras.js"></script>
 </body>
 </html>

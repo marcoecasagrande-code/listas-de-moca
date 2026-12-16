@@ -1,0 +1,305 @@
+// Áreas fora das listas: Receitas e Metas (cada pessoa tem as suas; sincronizam como as listas).
+// Carregado depois do app.js: usa $, esc, toast, profile, loadJSON, openDlg, pushNav, saveScreen, area, pendingArea.
+/* global $, $$, esc, toast, profile, loadJSON, openDlg, pushNav, saveScreen, S, safeUrl */
+const AREAS = { receitas: { icon: '🍳', name: 'Receitas' }, metas: { icon: '🎯', name: 'Metas' } };
+const xKey = (a, p = profile) => `moema.lista.v1.${a}.${p}`;
+const xLoad = (a) => loadJSON(xKey(a), {});
+function xSave(a, obj) {
+  try { localStorage.setItem(xKey(a), JSON.stringify(obj)); return true; }
+  catch { toast('Sem espaço neste aparelho para salvar. Tente uma foto menor.'); return false; }
+}
+const xId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const xNum = (v) => { // aceita "1.500,5", "1,5" e "1.5"
+  let s = String(v ?? '').replace(/[^\d.,-]/g, '');
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  const n = parseFloat(s);
+  return Number.isFinite(n) ? n : null;
+};
+const xFmt = (n) => Number(n || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+const xNorm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const xLines = (s) => String(s || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+
+/* ---------- Entrar e sair de uma área ---------- */
+function openArea(a, restore) {
+  if (!AREAS[a]) return;
+  area = a;
+  document.body.dataset.area = a;
+  $('#view-receitas').hidden = a !== 'receitas';
+  $('#view-metas').hidden = a !== 'metas';
+  $('#brandSub').textContent = `${AREAS[a].icon} ${AREAS[a].name}`;
+  const h = $('#home');
+  if (!restore && !h.hidden) {
+    pushNav('area');
+    h.classList.add('leaving');
+    setTimeout(() => { h.hidden = true; h.classList.remove('leaving'); }, 480);
+  }
+  saveScreen(false);
+  renderArea();
+  window.scrollTo({ top: 0 });
+}
+function closeArea() {
+  area = '';
+  delete document.body.dataset.area;
+  $('#view-receitas').hidden = true;
+  $('#view-metas').hidden = true;
+  $('#brandSub').textContent = `${S().icon} ${S().name}`;
+}
+function renderArea() {
+  if (area === 'receitas') renderRecipes();
+  else if (area === 'metas') renderGoalsX();
+}
+
+/* ---------- Receitas ---------- */
+const RC_CATS = { Salgado: '🍲', Doce: '🍰', Massa: '🍝', 'Carne e frango': '🍗', Peixe: '🐟', Sopa: '🥣', Salada: '🥗', Lanche: '🥪', 'Pão e bolo': '🍞', Bebida: '🥤', Outros: '🍽️' };
+let rcDraft = null; // receita em edição: { id, photo }
+
+function renderRecipes() {
+  const all = Object.values(xLoad('receitas')).filter((e) => e && e.book);
+  $('#rcTitle').textContent = `Receitas de ${profile}`;
+  const sel = $('#rcCat'), cur = sel.value;
+  const used = [...new Set(all.map((e) => e.book.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt'));
+  sel.innerHTML = `<option value="">Todas as categorias</option>` + used.map((c) => `<option value="${esc(c)}">${RC_CATS[c] || '🍽️'} ${esc(c)}</option>`).join('');
+  sel.value = used.includes(cur) ? cur : '';
+  const q = xNorm($('#rcSearch').value.trim());
+  const list = all
+    .filter((e) => !sel.value || e.book.cat === sel.value)
+    .filter((e) => !q || xNorm(`${e.book.title} ${e.book.ingr} ${e.book.cat}`).includes(q))
+    .sort((a, b) => String(a.book.title).localeCompare(String(b.book.title), 'pt'));
+  $('#rcGrid').innerHTML = list.map((e) => {
+    const b = e.book, meta = [b.time && `⏱ ${esc(b.time)}`, b.serves && `🍽 ${esc(b.serves)}`].filter(Boolean).join(' · ');
+    return `<button class="rc-card" data-act="rc-open" data-id="${esc(b.id)}">
+      ${b.photo ? `<img class="rc-photo" src="${esc(b.photo)}" alt="" loading="lazy">` : `<span class="rc-photo rc-ph">${RC_CATS[b.cat] || '🍽️'}</span>`}
+      <strong>${esc(b.title)}</strong>${meta ? `<small>${meta}</small>` : ''}</button>`;
+  }).join('');
+  const empty = $('#rcEmpty');
+  empty.hidden = list.length > 0;
+  empty.textContent = all.length ? 'Nenhuma receita com essas palavras.' : `${profile} ainda não tem receitas. Toque em “+ Nova receita” para começar.`;
+}
+
+function recipeView(id) {
+  const e = xLoad('receitas')[id];
+  const d = $('#xdlg');
+  if (!e) { if (d.open) d.close(); return; }
+  const b = e.book, link = safeUrl(b.link);
+  const meta = [b.cat && `${RC_CATS[b.cat] || '🍽️'} ${esc(b.cat)}`, b.time && `⏱ ${esc(b.time)}`, b.serves && `🍽 ${esc(b.serves)}`].filter(Boolean).join(' · ');
+  delete d.dataset.editing;
+  d.innerHTML = `<div class="x-box" data-id="${esc(id)}">
+    <button class="close" data-act="close" aria-label="Fechar">✕</button>
+    ${b.photo ? `<img class="rc-big" src="${esc(b.photo)}" alt="">` : ''}
+    <h2>${esc(b.title)}</h2>
+    ${meta ? `<p class="muted">${meta}</p>` : ''}
+    <h3>Ingredientes</h3>
+    ${xLines(b.ingr).length ? `<ul class="rc-ingr">${xLines(b.ingr).map((l) => `<li><label><input type="checkbox"> <span>${esc(l)}</span></label></li>`).join('')}</ul>` : '<p class="muted">Sem ingredientes anotados.</p>'}
+    <h3>Modo de preparo</h3>
+    ${xLines(b.steps).length ? `<ol class="rc-steps">${xLines(b.steps).map((l) => `<li>${esc(l)}</li>`).join('')}</ol>` : '<p class="muted">Sem modo de preparo anotado.</p>'}
+    ${b.notes ? `<h3>Observações</h3><p class="rc-notes">${esc(b.notes)}</p>` : ''}
+    ${link ? `<p><a href="${esc(link)}" target="_blank" rel="noopener">🔗 Abrir o link da receita</a></p>` : ''}
+    <div class="pick-actions"><button class="btn" data-act="rc-del">🗑 Excluir</button><button class="btn primary" data-act="rc-edit">✎ Editar</button></div>
+  </div>`;
+  if (!d.open) openDlg(d);
+  d.scrollTop = 0;
+}
+
+function recipeForm(id) {
+  const e = id ? xLoad('receitas')[id] : null, b = e ? e.book : {};
+  rcDraft = { id: id || '', photo: b.photo || '' };
+  const d = $('#xdlg');
+  d.dataset.editing = '1';
+  d.innerHTML = `<div class="x-box" data-id="${esc(id || '')}">
+    <button class="close" data-act="${id ? 'rc-cancel' : 'close'}" aria-label="Fechar">✕</button>
+    <h2>${id ? 'Editar receita' : 'Nova receita'}</h2>
+    <label class="field">Nome da receita<input id="rcF-title" type="text" maxlength="120" value="${esc(b.title || '')}" placeholder="Ex.: Bolo de cenoura"></label>
+    <div class="field">Foto
+      <div class="rc-photo-row"><span id="rcF-prev"></span>
+        <button class="btn" type="button" data-act="rc-photo">📷 Escolher foto</button>
+        <button class="btn ghost" type="button" data-act="rc-photo-del" id="rcF-photoDel">Tirar foto</button></div></div>
+    <div class="x-cols">
+      <label class="field">Categoria<select id="rcF-cat"><option value="">Sem categoria</option>${Object.keys(RC_CATS).map((c) => `<option value="${esc(c)}" ${b.cat === c ? 'selected' : ''}>${RC_CATS[c]} ${esc(c)}</option>`).join('')}</select></label>
+      <label class="field">Tempo<input id="rcF-time" type="text" maxlength="30" value="${esc(b.time || '')}" placeholder="Ex.: 40 min"></label>
+      <label class="field">Porções<input id="rcF-serves" type="text" maxlength="30" value="${esc(b.serves || '')}" placeholder="Ex.: 8 fatias"></label>
+    </div>
+    <label class="field">Ingredientes <small>um por linha</small><textarea id="rcF-ingr" rows="7" placeholder="3 cenouras médias&#10;4 ovos&#10;2 xícaras de açúcar">${esc(b.ingr || '')}</textarea></label>
+    <label class="field">Modo de preparo <small>um passo por linha</small><textarea id="rcF-steps" rows="7" placeholder="Bata as cenouras com os ovos e o óleo.&#10;Misture os secos.&#10;Asse por 40 minutos.">${esc(b.steps || '')}</textarea></label>
+    <label class="field">Observações <small>opcional</small><textarea id="rcF-notes" rows="2">${esc(b.notes || '')}</textarea></label>
+    <label class="field">Link <small>opcional (site ou vídeo de onde veio)</small><input id="rcF-link" type="url" value="${esc(b.link || '')}" placeholder="https://…"></label>
+    <div class="pick-actions"><button class="btn" data-act="${id ? 'rc-cancel' : 'close'}">Cancelar</button><button class="btn primary" data-act="rc-save">Salvar receita</button></div>
+  </div>`;
+  paintDraftPhoto();
+  if (!d.open) openDlg(d);
+  d.scrollTop = 0;
+}
+function paintDraftPhoto() {
+  const p = $('#rcF-prev');
+  if (!p || !rcDraft) return;
+  p.innerHTML = rcDraft.photo ? `<img src="${esc(rcDraft.photo)}" alt="">` : '';
+  $('#rcF-photoDel').hidden = !rcDraft.photo;
+}
+function recipeSave() {
+  const title = $('#rcF-title').value.trim();
+  if (!title) { toast('Escreva o nome da receita.'); $('#rcF-title').focus(); return; }
+  const all = xLoad('receitas'), now = Date.now();
+  const id = rcDraft.id || xId('rc'), old = all[id];
+  all[id] = {
+    ...(old || { addedAt: now }),
+    book: { id, kind: 'recipe', title, photo: rcDraft.photo || '', cat: $('#rcF-cat').value, time: $('#rcF-time').value.trim(), serves: $('#rcF-serves').value.trim(),
+      ingr: $('#rcF-ingr').value.trim(), steps: $('#rcF-steps').value.trim(), notes: $('#rcF-notes').value.trim(), link: $('#rcF-link').value.trim() },
+    updatedAt: now,
+  };
+  if (!xSave('receitas', all)) return;
+  rcDraft = null;
+  renderRecipes();
+  recipeView(id);
+  toast('Receita salva');
+}
+async function recipePhoto(file) {
+  if (!file || !rcDraft) return;
+  try {
+    let src;
+    try { src = await createImageBitmap(file); }
+    catch {
+      src = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = URL.createObjectURL(file); });
+    }
+    const w0 = src.width, h0 = src.height, k = Math.min(1, 560 / Math.max(w0, h0));
+    const c = document.createElement('canvas');
+    c.width = Math.round(w0 * k); c.height = Math.round(h0 * k);
+    c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+    rcDraft.photo = c.toDataURL('image/jpeg', 0.72);
+    paintDraftPhoto();
+  } catch { toast('Não consegui abrir essa imagem.'); }
+}
+
+/* ---------- Metas livres ---------- */
+function renderGoalsX() {
+  const all = Object.values(xLoad('metas')).filter((e) => e && e.book);
+  $('#mtTitle').textContent = `Metas de ${profile}`;
+  const done = all.filter((e) => e.done).length;
+  $('#mtSummary').textContent = all.length ? `${done} de ${all.length} ${all.length === 1 ? 'meta concluída' : 'metas concluídas'}` : '';
+  const today = new Date().toISOString().slice(0, 10);
+  all.sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || String(a.book.deadline || '9999').localeCompare(String(b.book.deadline || '9999')) || (a.addedAt || 0) - (b.addedAt || 0));
+  $('#mtList').innerHTML = all.map((e) => {
+    const b = e.book, t = Number(b.target) || 0, cur = Number(e.cur) || 0, pct = t ? Math.max(0, Math.min(100, Math.round((cur / t) * 100))) : 0;
+    const dl = b.deadline ? b.deadline.split('-').reverse().join('/') : '';
+    const late = b.deadline && !e.done && b.deadline < today;
+    return `<div class="mt-card ${e.done ? 'done' : ''}" data-id="${esc(b.id)}">
+      <button class="mt-check" data-act="mt-done" aria-label="${e.done ? 'Desmarcar meta concluída' : 'Marcar meta como concluída'}" title="${e.done ? 'Concluída (toque para desmarcar)' : 'Marcar como concluída'}">${e.done ? '✓' : ''}</button>
+      <div class="mt-body">
+        <strong>${esc(b.title)}</strong>
+        ${dl ? `<small class="${late ? 'late' : ''}">📅 até ${dl}${late ? ' (prazo vencido)' : ''}</small>` : ''}
+        ${t ? `<div class="mt-bar"><i style="width:${pct}%"></i></div>
+        <div class="mt-prog"><span>${xFmt(cur)} de ${xFmt(t)}${b.unit ? ' ' + esc(b.unit) : ''} · ${pct}%</span>
+          <span class="mt-steps"><button class="btn" data-act="mt-minus" aria-label="Diminuir">−</button><button class="btn" data-act="mt-plus" aria-label="Aumentar">+</button></span></div>` : ''}
+      </div>
+      <button class="mt-edit" data-act="mt-edit" aria-label="Editar meta" title="Editar">✎</button>
+    </div>`;
+  }).join('');
+  const empty = $('#mtEmpty');
+  empty.hidden = all.length > 0;
+  empty.textContent = `${profile} ainda não tem metas. Toque em “+ Nova meta” para criar a primeira.`;
+}
+function goalForm(id) {
+  const e = id ? xLoad('metas')[id] : null, b = e ? e.book : {};
+  const d = $('#xdlg');
+  d.dataset.editing = '1';
+  d.innerHTML = `<div class="x-box" data-id="${esc(id || '')}">
+    <button class="close" data-act="close" aria-label="Fechar">✕</button>
+    <h2>${id ? 'Editar meta' : 'Nova meta'}</h2>
+    <label class="field">Qual é a meta?<input id="mtF-title" type="text" maxlength="140" value="${esc(b.title || '')}" placeholder="Ex.: Ler 20 livros este ano"></label>
+    <div class="x-cols">
+      <label class="field">Quantidade para alcançar <small>opcional</small><input id="mtF-target" type="text" inputmode="decimal" value="${b.target ? xFmt(b.target) : ''}" placeholder="Ex.: 20"></label>
+      <label class="field">Unidade <small>opcional</small><input id="mtF-unit" type="text" maxlength="20" value="${esc(b.unit || '')}" placeholder="livros, km, R$…"></label>
+      <label class="field">Já feito<input id="mtF-cur" type="text" inputmode="decimal" value="${e && e.cur ? xFmt(e.cur) : ''}" placeholder="0"></label>
+    </div>
+    <label class="field">Prazo <small>opcional</small><input id="mtF-deadline" type="date" value="${esc(b.deadline || '')}"></label>
+    <p class="muted small">Sem quantidade, a meta é só marcar como concluída. Com quantidade, use os botões − e + para acompanhar.</p>
+    <div class="pick-actions">${id ? '<button class="btn" data-act="mt-del">🗑 Excluir</button>' : ''}<button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="mt-save">Salvar meta</button></div>
+  </div>`;
+  if (!d.open) openDlg(d);
+}
+function goalSave(id) {
+  const title = $('#mtF-title').value.trim();
+  if (!title) { toast('Escreva a meta.'); $('#mtF-title').focus(); return; }
+  const all = xLoad('metas'), now = Date.now(), nid = id || xId('mt'), old = all[nid] || { addedAt: now };
+  const target = Math.max(0, xNum($('#mtF-target').value) || 0), cur = Math.max(0, xNum($('#mtF-cur').value) || 0);
+  const e = { ...old, book: { id: nid, kind: 'goal', title, target, unit: $('#mtF-unit').value.trim(), deadline: $('#mtF-deadline').value || '' }, cur, updatedAt: now };
+  if (target && cur >= target && !e.done) { e.done = true; e.doneAt = now; }
+  all[nid] = e;
+  if (!xSave('metas', all)) return;
+  renderGoalsX();
+  $('#xdlg').close();
+  toast('Meta salva');
+}
+function goalChange(id, fn) {
+  const all = xLoad('metas'), e = all[id];
+  if (!e) return;
+  fn(e);
+  e.updatedAt = Date.now();
+  if (xSave('metas', all)) renderGoalsX();
+}
+function goalStep(id, d) {
+  goalChange(id, (e) => {
+    const t = Number(e.book.target) || 0, was = !!e.done;
+    e.cur = Math.max(0, Math.round(((Number(e.cur) || 0) + d) * 100) / 100);
+    if (t && e.cur >= t && !was) { e.done = true; e.doneAt = Date.now(); toast('🎉 Meta concluída!'); }
+    else if (t && e.cur < t && was) { e.done = false; delete e.doneAt; }
+  });
+}
+
+/* ---------- Eventos ---------- */
+document.addEventListener('click', (ev) => {
+  const el = ev.target.closest('[data-act]');
+  if (!el) return;
+  const holder = el.closest('[data-id]'), id = holder ? holder.dataset.id : '';
+  switch (el.dataset.act) {
+    case 'area': openArea(el.dataset.a); break;
+    case 'rc-new': recipeForm(''); break;
+    case 'rc-open': recipeView(id); break;
+    case 'rc-edit': recipeForm(id); break;
+    case 'rc-cancel': rcDraft = null; recipeView(id); break;
+    case 'rc-save': recipeSave(); break;
+    case 'rc-photo': $('#rcPhotoInput').click(); break;
+    case 'rc-photo-del': if (rcDraft) { rcDraft.photo = ''; paintDraftPhoto(); } break;
+    case 'rc-del': {
+      const all = xLoad('receitas');
+      if (!all[id] || !confirm(`Excluir a receita “${all[id].book.title}”?`)) break;
+      delete all[id];
+      xSave('receitas', all);
+      $('#xdlg').close();
+      renderRecipes();
+      toast('Receita excluída');
+      break;
+    }
+    case 'mt-new': goalForm(''); break;
+    case 'mt-edit': goalForm(id); break;
+    case 'mt-save': goalSave(id); break;
+    case 'mt-plus': goalStep(id, 1); break;
+    case 'mt-minus': goalStep(id, -1); break;
+    case 'mt-done': goalChange(id, (e) => { e.done = !e.done; if (e.done) { e.doneAt = Date.now(); toast('🎉 Meta concluída!'); } else delete e.doneAt; }); break;
+    case 'mt-del': {
+      const all = xLoad('metas');
+      if (!all[id] || !confirm(`Excluir a meta “${all[id].book.title}”?`)) break;
+      delete all[id];
+      xSave('metas', all);
+      $('#xdlg').close();
+      renderGoalsX();
+      toast('Meta excluída');
+      break;
+    }
+    default:
+  }
+});
+$('#rcSearch').addEventListener('input', renderRecipes);
+$('#rcCat').addEventListener('change', renderRecipes);
+$('#rcPhotoInput').addEventListener('change', (ev) => { const f = ev.target.files[0]; ev.target.value = ''; recipePhoto(f); });
+// Com o formulário aberto, tocar fora da janela não fecha (para não perder o que foi digitado)
+$('#xdlg').addEventListener('click', (ev) => { if (ev.target === ev.currentTarget && ev.currentTarget.dataset.editing) ev.stopImmediatePropagation(); }, true);
+$('#xdlg').addEventListener('close', () => { rcDraft = null; delete $('#xdlg').dataset.editing; });
+
+// Trocar de pessoa ou receber dados de outro aparelho: redesenha a área aberta
+{
+  const sp = switchProfile;
+  switchProfile = function (p) { sp(p); if (area) { $('#brandSub').textContent = `${AREAS[area].icon} ${AREAS[area].name}`; renderArea(); } }; // eslint-disable-line no-global-assign
+  const sr = window.moemaSyncRefresh;
+  window.moemaSyncRefresh = (keys, extras) => { sr(keys, extras); if (area && keys.some((k) => k === xKey(area))) renderArea(); };
+}
+// Recarregou dentro de uma área: volta para ela
+if (pendingArea) { const a = pendingArea; pendingArea = ''; openArea(a, true); }

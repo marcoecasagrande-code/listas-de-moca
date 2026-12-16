@@ -924,16 +924,19 @@ function renderHome() {
     const n = Object.keys(loadJSON(storeKey(k), {})).length;
     return `<button class="home-card hc-${k}" style="--i:${i}" data-act="section" data-s="${k}">
       <span class="hc-icon">${v.icon}</span><strong>${v.name}</strong></button>`;
-  }).join('');
+  }).join('') + [['receitas', '🍳', 'Receitas'], ['metas', '🎯', 'Metas']].map(([k, ic, nm], i) =>
+    `<button class="home-card hc-${k}" style="--i:${i + 4}" data-act="area" data-a="${k}"><span class="hc-icon">${ic}</span><strong>${nm}</strong></button>`).join('');
 }
 // Lembra a tela aberta para um recarregamento (ex.: puxar a página para baixo) voltar ao mesmo lugar
 let screenReady = false;
+let area = '', pendingArea = ''; // área fora das listas (Receitas, Metas): ver extras.js
 function saveScreen(home) {
   if (!screenReady) return;
-  try { sessionStorage.setItem('moema.tela', JSON.stringify({ home: !!home, view: $('#view-shelf').hidden ? 'discover' : 'shelf', f: shelfFilter })); } catch { /* sem sessionStorage */ }
+  try { sessionStorage.setItem('moema.tela', JSON.stringify({ home: !!home, area: home ? '' : (area || pendingArea), view: $('#view-shelf').hidden ? 'discover' : 'shelf', f: shelfFilter })); } catch { /* sem sessionStorage */ }
 }
 function showHome() {
   $$('dialog[open]').forEach((d) => d.close());
+  if (area && typeof closeArea === 'function') closeArea();
   saveScreen(true);
   renderHome();
   const h = $('#home');
@@ -1435,6 +1438,7 @@ function goBack() { // desfaz um passo: janela aberta → estante → busca → 
   const open = $$('dialog[open]');
   if (open.length) { skipPop++; open[open.length - 1].close(); setTimeout(() => { skipPop = 0; }, 0); return; }
   if (!$('#home').hidden) return;
+  if (area) { showHome(); return; }
   if (!$('#view-shelf').hidden) { showView('discover', true); return; }
   if (search.user) {
     const g = genresNow()[0];
@@ -1621,7 +1625,8 @@ applySection(section, true);
   screenReady = true;
   if (tela && !tela.home) {
     $('#home').hidden = true;
-    if (tela.view === 'shelf') { shelfFilter = ['want', 'reading', 'read'].includes(tela.f) ? tela.f : 'all'; showView('shelf', true); }
+    if (tela.area === 'receitas' || tela.area === 'metas') { pendingArea = tela.area; saveScreen(false); }
+    else if (tela.view === 'shelf') { shelfFilter = ['want', 'reading', 'read'].includes(tela.f) ? tela.f : 'all'; showView('shelf', true); }
     else saveScreen(false);
   } else showHome();
 }
