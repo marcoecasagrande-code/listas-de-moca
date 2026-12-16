@@ -530,7 +530,8 @@ function renderGoalsX() {
         ${dl ? `<small class="${late ? 'late' : ''}">📅 até ${dl}${late ? ' (prazo vencido)' : ''}</small>` : ''}
         ${t ? `<div class="mt-bar"><i style="width:${pct}%"></i></div>
         <div class="mt-prog"><span>${xFmt(cur)} de ${xFmt(t)}${b.unit ? ' ' + esc(b.unit) : ''} · ${pct}%</span>
-          <span class="mt-steps"><button class="btn" data-act="mt-minus" aria-label="Diminuir">−</button><button class="btn" data-act="mt-plus" aria-label="Aumentar">+</button></span></div>` : ''}
+          <span class="mt-left">${cur >= t ? 'Meta alcançada' : `Faltam ${xFmt(Math.round((t - cur) * 100) / 100)}`}</span></div>
+        <div class="mt-abate"><input class="mt-q" type="text" inputmode="decimal" placeholder="Quanto fez?" aria-label="Quantidade a abater"><button class="btn primary" data-act="mt-abate">Abater</button><button class="btn" data-act="mt-log">Histórico${(e.log || []).length ? ` (${e.log.length})` : ''}</button></div>` : ''}
       </div>
       <button class="mt-edit" data-act="mt-edit" aria-label="Editar meta" title="Editar">✎</button>
     </div>`;
@@ -553,7 +554,7 @@ function goalForm(id) {
       <label class="field">Já feito<input id="mtF-cur" type="text" inputmode="decimal" value="${e && e.cur ? xFmt(e.cur) : ''}" placeholder="0"></label>
     </div>
     <label class="field">Prazo <small>opcional</small><input id="mtF-deadline" type="date" value="${esc(b.deadline || '')}"></label>
-    <p class="muted small">Sem quantidade, a meta é só marcar como concluída. Com quantidade, use os botões − e + para acompanhar.</p>
+    <p class="muted small">Sem quantidade, a meta é só marcar como concluída. Com quantidade, vá abatendo aos poucos: digite quanto fez e toque em Abater. O Histórico guarda cada lançamento com a data.</p>
     <div class="pick-actions">${id ? '<button class="btn" data-act="mt-del">🗑 Excluir</button>' : ''}<button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="mt-save">Salvar meta</button></div>
   </div>`;
   if (!d.open) openDlg(d);
@@ -586,6 +587,49 @@ function goalStep(id, d) {
     else if (t && e.cur < t && was) { e.done = false; delete e.doneAt; }
   });
 }
+function goalAbate(id, raw, day) {
+  const q = Math.round((xNum(raw) || 0) * 100) / 100;
+  if (!(q > 0)) { toast('Digite quanto abater.'); return false; }
+  const at = day ? new Date(day + 'T12:00').getTime() : Date.now();
+  goalChange(id, (e) => {
+    const t = Number(e.book.target) || 0;
+    e.log = (e.log || []).concat({ at, q });
+    e.cur = Math.round(((Number(e.cur) || 0) + q) * 100) / 100;
+    if (t && e.cur >= t && !e.done) { e.done = true; e.doneAt = Date.now(); toast('🎉 Meta concluída!'); }
+    else toast(`Abatido: ${xFmt(q)}${e.book.unit ? ' ' + e.book.unit : ''}`);
+  });
+  return true;
+}
+function goalLogDel(id, at, q) {
+  goalChange(id, (e) => {
+    const i = (e.log || []).findIndex((l) => String(l.at) === String(at) && String(l.q) === String(q));
+    if (i < 0) return;
+    const t = Number(e.book.target) || 0;
+    e.cur = Math.max(0, Math.round(((Number(e.cur) || 0) - e.log[i].q) * 100) / 100);
+    e.log = e.log.filter((_, k) => k !== i);
+    if (t && e.cur < t && e.done) { e.done = false; delete e.doneAt; }
+  });
+}
+function goalLog(id) {
+  const e = xLoad('metas')[id];
+  if (!e) return;
+  const b = e.book, t = Number(b.target) || 0, cur = Number(e.cur) || 0, unit = b.unit ? ' ' + esc(b.unit) : '';
+  const log = (e.log || []).slice().sort((x, y) => y.at - x.at);
+  const base = Math.round((cur - log.reduce((s, l) => s + (Number(l.q) || 0), 0)) * 100) / 100;
+  const d = $('#xdlg');
+  delete d.dataset.editing;
+  d.innerHTML = `<div class="x-box" data-id="${esc(id)}">
+    <button class="close" data-act="close" aria-label="Fechar">✕</button>
+    <h2>${esc(b.title)}</h2>
+    <p class="muted">${xFmt(cur)} de ${xFmt(t)}${unit} · ${cur >= t ? 'meta alcançada' : `faltam ${xFmt(Math.round((t - cur) * 100) / 100)}`}</p>
+    <div class="mt-abate"><input id="mtL-q" class="mt-q" type="text" inputmode="decimal" placeholder="Quanto fez?" aria-label="Quantidade a abater"><input id="mtL-day" type="date" aria-label="Data" value="${xToday()}" max="${xToday()}"><button class="btn primary" data-act="mt-abate-log">Abater</button></div>
+    <h3>Histórico</h3>
+    ${log.length || base > 0 ? `<ul class="mt-log">${log.map((l) => `<li><span>${new Date(l.at).toLocaleDateString('pt-BR')}</span><strong>${xFmt(l.q)}${unit}</strong><button class="mt-edit" data-act="mt-log-del" data-at="${esc(String(l.at))}" data-q="${esc(String(l.q))}" aria-label="Apagar lançamento" title="Apagar lançamento">✕</button></li>`).join('')}${base > 0 ? `<li><span>Antes do histórico</span><strong>${xFmt(base)}${unit}</strong><i></i></li>` : ''}</ul>` : '<p class="muted">Nenhum lançamento ainda.</p>'}
+    <div class="pick-actions"><button class="btn" data-act="close">Fechar</button></div>
+  </div>`;
+  if (!d.open) openDlg(d);
+}
+function xToday() { const n = new Date(); return new Date(n.getTime() - n.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
 
 /* ---------- Eventos ---------- */
 document.addEventListener('click', (ev) => {
@@ -633,8 +677,10 @@ document.addEventListener('click', (ev) => {
     case 'mt-new': goalForm(''); break;
     case 'mt-edit': goalForm(id); break;
     case 'mt-save': goalSave(id); break;
-    case 'mt-plus': goalStep(id, 1); break;
-    case 'mt-minus': goalStep(id, -1); break;
+    case 'mt-abate': goalAbate(id, el.parentElement.querySelector('.mt-q').value); break;
+    case 'mt-log': goalLog(id); break;
+    case 'mt-abate-log': if (goalAbate(id, $('#mtL-q').value, $('#mtL-day').value)) goalLog(id); break;
+    case 'mt-log-del': if (confirm('Apagar este lançamento?')) { goalLogDel(id, el.dataset.at, el.dataset.q); goalLog(id); } break;
     case 'mt-done': goalChange(id, (e) => { e.done = !e.done; if (e.done) { e.doneAt = Date.now(); toast('🎉 Meta concluída!'); } else delete e.doneAt; }); break;
     case 'mt-del': {
       const all = xLoad('metas');
@@ -672,3 +718,10 @@ $('#xdlg').addEventListener('close', () => { rcDraft = null; delete $('#xdlg').d
 }
 // Recarregou dentro de uma área: volta para ela
 if (pendingArea) { const a = pendingArea; pendingArea = ''; openArea(a, true); }
+
+document.addEventListener('keydown', (ev) => {
+  if (ev.key !== 'Enter' || !ev.target.classList || !ev.target.classList.contains('mt-q')) return;
+  ev.preventDefault();
+  const b = ev.target.parentElement.querySelector('[data-act^="mt-abate"]');
+  if (b) b.click();
+});
