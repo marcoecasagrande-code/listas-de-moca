@@ -3,7 +3,7 @@
 /* global $, $$, esc, toast, profile, loadJSON, openDlg, pushNav, saveScreen, S, safeUrl */
 const AREAS = { receitas: { icon: '🍳', name: 'Receitas' }, drinks: { icon: '🍹', name: 'Drinks' }, metas: { icon: '🎯', name: 'Metas' } };
 // Drinks e Bar são da casa: os três veem e mudam a mesma lista (guardada na chave do Marco, onde já estavam).
-const X_SHARED = { drinks: 'Marco', bar: 'Marco' };
+const X_SHARED = { drinks: 'Marco', bar: 'Marco', favdrinks: 'Marco' };
 const xKey = (a, p = profile) => `moema.lista.v1.${a}.${X_SHARED[a] || p}`;
 const xLoad = (a) => loadJSON(xKey(a), {});
 function xSave(a, obj) {
@@ -102,8 +102,18 @@ function openAbout() {
 }
 let rcDraft = null; // receita em edição: { id, photo }
 
+// Favoritos: segurar o cartão por 3 segundos. Receitas: de cada pessoa. Drinks: os mesmos para os três.
+const rcFavStore = () => (RC.store === 'drinks' ? 'favdrinks' : 'favreceitas');
+const rcFavs = () => { const f = xLoad(rcFavStore()); return new Set(Object.keys(f).filter((k) => f[k] && f[k].fav)); };
+function rcFavToggle(id) {
+  const st = rcFavStore(), all = xLoad(st), now = Date.now(), on = !(all[id] && all[id].fav);
+  all[id] = { addedAt: (all[id] && all[id].addedAt) || now, updatedAt: now, fav: on, book: { id, kind: 'fav' } };
+  if (!xSave(st, all)) return;
+  renderRecipes();
+  toast(on ? '⭐ Favorito: fica no começo da lista' : 'Tirado dos favoritos');
+}
 function renderRecipes() {
-  const all = Object.values(rcAll()).filter((e) => e && e.book);
+  const all = Object.values(rcAll()).filter((e) => e && e.book), favs = rcFavs();
   $('#rcTitle').textContent = RC.store === 'drinks' ? 'Drinks' : `${RC.many} de ${profile}`;
   $('[data-act="rc-new"]').textContent = RC.newBtn;
   $('#rcSearch').placeholder = RC.search;
@@ -139,10 +149,10 @@ function renderRecipes() {
     .filter((e) => !sel.value || e.book.cat === sel.value)
     .filter((e) => !rcTagFilter || rcTagsOf(e.book).includes(rcTagFilter))
     .filter((e) => !q || xNorm(`${e.book.title} ${e.book.ingr} ${e.book.cat} ${rcTagsOf(e.book).join(' ')}`).includes(q))
-    .sort((a, b) => String(a.book.title).localeCompare(String(b.book.title), 'pt'));
+    .sort((a, b) => (favs.has(b.book.id) ? 1 : 0) - (favs.has(a.book.id) ? 1 : 0) || String(a.book.title).localeCompare(String(b.book.title), 'pt'));
   $('#rcGrid').innerHTML = list.map((e) => {
     const b = e.book, meta = [b.time && `⏱ ${esc(b.time)}`, b.serves && `🍽 ${esc(b.serves)}`].filter(Boolean).join(' · ');
-    return `<button class="rc-card" data-act="rc-open" data-id="${esc(b.id)}">
+    return `<button class="rc-card ${favs.has(b.id) ? 'fav' : ''}" data-act="rc-open" data-id="${esc(b.id)}"${favs.has(b.id) ? ' aria-label="Favorito: ' + esc(b.title) + '"' : ''}>${favs.has(b.id) ? '<span class="rc-star" aria-hidden="true">★</span>' : ''}
       ${b.photo ? `<img class="rc-photo" src="${esc(b.photo)}" alt="" loading="lazy">` : `<span class="rc-photo rc-ph">${RC.store === 'drinks' ? RC_TAGS[rcTagsOf(b)[0]] || RC.ph : RC_CATS[b.cat] || RC.ph}</span>`}
       <strong>${esc(b.title)}</strong>${meta ? `<small>${meta}</small>` : ''}${rcTagsOf(b).length ? `<small class="rc-tagline">${rcTagsOf(b).map((t) => RC_TAGS[t] + ' ' + esc(t)).join(' · ')}</small>` : ''}${rcBarMode === 'one' ? `<small class="rc-miss">🛒 Falta: ${esc((miss.get(b.id) || [])[0] || '')}</small>` : ''}</button>`;
   }).join('');
@@ -408,7 +418,7 @@ function barCheckHtml(b) {
 }
 const barSearching = new Set(); // garrafas com a busca de foto em andamento
 function barView() {
-  const d = $('#xdlg'), all = barAll().sort((a, b) => String(a.book.title).localeCompare(String(b.book.title), 'pt'));
+  const d = $('#xdlg'), all = barAll().sort((a, b) => (favs.has(b.book.id) ? 1 : 0) - (favs.has(a.book.id) ? 1 : 0) || String(a.book.title).localeCompare(String(b.book.title), 'pt'));
   const have = all.filter((e) => e.have !== false), out = all.filter((e) => e.have === false);
   const row = (e) => {
     const b = e.book;
@@ -716,7 +726,7 @@ $('#xdlg').addEventListener('close', () => { rcDraft = null; delete $('#xdlg').d
   const sp = switchProfile;
   switchProfile = function (p) { sp(p); if (area) { $('#brandSub').textContent = `${AREAS[area].icon} ${AREAS[area].name}`; renderArea(); } }; // eslint-disable-line no-global-assign
   const sr = window.moemaSyncRefresh;
-  window.moemaSyncRefresh = (keys, extras) => { sr(keys, extras); if (area && keys.some((k) => k === xKey(area))) renderArea(); if (area === 'drinks' && keys.some((k) => k === xKey('bar'))) barRefresh(); };
+  window.moemaSyncRefresh = (keys, extras) => { sr(keys, extras); if (area && keys.some((k) => k === xKey(area))) renderArea(); if (area === 'drinks' && keys.some((k) => k === xKey('bar'))) barRefresh(); if ((area === 'drinks' || area === 'receitas') && keys.some((k) => k === xKey(rcFavStore()))) renderRecipes(); };
 }
 // Recarregou dentro de uma área: volta para ela
 if (pendingArea) { const a = pendingArea; pendingArea = ''; openArea(a, true); }
@@ -727,3 +737,23 @@ document.addEventListener('keydown', (ev) => {
   const b = ev.target.parentElement.querySelector('[data-act^="mt-abate"]');
   if (b) b.click();
 });
+// Segurar um cartão de receita ou drink por 3 segundos: favorita ou tira dos favoritos
+let rcHold = null, rcHoldUntil = 0;
+function rcHoldCancel() { if (rcHold) { clearTimeout(rcHold.t); rcHold.card.classList.remove('holding'); rcHold = null; } }
+document.addEventListener('pointerdown', (ev) => {
+  const card = ev.target.closest && ev.target.closest('#rcGrid .rc-card');
+  if (!card || (ev.button && ev.button !== 0)) return;
+  rcHoldCancel();
+  card.classList.add('holding');
+  rcHold = { card, x: ev.clientX, y: ev.clientY, t: setTimeout(() => {
+    const id = card.dataset.id;
+    rcHold = null;
+    rcHoldUntil = Date.now() + 900;
+    if (navigator.vibrate) navigator.vibrate(40);
+    rcFavToggle(id);
+  }, 3000) };
+});
+document.addEventListener('pointermove', (ev) => { if (rcHold && Math.hypot(ev.clientX - rcHold.x, ev.clientY - rcHold.y) > 14) rcHoldCancel(); });
+['pointerup', 'pointercancel'].forEach((n) => document.addEventListener(n, rcHoldCancel));
+document.addEventListener('click', (ev) => { if (Date.now() < rcHoldUntil) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+document.addEventListener('contextmenu', (ev) => { if (ev.target.closest && ev.target.closest('#rcGrid .rc-card')) ev.preventDefault(); });
