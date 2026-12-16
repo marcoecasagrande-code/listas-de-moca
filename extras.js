@@ -215,6 +215,7 @@ function recipeSave() {
 }
 /* ---------- Receita por link: lê a ficha que o próprio site publica (JSON-LD "Recipe") ---------- */
 const RC_PROXIES = [
+  (u) => 'https://leitor-receitas.marcoecasagrande.workers.dev/?url=' + encodeURIComponent(u), // leitor próprio (Cloudflare)
   (u) => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
   (u) => 'https://corsproxy.io/?url=' + encodeURIComponent(u),
   (u) => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u),
