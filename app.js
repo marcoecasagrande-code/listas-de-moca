@@ -1728,3 +1728,30 @@ document.addEventListener('change', (ev) => {
   probe.onerror = () => { clearTimeout(timer); setDown(); };
   probe.src = 'https://image.tmdb.org/t/p/w92/t5P4tXxvPt2K8sVUBU0Flzg3IDV.jpg?t=' + Date.now();
 })();
+
+/* ========== Botão × para limpar os campos de busca ========== */
+(() => {
+  document.querySelectorAll('input[type=search]').forEach((inp) => {
+    const wrap = document.createElement('span');
+    wrap.className = 'clearable' + (inp.id === 'q' ? ' wide' : '');
+    inp.parentNode.insertBefore(wrap, inp);
+    wrap.appendChild(inp);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'clear-x';
+    btn.setAttribute('aria-label', 'Limpar o texto');
+    btn.textContent = '×';
+    btn.hidden = true;
+    wrap.appendChild(btn);
+    const paint = () => { btn.hidden = !inp.value; };
+    inp.addEventListener('input', paint);
+    inp.addEventListener('change', paint);
+    btn.addEventListener('click', () => {
+      inp.value = '';
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      paint();
+      inp.focus();
+    });
+    setInterval(paint, 800); // cobre textos colocados pelo próprio app (ex.: busca por assunto)
+  });
+})();

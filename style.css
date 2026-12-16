@@ -496,3 +496,11 @@ body:not([data-section="livros"]) .only-books { display: none !important; }
 .tab.on { border-color: #f0c36a; }
 :root[data-theme=dark] .tab.on { border-color: #f0c36a; }
 @media (max-width: 640px) { .tabs { flex-wrap: nowrap; border-radius: 0; } .tab { flex: 1 1 0; padding: 10px 6px; } }
+/* × para limpar a busca */
+.clearable { position: relative; display: inline-flex; flex: 0 1 auto; min-width: 0; }
+.clearable.wide { flex: 1 1 280px; }
+.clearable input { flex: 1 1 auto; width: 100%; min-width: 0; padding-right: 38px !important; }
+.clearable input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+.clear-x { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border: 0; border-radius: 50%;
+  background: rgba(127, 127, 127, .25); color: inherit; font-size: 20px; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0 0 2px; }
+.clear-x[hidden] { display: none; }
