@@ -1191,7 +1191,7 @@ function renderDetailShelf(id) {
   const e = shelf[id];
   const box = $('#d-shelf');
   if (!box) return;
-  let html = whoHTML(id) + ticketHTML(e) + `<div class="status-row">${Object.entries(STATUS).map(([k, v]) =>
+  let html = (isBooks() ? '' : whoHTML(id)) + ticketHTML(e) + `<div class="status-row">${Object.entries(STATUS).map(([k, v]) =>
     `<button class="pill ${e && e.status === k ? 'on' : ''}" data-act="status" data-status="${k}">${v}</button>`).join('')}
     ${e ? '<button class="pill danger" data-act="remove">Remover</button>' : ''}</div>`;
   if (e) {
