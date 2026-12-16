@@ -569,3 +569,7 @@ body[data-area] .tabs, body[data-area] #view-discover, body[data-area] #view-she
 .mt-steps .btn { width: 40px; height: 36px; padding: 0; font-size: 20px; }
 .mt-edit { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; font-size: 16px; }
 @media (max-width: 640px) { .x-cols { grid-template-columns: 1fr 1fr; } .rc-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; } .x-box { padding: 18px 16px; } }
+/* Cartão Receitas com foto */
+.home-card.hc-receitas { justify-content: flex-end; text-shadow: 0 1px 6px rgba(50, 20, 5, .9);
+  background: linear-gradient(180deg, rgba(224, 138, 60, .05) 0%, rgba(150, 70, 25, .4) 58%, rgba(95, 40, 12, .93) 100%), url("capa-receitas.jpg") center / cover no-repeat, linear-gradient(160deg, #e08a3c, #a8431f); }
+.home-card.hc-receitas .hc-icon { display: none; }
