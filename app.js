@@ -881,7 +881,7 @@ function renderHome() {
     const n = Object.keys(loadJSON(storeKey(k), {})).length;
     return `<button class="home-card hc-${k}" style="--i:${i}" data-act="section" data-s="${k}">
       <span class="hc-icon">${v.icon}</span><strong>${v.name}</strong></button>`;
-  }).join('') + [['receitas', '🍳', 'Receitas'], ['metas', '🎯', 'Metas']].map(([k, ic, nm], i) =>
+  }).join('') + [['receitas', '🍳', 'Receitas'], ['drinks', '🍹', 'Drinks'], ['metas', '🎯', 'Metas']].map(([k, ic, nm], i) =>
     `<button class="home-card hc-${k}" style="--i:${i + 4}" data-act="area" data-a="${k}"><span class="hc-icon">${ic}</span><strong>${nm}</strong></button>`).join('');
 }
 // Lembra a tela aberta para um recarregamento (ex.: puxar a página para baixo) voltar ao mesmo lugar
@@ -1563,7 +1563,7 @@ applySection(section, true);
   screenReady = true;
   if (tela && !tela.home) {
     $('#home').hidden = true;
-    if (tela.area === 'receitas' || tela.area === 'metas') { pendingArea = tela.area; saveScreen(false); }
+    if (tela.area === 'receitas' || tela.area === 'drinks' || tela.area === 'metas') { pendingArea = tela.area; saveScreen(false); }
     else if (tela.view === 'shelf') { shelfFilter = ['want', 'reading', 'read'].includes(tela.f) ? tela.f : 'all'; showView('shelf', true); }
     else saveScreen(false);
   } else showHome();

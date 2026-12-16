@@ -519,6 +519,8 @@ html, body { overscroll-behavior-y: contain; }
 .home-card.hc-receitas, .home-card.hc-metas { position: relative; overflow: hidden; justify-content: center; gap: 8px; text-shadow: 0 1px 6px rgba(0, 0, 0, .5); }
 .hc-receitas { background: linear-gradient(160deg, #e08a3c, #a8431f); }
 .hc-metas { background: linear-gradient(160deg, #3fa57c, #1c5f4c); }
+.home-card.hc-drinks { position: relative; overflow: hidden; justify-content: center; gap: 8px; text-shadow: 0 1px 6px rgba(0, 0, 0, .5); background: linear-gradient(160deg, #d9577e, #6a2a8c); }
+.home-card.hc-drinks .hc-icon { display: block; font-size: 44px; }
 .home-card.hc-receitas .hc-icon, .home-card.hc-metas .hc-icon { display: block; font-size: 44px; }
 body[data-area] .tabs, body[data-area] #view-discover, body[data-area] #view-shelf, body[data-area] #pickBtn { display: none !important; }
 .xview[hidden] { display: none !important; }

@@ -1,7 +1,7 @@
 // Áreas fora das listas: Receitas e Metas (cada pessoa tem as suas; sincronizam como as listas).
 // Carregado depois do app.js: usa $, esc, toast, profile, loadJSON, openDlg, pushNav, saveScreen, area, pendingArea.
 /* global $, $$, esc, toast, profile, loadJSON, openDlg, pushNav, saveScreen, S, safeUrl */
-const AREAS = { receitas: { icon: '🍳', name: 'Receitas' }, metas: { icon: '🎯', name: 'Metas' } };
+const AREAS = { receitas: { icon: '🍳', name: 'Receitas' }, drinks: { icon: '🍹', name: 'Drinks' }, metas: { icon: '🎯', name: 'Metas' } };
 const xKey = (a, p = profile) => `moema.lista.v1.${a}.${p}`;
 const xLoad = (a) => loadJSON(xKey(a), {});
 function xSave(a, obj) {
@@ -24,7 +24,8 @@ function openArea(a, restore) {
   if (!AREAS[a]) return;
   area = a;
   document.body.dataset.area = a;
-  $('#view-receitas').hidden = a !== 'receitas';
+  rcMode(a);
+  $('#view-receitas').hidden = a !== 'receitas' && a !== 'drinks';
   $('#view-metas').hidden = a !== 'metas';
   $('#brandSub').textContent = `${AREAS[a].icon} ${AREAS[a].name}`;
   const h = $('#home');
@@ -45,17 +46,32 @@ function closeArea() {
   $('#brandSub').textContent = `${S().icon} ${S().name}`;
 }
 function renderArea() {
-  if (area === 'receitas') renderRecipes();
+  if (area === 'receitas' || area === 'drinks') renderRecipes();
   else if (area === 'metas') renderGoalsX();
 }
 
 /* ---------- Receitas ---------- */
-const RC_CATS = { Salgado: '🍲', Doce: '🍰', Massa: '🍝', 'Carne e frango': '🍗', Peixe: '🐟', Sopa: '🥣', Salada: '🥗', Lanche: '🥪', 'Pão e bolo': '🍞', Bebida: '🥤', Outros: '🍽️' };
+let RC_CATS = { Salgado: '🍲', Doce: '🍰', Massa: '🍝', 'Carne e frango': '🍗', Peixe: '🐟', Sopa: '🥣', Salada: '🥗', Lanche: '🥪', 'Pão e bolo': '🍞', Bebida: '🥤', Outros: '🍽️' };
 // Classificação: uma receita pode ter várias
-const RC_TAGS = { Carnes: '🥩', Frango: '🍗', Peixe: '🐟', Vegetariana: '🥦', Vegana: '🌱', Fitness: '💪', 'Low carb': '🥑', 'Sem glúten': '🌾', 'Sem lactose': '🥛', 'Rápida': '⚡', 'Para festa': '🎉' };
+let RC_TAGS = { Carnes: '🥩', Frango: '🍗', Peixe: '🐟', Vegetariana: '🥦', Vegana: '🌱', Fitness: '💪', 'Low carb': '🥑', 'Sem glúten': '🌾', 'Sem lactose': '🥛', 'Rápida': '⚡', 'Para festa': '🎉' };
 const rcTagsOf = (b) => (Array.isArray(b.tags) ? b.tags : []).filter((t) => RC_TAGS[t]);
 const rcTagPills = (b) => rcTagsOf(b).map((t) => `<span class="rc-tagpill">${RC_TAGS[t]} ${esc(t)}</span>`).join('');
 let rcTagFilter = '';
+// Drinks usam a mesma tela das receitas, com outra lista, outros rótulos e o catálogo de drinks.js
+/* global DRINKS_MAP */
+const FOOD = { cats: RC_CATS, tags: RC_TAGS, store: 'receitas', many: 'Receitas', newBtn: '+ Nova receita', formNew: 'Nova receita', formEdit: 'Editar receita', saved: 'Receita salva', gone: 'Receita excluída', delQ: 'Excluir a receita',
+  needName: 'Escreva o nome da receita.', allCats: 'Todas as categorias', catLabel: 'Categoria', noCat: 'Sem categoria', tagLabel: 'Classificação', search: 'Buscar receita ou ingrediente…', ph: '🍽️', titlePh: 'Ex.: Bolo de cenoura', saveBtn: 'Salvar receita', webQ: '' };
+const DRINK = { cats: { Refrescante: '🧊', Frutado: '🍓', 'Cremoso e doce': '🥥', Forte: '🥃', Quente: '☕' },
+  tags: { 'Cachaça': '🎋', Vodka: '🍸', Gin: '🌿', Rum: '🏝️', Tequila: '🌵', Whisky: '🥃', Vinho: '🍷', Espumante: '🥂', Cerveja: '🍺', 'Licor e vermute': '🍒', 'Sem álcool': '🧃' },
+  store: 'drinks', many: 'Drinks', newBtn: '+ Novo drink', formNew: 'Novo drink', formEdit: 'Editar drink', saved: 'Drink salvo', gone: 'Drink excluído', delQ: 'Excluir o drink',
+  needName: 'Escreva o nome do drink.', allCats: 'Todos os estilos', catLabel: 'Estilo', noCat: 'Sem estilo', tagLabel: 'Bebida', search: 'Buscar drink pelo nome ou ingrediente…', ph: '🍹', titlePh: 'Ex.: Caipirinha', saveBtn: 'Salvar drink', webQ: 'drink ' };
+let RC = FOOD;
+function rcMode(a) {
+  const m = a === 'drinks' ? DRINK : FOOD;
+  if (m !== RC) { rcTagFilter = ''; $('#rcSearch').value = ''; $('#rcCat').value = ''; }
+  RC = m; RC_CATS = m.cats; RC_TAGS = m.tags;
+}
+const rcAll = () => (RC.store === 'drinks' ? { ...DRINKS_MAP, ...xLoad('drinks') } : xLoad('receitas'));
 // Sites de receitas: o app só abre a busca neles (o conteúdo é de cada site)
 const RC_SITES = [
   ['TudoGostoso', 'https://www.tudogostoso.com.br/', 'https://www.tudogostoso.com.br/busca?q='],
@@ -82,11 +98,13 @@ function openAbout() {
 let rcDraft = null; // receita em edição: { id, photo }
 
 function renderRecipes() {
-  const all = Object.values(xLoad('receitas')).filter((e) => e && e.book);
-  $('#rcTitle').textContent = `Receitas de ${profile}`;
+  const all = Object.values(rcAll()).filter((e) => e && e.book);
+  $('#rcTitle').textContent = `${RC.many} de ${profile}`;
+  $('[data-act="rc-new"]').textContent = RC.newBtn;
+  $('#rcSearch').placeholder = RC.search;
   const sel = $('#rcCat'), cur = sel.value;
   const used = [...new Set(all.map((e) => e.book.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt'));
-  sel.innerHTML = `<option value="">Todas as categorias</option>` + used.map((c) => `<option value="${esc(c)}">${RC_CATS[c] || '🍽️'} ${esc(c)}</option>`).join('');
+  sel.innerHTML = `<option value="">${RC.allCats}</option>` + used.map((c) => `<option value="${esc(c)}">${RC_CATS[c] || '🍽️'} ${esc(c)}</option>`).join('');
   sel.value = used.includes(cur) ? cur : '';
   const usedTags = Object.keys(RC_TAGS).filter((t) => all.some((e) => rcTagsOf(e.book).includes(t)));
   if (!usedTags.includes(rcTagFilter)) rcTagFilter = '';
@@ -101,19 +119,19 @@ function renderRecipes() {
   $('#rcGrid').innerHTML = list.map((e) => {
     const b = e.book, meta = [b.time && `⏱ ${esc(b.time)}`, b.serves && `🍽 ${esc(b.serves)}`].filter(Boolean).join(' · ');
     return `<button class="rc-card" data-act="rc-open" data-id="${esc(b.id)}">
-      ${b.photo ? `<img class="rc-photo" src="${esc(b.photo)}" alt="" loading="lazy">` : `<span class="rc-photo rc-ph">${RC_CATS[b.cat] || '🍽️'}</span>`}
+      ${b.photo ? `<img class="rc-photo" src="${esc(b.photo)}" alt="" loading="lazy">` : `<span class="rc-photo rc-ph">${RC.store === 'drinks' ? RC_TAGS[rcTagsOf(b)[0]] || RC.ph : RC_CATS[b.cat] || RC.ph}</span>`}
       <strong>${esc(b.title)}</strong>${meta ? `<small>${meta}</small>` : ''}${rcTagsOf(b).length ? `<small class="rc-tagline">${rcTagsOf(b).map((t) => RC_TAGS[t] + ' ' + esc(t)).join(' · ')}</small>` : ''}</button>`;
   }).join('');
   const term = $('#rcSearch').value.trim(), tq = encodeURIComponent(term);
   $('#rcWeb').innerHTML = `<span>${term ? `Procurar “${esc(term)}” em:` : 'Procurar receitas em:'}</span>` + RC_SITES.map(([n, home, s]) =>
-    `<a href="${esc(term ? s + tq : home)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join('');
+    `<a href="${esc(term || RC.webQ ? s + encodeURIComponent(RC.webQ) + tq : home)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join('');
   const empty = $('#rcEmpty');
   empty.hidden = list.length > 0;
-  empty.textContent = all.length ? 'Nenhuma receita com essas palavras.' : `${profile} ainda não tem receitas. Toque em “+ Nova receita” para começar.`;
+  empty.textContent = all.length ? 'Nada encontrado com essas palavras.' : `${profile} ainda não tem receitas. Toque em “+ Nova receita” para começar.`;
 }
 
 function recipeView(id) {
-  const e = xLoad('receitas')[id];
+  const e = rcAll()[id];
   const d = $('#xdlg');
   if (!e) { if (d.open) d.close(); return; }
   const b = e.book, link = safeUrl(b.link);
@@ -131,40 +149,40 @@ function recipeView(id) {
     ${xLines(b.steps).length ? `<ol class="rc-steps">${xLines(b.steps).map((l) => `<li>${esc(l)}</li>`).join('')}</ol>` : '<p class="muted">Sem modo de preparo anotado.</p>'}
     ${b.notes ? `<h3>Observações</h3><p class="rc-notes">${esc(b.notes)}</p>` : ''}
     ${link ? `<p><a href="${esc(link)}" target="_blank" rel="noopener">🔗 Abrir o link da receita</a></p>` : ''}
-    <div class="pick-actions"><button class="btn" data-act="rc-del">🗑 Excluir</button><button class="btn primary" data-act="rc-edit">✎ Editar</button></div>
+    <div class="pick-actions">${xLoad(RC.store)[id] ? `<button class="btn" data-act="rc-del">${RC.store === 'drinks' && DRINKS_MAP[id] ? '↩ Voltar ao original' : '🗑 Excluir'}</button>` : ''}<button class="btn primary" data-act="rc-edit">✎ Editar</button></div>
   </div>`;
   if (!d.open) openDlg(d);
   d.scrollTop = 0;
 }
 
 function recipeForm(id) {
-  const e = id ? xLoad('receitas')[id] : null, b = e ? e.book : {};
+  const e = id ? rcAll()[id] : null, b = e ? e.book : {};
   rcDraft = { id: id || '', photo: b.photo || '' };
   const d = $('#xdlg');
   d.dataset.editing = '1';
   d.innerHTML = `<div class="x-box" data-id="${esc(id || '')}">
     <button class="close" data-act="${id ? 'rc-cancel' : 'close'}" aria-label="Fechar">✕</button>
-    <h2>${id ? 'Editar receita' : 'Nova receita'}</h2>
+    <h2>${id ? RC.formEdit : RC.formNew}</h2>
     ${id ? '' : `<div class="field rc-import">Tem o link da receita? <small>cole aqui e toque em Buscar: o app preenche o que conseguir</small>
       <div class="rc-import-row"><input id="rcF-url" type="url" inputmode="url" placeholder="https://…"><button class="btn primary" type="button" data-act="rc-import">Buscar</button></div>
       <small id="rcF-importMsg"></small></div>`}
-    <label class="field">Nome da receita<input id="rcF-title" type="text" maxlength="120" value="${esc(b.title || '')}" placeholder="Ex.: Bolo de cenoura"></label>
+    <label class="field">Nome da receita<input id="rcF-title" type="text" maxlength="120" value="${esc(b.title || '')}" placeholder="${RC.titlePh}"></label>
     <div class="field">Foto
       <div class="rc-photo-row"><span id="rcF-prev"></span>
         <button class="btn" type="button" data-act="rc-photo">📷 Escolher foto</button>
         <button class="btn ghost" type="button" data-act="rc-photo-del" id="rcF-photoDel">Tirar foto</button></div></div>
     <div class="x-cols">
-      <label class="field">Categoria<select id="rcF-cat"><option value="">Sem categoria</option>${Object.keys(RC_CATS).map((c) => `<option value="${esc(c)}" ${b.cat === c ? 'selected' : ''}>${RC_CATS[c]} ${esc(c)}</option>`).join('')}</select></label>
+      <label class="field">${RC.catLabel}<select id="rcF-cat"><option value="">${RC.noCat}</option>${Object.keys(RC_CATS).map((c) => `<option value="${esc(c)}" ${b.cat === c ? 'selected' : ''}>${RC_CATS[c]} ${esc(c)}</option>`).join('')}</select></label>
       <label class="field">Tempo<input id="rcF-time" type="text" maxlength="30" value="${esc(b.time || '')}" placeholder="Ex.: 40 min"></label>
       <label class="field">Porções<input id="rcF-serves" type="text" maxlength="30" value="${esc(b.serves || '')}" placeholder="Ex.: 8 fatias"></label>
     </div>
-    <div class="field">Classificação <small>marque quantas quiser</small>
+    <div class="field">${RC.tagLabel} <small>marque quantas quiser</small>
       <div class="rc-tagpick">${Object.keys(RC_TAGS).map((t) => `<label><input type="checkbox" name="rcF-tag" value="${esc(t)}" ${rcTagsOf(b).includes(t) ? 'checked' : ''}><span>${RC_TAGS[t]} ${esc(t)}</span></label>`).join('')}</div></div>
     <label class="field">Ingredientes <small>um por linha</small><textarea id="rcF-ingr" rows="7" placeholder="3 cenouras médias&#10;4 ovos&#10;2 xícaras de açúcar">${esc(b.ingr || '')}</textarea></label>
     <label class="field">Modo de preparo <small>um passo por linha</small><textarea id="rcF-steps" rows="7" placeholder="Bata as cenouras com os ovos e o óleo.&#10;Misture os secos.&#10;Asse por 40 minutos.">${esc(b.steps || '')}</textarea></label>
     <label class="field">Observações <small>opcional</small><textarea id="rcF-notes" rows="2">${esc(b.notes || '')}</textarea></label>
     <label class="field">Link <small>opcional (site ou vídeo de onde veio)</small><input id="rcF-link" type="url" value="${esc(b.link || '')}" placeholder="https://…"></label>
-    <div class="pick-actions"><button class="btn" data-act="${id ? 'rc-cancel' : 'close'}">Cancelar</button><button class="btn primary" data-act="rc-save">Salvar receita</button></div>
+    <div class="pick-actions"><button class="btn" data-act="${id ? 'rc-cancel' : 'close'}">Cancelar</button><button class="btn primary" data-act="rc-save">${RC.saveBtn}</button></div>
   </div>`;
   paintDraftPhoto();
   if (!d.open) openDlg(d);
@@ -178,8 +196,8 @@ function paintDraftPhoto() {
 }
 function recipeSave() {
   const title = $('#rcF-title').value.trim();
-  if (!title) { toast('Escreva o nome da receita.'); $('#rcF-title').focus(); return; }
-  const all = xLoad('receitas'), now = Date.now();
+  if (!title) { toast(RC.needName); $('#rcF-title').focus(); return; }
+  const all = xLoad(RC.store), now = Date.now();
   const id = rcDraft.id || xId('rc'), old = all[id];
   all[id] = {
     ...(old || { addedAt: now }),
@@ -187,11 +205,11 @@ function recipeSave() {
       ingr: $('#rcF-ingr').value.trim(), steps: $('#rcF-steps').value.trim(), notes: $('#rcF-notes').value.trim(), link: $('#rcF-link').value.trim() },
     updatedAt: now,
   };
-  if (!xSave('receitas', all)) return;
+  if (!xSave(RC.store, all)) return;
   rcDraft = null;
   renderRecipes();
   recipeView(id);
-  toast('Receita salva');
+  toast(RC.saved);
 }
 /* ---------- Receita por link: lê a ficha que o próprio site publica (JSON-LD "Recipe") ---------- */
 const RC_PROXIES = [
@@ -389,13 +407,13 @@ document.addEventListener('click', (ev) => {
     case 'rc-import': recipeImport(); break;
     case 'rc-photo-del': if (rcDraft) { rcDraft.photo = ''; paintDraftPhoto(); } break;
     case 'rc-del': {
-      const all = xLoad('receitas');
-      if (!all[id] || !confirm(`Excluir a receita “${all[id].book.title}”?`)) break;
+      const all = xLoad(RC.store), orig = RC.store === 'drinks' && DRINKS_MAP[id];
+      if (!all[id] || !confirm(orig ? 'Desfazer as suas mudanças e voltar ao drink original?' : `${RC.delQ} “${all[id].book.title}”?`)) break;
       delete all[id];
-      xSave('receitas', all);
+      xSave(RC.store, all);
       $('#xdlg').close();
       renderRecipes();
-      toast('Receita excluída');
+      toast(orig ? 'Drink original de volta' : RC.gone);
       break;
     }
     case 'mt-new': goalForm(''); break;
