@@ -774,6 +774,7 @@ function paintTabs() {
   const v = $('#view-shelf').hidden ? 'discover' : 'shelf';
   const f = shelfFilter === 'want' || shelfFilter === 'read' ? shelfFilter : 'all';
   $$('.tab').forEach((t) => t.classList.toggle('on', t.dataset.view === v && (v !== 'shelf' || (t.dataset.f || 'all') === f)));
+  $('#goalPanel').hidden = shelfFilter !== 'read'; // a meta só aparece na aba Lidos / Vistos
 }
 function renderShelf() {
   renderGoal();

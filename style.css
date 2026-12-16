@@ -503,4 +503,4 @@ body:not([data-section="livros"]) .only-books { display: none !important; }
 .clearable input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
 .clear-x { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border: 0; border-radius: 50%;
   background: rgba(127, 127, 127, .25); color: inherit; font-size: 20px; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0 0 2px; }
-.clear-x[hidden] { display: none; }
+.clear-x[hidden] { display: none; }#goalPanel[hidden] { display: none !important; }
