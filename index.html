@@ -39,7 +39,7 @@
     <div id="profiles" class="profiles" aria-label="De quem é a estante"></div>
     <nav class="tabs">
       <button class="tab on" data-act="tab" data-view="discover">Biblioteca</button>
-      <button class="tab" data-act="tab" data-view="shelf"><span id="shelfLabel">Minha estante</span> <span id="shelfCount" class="count">0</span></button>
+      <button class="tab" data-act="tab" data-view="shelf" hidden><span id="shelfLabel">Minha estante</span> <span id="shelfCount" class="count">0</span></button>
       <button class="tab" data-act="tab" data-view="shelf" data-f="want">Wishlist <span id="wishCount" class="count">0</span></button>
       <button class="tab" data-act="tab" data-view="shelf" data-f="read"><span id="readLabel">Lidos</span> <span id="readCount" class="count">0</span></button>
     </nav>
@@ -76,10 +76,18 @@
         <div class="shelf-tools">
           <input id="shelfSearch" type="search" placeholder="Filtrar minha estante…" aria-label="Filtrar estante">
           <select id="shelfSort" aria-label="Ordenar">
-            <option value="recent">Mais recentes</option>
-            <option value="title">Título (A–Z)</option>
-            <option value="author">Autor (A–Z)</option>
-            <option value="rating">Minha nota</option>
+            <optgroup label="Ordenar">
+              <option value="recent">Mais recentes</option>
+              <option value="title">Título (A–Z)</option>
+              <option value="author">Autor (A–Z)</option>
+              <option value="rating">Minha nota</option>
+            </optgroup>
+            <optgroup id="fmtGroup" label="Só o formato">
+              <option value="fmt:audio">🎧 Audiolivro</option>
+              <option value="fmt:ebook">📱 E-book</option>
+              <option value="fmt:fisico">📖 Livro físico</option>
+              <option value="fmt:none">Sem formato</option>
+            </optgroup>
           </select>
         </div>
       </div>

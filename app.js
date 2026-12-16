@@ -137,6 +137,7 @@ const search = { q: '', label: '', lang: 'pt', free: false, start: 0, total: 0, 
 let shelfFilter = 'all';
 let tagFilter = '';
 let fmtFilter = '';
+let lastSort = 'recent';
 const FMT = { audio: '🎧 Audiolivro', ebook: '📱 E-book', fisico: '📖 Livro físico' };
 const hasFmt = (e) => !!(e && e.book && !e.book.kind && e.status !== 'want');
 let searchToken = 0;
@@ -789,26 +790,25 @@ function renderShelf() {
   $('#shelfFilters').innerHTML = [['all', 'Todos'], ...Object.entries(STATUS)]
     .map(([k, v]) => `<button class="chip ${shelfFilter === k ? 'on' : ''}" data-act="shelf-filter" data-f="${k}">${v} <span>${counts[k]}</span></button>`).join('');
 
-  const allTags = [...new Set(entries.flatMap(([, e]) => e.tags || []))].sort((a, b) => a.localeCompare(b, 'pt'));
-  if (tagFilter && !allTags.includes(tagFilter)) tagFilter = '';
-  $('#tagFilters').innerHTML = allTags.length
-    ? '<span class="muted">Etiquetas:</span>' + allTags.map((t) => `<button class="chip tag ${tagFilter === t ? 'on' : ''}" data-act="tag-filter" data-t="${esc(t)}">#${esc(t)}</button>`).join('')
-    : '';
+  // A linha de etiquetas saiu da tela; as etiquetas continuam guardadas em cada item e valem na busca.
+  tagFilter = '';
+  $('#tagFilters').innerHTML = '';
 
-  const fmtBox = $('#fmtFilters');
-  if (fmtBox) {
-    const fe = isBooks() ? entries.filter(([, e]) => hasFmt(e)) : [];
-    if (!fe.length) fmtFilter = '';
+  // Formato (audiolivro, e-book, físico) fica dentro do mesmo seletor da ordenação
+  const sel = $('#shelfSort'), grp = $('#fmtGroup');
+  const fe = isBooks() ? entries.filter(([, e]) => hasFmt(e)) : [];
+  if (grp) {
+    grp.hidden = grp.disabled = !isBooks();
     const fc = { audio: 0, ebook: 0, fisico: 0, none: 0 };
     fe.forEach(([, e]) => { fc[FMT[e.fmt] ? e.fmt : 'none']++; });
-    fmtBox.innerHTML = fe.length
-      ? '<span class="muted">Formato:</span>' + [...Object.entries(FMT), ['none', 'Sem formato']].map(([k, v]) =>
-        `<button class="chip ${fmtFilter === k ? 'on' : ''}" data-act="fmt-filter" data-f="${k}">${v} <span>${fc[k]}</span></button>`).join('')
-      : '';
+    [...grp.children].forEach((o) => { const k = o.value.slice(4); o.textContent = `${FMT[k] || 'Sem formato'} (${fc[k]})`; });
   }
+  if (sel.value.startsWith('fmt:') && !isBooks()) sel.value = lastSort;
+  if (sel.value.startsWith('fmt:')) fmtFilter = sel.value.slice(4);
+  else { lastSort = sel.value; fmtFilter = ''; }
 
   const q = norm($('#shelfSearch').value);
-  const sort = $('#shelfSort').value;
+  const sort = lastSort;
   let list = entries
     .filter(([, e]) => shelfFilter === 'all' || e.status === shelfFilter)
     .filter(([, e]) => !tagFilter || (e.tags || []).includes(tagFilter))
@@ -851,6 +851,8 @@ function loadShelf() {
   shelfFilter = 'all';
   tagFilter = '';
   fmtFilter = '';
+  const ss = document.querySelector('#shelfSort');
+  if (ss && ss.value.startsWith('fmt:')) ss.value = lastSort;
   saveShelf();
 }
 
