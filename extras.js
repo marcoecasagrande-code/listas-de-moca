@@ -62,7 +62,7 @@ let rcTagFilter = '';
 const FOOD = { cats: RC_CATS, tags: RC_TAGS, store: 'receitas', many: 'Receitas', newBtn: '+ Nova receita', formNew: 'Nova receita', formEdit: 'Editar receita', saved: 'Receita salva', gone: 'Receita excluída', delQ: 'Excluir a receita',
   needName: 'Escreva o nome da receita.', allCats: 'Todas as categorias', catLabel: 'Categoria', noCat: 'Sem categoria', tagLabel: 'Classificação', search: 'Buscar receita ou ingrediente…', ph: '🍽️', titlePh: 'Ex.: Bolo de cenoura', saveBtn: 'Salvar receita', webQ: '' };
 const DRINK = { cats: { Refrescante: '🧊', Frutado: '🍓', 'Cremoso e doce': '🥥', Forte: '🥃', Quente: '☕' },
-  tags: { 'Cachaça': '🎋', Vodka: '🍸', Gin: '🌿', Rum: '🏝️', Tequila: '🌵', Whisky: '🥃', Vinho: '🍷', Espumante: '🥂', Cerveja: '🍺', 'Licor e vermute': '🍒', 'Sem álcool': '🧃' },
+  tags: { 'Cachaça': '🎋', Vodka: '🍸', Gin: '🌿', Rum: '🏝️', Tequila: '🌵', Whisky: '🥃', Vinho: '🍷', Espumante: '🥂', Cerveja: '🍺', Conhaque: '🍇', 'Licor e vermute': '🍒', 'Outras bebidas': '🍶', 'Café': '☕', 'Sem álcool': '🧃' },
   store: 'drinks', many: 'Drinks', newBtn: '+ Novo drink', formNew: 'Novo drink', formEdit: 'Editar drink', saved: 'Drink salvo', gone: 'Drink excluído', delQ: 'Excluir o drink',
   needName: 'Escreva o nome do drink.', allCats: 'Todos os estilos', catLabel: 'Estilo', noCat: 'Sem estilo', tagLabel: 'Bebida', search: 'Buscar drink pelo nome ou ingrediente…', ph: '🍹', titlePh: 'Ex.: Caipirinha', saveBtn: 'Salvar drink', webQ: 'drink ' };
 let RC = FOOD;
@@ -92,6 +92,7 @@ function openAbout() {
       <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a>, IMDb, JustWatch e Ingresso.com.</p>
     <p>Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.</p>
     <p>Downloads indicados apenas de fontes gratuitas e legais. As buscas de receitas abrem os sites de origem.</p>
+    <p>Fotos dos drinks: <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a>, sob licenças livres (autoria na página de cada imagem).</p>
   </div>`;
   if (!d.open) openDlg(d);
 }
