@@ -153,6 +153,10 @@ function paintCounts() {
   const w = $('#wishCount'), r = $('#readCount');
   if (w) w.textContent = v.filter((e) => e.status === 'want').length;
   if (r) r.textContent = v.filter((e) => e.status === 'read').length;
+  // A aba "Lendo" só aparece quando há algo em andamento
+  const rt = $('#readingTab'), rc = $('#readingCount'), rn = v.filter((e) => e.status === 'reading').length;
+  if (rc) rc.textContent = rn;
+  if (rt) rt.hidden = !rn && shelfFilter !== 'reading';
 }
 function saveShelf() {
   localStorage.setItem(storeKey(), JSON.stringify(shelf));
@@ -717,8 +721,34 @@ function removeBook(id) {
   toast(`“${e.book.title}” removido`);
 }
 
+// Na aba Wishlist, o campo de busca também procura na biblioteca e mostra os resultados abaixo
+let wishToken = 0, wishTimer = null;
+async function wishSearch() {
+  const box = $('#wishResults');
+  if (!box) return;
+  const q = $('#shelfSearch').value.trim();
+  if (shelfFilter !== 'want' || q.length < 3) { wishToken++; box.hidden = true; box.innerHTML = ''; return; }
+  const token = ++wishToken;
+  const head = `<h2 class="wish-h">Na biblioteca: “${esc(q)}”</h2>`;
+  box.hidden = false;
+  box.innerHTML = `${head}<div class="grid">${skeletons(6)}</div>`;
+  const keep = { ...search };
+  Object.assign(search, { q, label: q, free: false, pop: false, re: null, start: 0, source: 'google', user: false });
+  let res = null;
+  try { res = await fetchPage(); } catch { res = null; }
+  Object.keys(search).forEach((k) => { delete search[k]; });
+  Object.assign(search, keep);
+  if (token !== wishToken) return;
+  const items = res ? res.items.slice(0, 18) : [];
+  items.forEach((b) => { if (!shelf[b.id]) books.set(b.id, b); });
+  box.innerHTML = head + (items.length
+    ? `<div class="grid">${items.map((b) => cardHTML(books.get(b.id))).join('')}</div>`
+    : `<p class="status">${res ? 'Nada encontrado na biblioteca com essas palavras.' : 'Não foi possível buscar agora. Verifique sua conexão e tente de novo.'}</p>`);
+}
+function wishSearchSoon() { clearTimeout(wishTimer); wishTimer = setTimeout(wishSearch, 600); }
+
 function refresh(id) {
-  $$(`#results .card[data-id="${CSS.escape(id)}"]`).forEach((c) => {
+  $$(`#results .card[data-id="${CSS.escape(id)}"], #wishResults .card[data-id="${CSS.escape(id)}"]`).forEach((c) => {
     const b = books.get(id);
     if (b) c.outerHTML = cardHTML(b);
   });
@@ -772,8 +802,9 @@ function renderGoal() {
 
 function paintTabs() {
   const v = $('#view-shelf').hidden ? 'discover' : 'shelf';
-  const f = shelfFilter === 'want' || shelfFilter === 'read' ? shelfFilter : 'all';
+  const f = ['want', 'reading', 'read'].includes(shelfFilter) ? shelfFilter : 'all';
   $$('.tab').forEach((t) => t.classList.toggle('on', t.dataset.view === v && (v !== 'shelf' || (t.dataset.f || 'all') === f)));
+  paintCounts();
   $('#goalPanel').hidden = shelfFilter !== 'read'; // a meta só aparece na aba Lidos / Vistos
 }
 function renderShelf() {
@@ -808,6 +839,11 @@ function renderShelf() {
   if (sel.value.startsWith('fmt:')) fmtFilter = sel.value.slice(4);
   else { lastSort = sel.value; fmtFilter = ''; }
 
+  const wishMode = shelfFilter === 'want';
+  $('#shelfSearch').placeholder = wishMode ? `Buscar ${S().many} na biblioteca…` : `Filtrar ${S().many}…`;
+  const wbox = $('#wishResults');
+  if (wbox && !wishMode && !wbox.hidden) { wishToken++; wbox.hidden = true; wbox.innerHTML = ''; }
+
   const q = norm($('#shelfSearch').value);
   const sort = lastSort;
   let list = entries
@@ -824,8 +860,8 @@ function renderShelf() {
   list.sort(cmp);
   $('#shelfGrid').innerHTML = list.map(([, e]) => cardHTML(e.book)).join('');
   const empty = $('#shelfEmpty');
-  empty.hidden = list.length > 0;
-  empty.textContent = entries.length
+  empty.hidden = list.length > 0 || (wishMode && q.length >= 3);
+  empty.textContent = wishMode && q ? `Nada na wishlist de ${profile} com essas palavras.` : entries.length
     ? 'Nada com esse filtro.'
     : `A lista de ${S().many} de ${profile} está vazia. Vá em “Biblioteca”, encontre ${S().many} e toque em “+ ${STATUS.want}”.`;
 }
@@ -842,6 +878,8 @@ function renderProfiles() {
   $('#shelfLabel').textContent = `${S().shelf} de ${profile}`;
   const rl = $('#readLabel');
   if (rl) rl.textContent = isBooks() ? 'Lidos' : 'Vistos';
+  const gl = $('#readingLabel');
+  if (gl) gl.textContent = STATUS.reading;
   paintCounts();
 }
 
@@ -1418,7 +1456,7 @@ document.addEventListener('click', (ev) => {
   const holder = el.closest('[data-id]');
   const id = holder ? holder.dataset.id : '';
   switch (act) {
-    case 'tab': if (el.dataset.view === 'shelf') shelfFilter = el.dataset.f || 'all'; showView(el.dataset.view); break;
+    case 'tab': if (el.dataset.view === 'shelf') shelfFilter = el.dataset.f || 'all'; showView(el.dataset.view); wishSearch(); break;
     case 'month-edit': monthEdit = monthEdit === id ? '' : id; renderDetailShelf(id); break;
     case 'month-save': {
       const e = shelf[id], m = /^(\d{4})-(\d{2})$/.exec(($('#monthInput') || {}).value || '');
@@ -1553,6 +1591,8 @@ $('#searchForm').addEventListener('submit', (ev) => {
 $('#lang').addEventListener('change', () => { search.lang = $('#lang').value; if (search.q) runSearch(true); });
 $('#freeOnly').addEventListener('change', () => { search.free = $('#freeOnly').checked; if (search.q) runSearch(true); });
 $('#shelfSearch').addEventListener('input', renderShelf);
+$('#shelfSearch').addEventListener('input', wishSearchSoon);
+$('#shelfSearch').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { clearTimeout(wishTimer); wishSearch(); ev.target.blur(); } });
 $('#shelfSort').addEventListener('change', renderShelf);
 $('#importFile').addEventListener('change', (ev) => { const f = ev.target.files[0]; if (f) importBackup(f); ev.target.value = ''; });
 document.addEventListener('change', (ev) => {

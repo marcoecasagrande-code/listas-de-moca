@@ -504,3 +504,10 @@ body:not([data-section="livros"]) .only-books { display: none !important; }
 .clear-x { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border: 0; border-radius: 50%;
   background: rgba(127, 127, 127, .25); color: inherit; font-size: 20px; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0 0 2px; }
 .clear-x[hidden] { display: none; }#goalPanel[hidden] { display: none !important; }
+#wishResults { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); }
+#wishResults[hidden] { display: none; }
+.wish-h { font: 700 19px/1.2 var(--serif); margin: 0 0 12px; }
+/* A linha Todos / Desejo / Lendo / Lido saiu: as abas do topo fazem esse papel */
+#shelfFilters { display: none; }
+@media (max-width: 640px) { .tabs { flex-wrap: wrap; } .tab { flex: 1 1 auto; padding: 10px 8px; } }
+.shelf-tools .clearable { flex: 1 1 200px; }
