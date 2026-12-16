@@ -1174,7 +1174,8 @@ function renderDetailShelf(id) {
     html += `<label class="field">Etiquetas <small>(separe por vírgula)</small>
         <input id="tagsInput" type="text" value="${esc((e.tags || []).join(', '))}" placeholder="${e.book.kind ? 'ex.: ver com a família, indicação, favorito' : 'ex.: presente, clube do livro, férias'}"></label>
       <label class="field">Minhas anotações
-        <textarea id="notesInput" rows="3" placeholder="O que achei, quem indicou…">${esc(e.notes || '')}</textarea></label>`;
+        <textarea id="notesInput" rows="3" placeholder="O que achei, quem indicou…">${esc(e.notes || '')}</textarea></label>
+      <div class="d-ok"><button class="btn primary" data-act="close">OK</button></div>`;
   }
   box.innerHTML = html;
 }

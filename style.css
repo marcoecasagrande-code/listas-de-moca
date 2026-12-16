@@ -584,3 +584,7 @@ body[data-area] .tabs, body[data-area] #view-discover, body[data-area] #view-she
 footer { padding: 14px; text-align: center; }
 footer .linkbtn { font-size: 12.5px; opacity: .7; }
 .x-box.about p { line-height: 1.55; }
+
+/* Botão OK da ficha */
+.d-ok { display: flex; justify-content: flex-end; margin-top: 12px; }
+.d-ok .btn { min-width: 120px; }
