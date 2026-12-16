@@ -805,6 +805,7 @@ function paintTabs() {
   const f = ['want', 'reading', 'read'].includes(shelfFilter) ? shelfFilter : 'all';
   $$('.tab').forEach((t) => t.classList.toggle('on', t.dataset.view === v && (v !== 'shelf' || (t.dataset.f || 'all') === f)));
   paintCounts();
+  if ($('#home').hidden) saveScreen(false);
   $('#goalPanel').hidden = shelfFilter !== 'read'; // a meta só aparece na aba Lidos / Vistos
 }
 function renderShelf() {
@@ -925,8 +926,15 @@ function renderHome() {
       <span class="hc-icon">${v.icon}</span><strong>${v.name}</strong></button>`;
   }).join('');
 }
+// Lembra a tela aberta para um recarregamento (ex.: puxar a página para baixo) voltar ao mesmo lugar
+let screenReady = false;
+function saveScreen(home) {
+  if (!screenReady) return;
+  try { sessionStorage.setItem('moema.tela', JSON.stringify({ home: !!home, view: $('#view-shelf').hidden ? 'discover' : 'shelf', f: shelfFilter })); } catch { /* sem sessionStorage */ }
+}
 function showHome() {
   $$('dialog[open]').forEach((d) => d.close());
+  saveScreen(true);
   renderHome();
   const h = $('#home');
   h.hidden = false;
@@ -940,6 +948,7 @@ function leaveHome(s) {
   if (!h.hidden) pushNav('section');
   if (s !== section) applySection(s, true); else showView('discover');
   h.classList.add('leaving');
+  saveScreen(false);
   setTimeout(() => { h.hidden = true; h.classList.remove('leaving'); }, 480);
 }
 
@@ -1606,7 +1615,16 @@ document.addEventListener('change', (ev) => {
 
 /* ========== Início ========== */
 applySection(section, true);
-showHome();
+{
+  let tela = null;
+  try { tela = JSON.parse(sessionStorage.getItem('moema.tela')); } catch { tela = null; }
+  screenReady = true;
+  if (tela && !tela.home) {
+    $('#home').hidden = true;
+    if (tela.view === 'shelf') { shelfFilter = ['want', 'reading', 'read'].includes(tela.f) ? tela.f : 'all'; showView('shelf', true); }
+    else saveScreen(false);
+  } else showHome();
+}
 /* ========== Sincronização entre aparelhos (sync.js) ========== */
 // Chamado pelo sync.js quando chegam mudanças de outro aparelho
 // Ao unir aparelhos, o mesmo ingresso pode chegar duas vezes (um criado aqui, outro vindo de fora): fica só um

@@ -511,3 +511,6 @@ body:not([data-section="livros"]) .only-books { display: none !important; }
 #shelfFilters { display: none; }
 @media (max-width: 640px) { .tabs { flex-wrap: wrap; } .tab { flex: 1 1 auto; padding: 10px 8px; } }
 .shelf-tools .clearable { flex: 1 1 200px; }
+/* Puxar a página para baixo não recarrega o app */
+html, body { overscroll-behavior-y: contain; }
+.home, dialog { overscroll-behavior: contain; }
