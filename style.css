@@ -577,3 +577,10 @@ body[data-area] .tabs, body[data-area] #view-discover, body[data-area] #view-she
 .home-card.hc-metas { justify-content: flex-end; text-shadow: 0 1px 6px rgba(5, 35, 25, .9);
   background: linear-gradient(180deg, rgba(63, 165, 124, .05) 0%, rgba(30, 100, 78, .4) 58%, rgba(15, 60, 46, .93) 100%), url("capa-metas.jpg") 78% center / cover no-repeat, linear-gradient(160deg, #3fa57c, #1c5f4c); }
 .home-card.hc-metas .hc-icon { display: none; }
+/* Busca de receitas em sites e rodapé enxuto */
+.rc-web { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -6px 0 18px; font-size: 14px; color: var(--muted); }
+.rc-web a { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); text-decoration: none; font-weight: 600; }
+.rc-web a:hover { border-color: var(--gold); }
+footer { padding: 14px; text-align: center; }
+footer .linkbtn { font-size: 12.5px; opacity: .7; }
+.x-box.about p { line-height: 1.55; }

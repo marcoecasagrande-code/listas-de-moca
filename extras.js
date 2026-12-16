@@ -51,6 +51,29 @@ function renderArea() {
 
 /* ---------- Receitas ---------- */
 const RC_CATS = { Salgado: '🍲', Doce: '🍰', Massa: '🍝', 'Carne e frango': '🍗', Peixe: '🐟', Sopa: '🥣', Salada: '🥗', Lanche: '🥪', 'Pão e bolo': '🍞', Bebida: '🥤', Outros: '🍽️' };
+// Sites de receitas: o app só abre a busca neles (o conteúdo é de cada site)
+const RC_SITES = [
+  ['TudoGostoso', 'https://www.tudogostoso.com.br/', 'https://www.tudogostoso.com.br/busca?q='],
+  ['Receiteria', 'https://www.receiteria.com.br/', 'https://www.receiteria.com.br/?s='],
+  ['Panelinha', 'https://panelinha.com.br/', 'https://panelinha.com.br/busca?query='],
+  ['Receitas Nestlé', 'https://www.receitasnestle.com.br/', 'https://www.receitasnestle.com.br/busca?q='],
+];
+function openAbout() {
+  const d = $('#xdlg');
+  delete d.dataset.editing;
+  d.innerHTML = `<div class="x-box about">
+    <button class="close" data-act="close" aria-label="Fechar">✕</button>
+    <h2>Sobre e créditos</h2>
+    <p><strong>Listas de Moca</strong> · Dados de <a href="https://books.google.com" target="_blank" rel="noopener">Google Books</a>,
+      <a href="https://openlibrary.org" target="_blank" rel="noopener">Open Library</a>,
+      <a href="https://www.gutenberg.org" target="_blank" rel="noopener">Project Gutenberg</a>,
+      <a href="https://pt.wikipedia.org" target="_blank" rel="noopener">Wikipédia</a>,
+      <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a>, IMDb, JustWatch e Ingresso.com.</p>
+    <p>Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.</p>
+    <p>Downloads indicados apenas de fontes gratuitas e legais. As buscas de receitas abrem os sites de origem.</p>
+  </div>`;
+  if (!d.open) openDlg(d);
+}
 let rcDraft = null; // receita em edição: { id, photo }
 
 function renderRecipes() {
@@ -71,6 +94,9 @@ function renderRecipes() {
       ${b.photo ? `<img class="rc-photo" src="${esc(b.photo)}" alt="" loading="lazy">` : `<span class="rc-photo rc-ph">${RC_CATS[b.cat] || '🍽️'}</span>`}
       <strong>${esc(b.title)}</strong>${meta ? `<small>${meta}</small>` : ''}</button>`;
   }).join('');
+  const term = $('#rcSearch').value.trim(), tq = encodeURIComponent(term);
+  $('#rcWeb').innerHTML = `<span>${term ? `Procurar “${esc(term)}” em:` : 'Procurar receitas em:'}</span>` + RC_SITES.map(([n, home, s]) =>
+    `<a href="${esc(term ? s + tq : home)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join('');
   const empty = $('#rcEmpty');
   empty.hidden = list.length > 0;
   empty.textContent = all.length ? 'Nenhuma receita com essas palavras.' : `${profile} ainda não tem receitas. Toque em “+ Nova receita” para começar.`;
@@ -251,6 +277,7 @@ document.addEventListener('click', (ev) => {
   const holder = el.closest('[data-id]'), id = holder ? holder.dataset.id : '';
   switch (el.dataset.act) {
     case 'area': openArea(el.dataset.a); break;
+    case 'about': openAbout(); break;
     case 'rc-new': recipeForm(''); break;
     case 'rc-open': recipeView(id); break;
     case 'rc-edit': recipeForm(id); break;
