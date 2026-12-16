@@ -573,3 +573,7 @@ body[data-area] .tabs, body[data-area] #view-discover, body[data-area] #view-she
 .home-card.hc-receitas { justify-content: flex-end; text-shadow: 0 1px 6px rgba(50, 20, 5, .9);
   background: linear-gradient(180deg, rgba(224, 138, 60, .05) 0%, rgba(150, 70, 25, .4) 58%, rgba(95, 40, 12, .93) 100%), url("capa-receitas.jpg") center / cover no-repeat, linear-gradient(160deg, #e08a3c, #a8431f); }
 .home-card.hc-receitas .hc-icon { display: none; }
+/* Cartão Metas com foto */
+.home-card.hc-metas { justify-content: flex-end; text-shadow: 0 1px 6px rgba(5, 35, 25, .9);
+  background: linear-gradient(180deg, rgba(63, 165, 124, .05) 0%, rgba(30, 100, 78, .4) 58%, rgba(15, 60, 46, .93) 100%), url("capa-metas.jpg") 78% center / cover no-repeat, linear-gradient(160deg, #3fa57c, #1c5f4c); }
+.home-card.hc-metas .hc-icon { display: none; }
