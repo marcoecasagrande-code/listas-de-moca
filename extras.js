@@ -113,7 +113,7 @@ function renderRecipes() {
   if (!usedTags.includes(rcTagFilter)) rcTagFilter = '';
   const isBar = RC.store === 'drinks', stock = isBar ? barStock() : [];
   $('#barBtn').hidden = !isBar;
-  if (isBar) $('#barBtn').textContent = `🍾 Meu bar${stock.length ? ` (${stock.length})` : ''}`;
+  if (isBar) $('#barBtn').textContent = `Meu bar${stock.length ? ` (${stock.length})` : ''}`;
   if (!isBar) rcBarMode = '';
   $('#rcTags').innerHTML = (isBar ? `<button class="chip bar-chip ${rcBarMode === 'ok' ? 'on' : ''}" data-bar="ok">🍾 Dá para fazer com o meu bar</button><button class="chip bar-chip ${rcBarMode === 'one' ? 'on' : ''}" data-bar="one">🛒 Falta só 1 bebida</button>` : '')
     + (!isBar && usedTags.length ?[['', 'Todas'], ...usedTags.map((t) => [t, `${RC_TAGS[t]} ${t}`])]
