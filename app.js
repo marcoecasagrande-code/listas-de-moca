@@ -146,9 +146,16 @@ function loadJSON(key, def) {
   try { const v = JSON.parse(localStorage.getItem(key)); return v && typeof v === 'object' ? v : def; }
   catch { return def; }
 }
+function paintCounts() {
+  const v = Object.values(shelf);
+  $('#shelfCount').textContent = v.length;
+  const w = $('#wishCount'), r = $('#readCount');
+  if (w) w.textContent = v.filter((e) => e.status === 'want').length;
+  if (r) r.textContent = v.filter((e) => e.status === 'read').length;
+}
 function saveShelf() {
   localStorage.setItem(storeKey(), JSON.stringify(shelf));
-  $('#shelfCount').textContent = Object.keys(shelf).length;
+  paintCounts();
 }
 Object.entries(shelf).forEach(([id, e]) => { if (e && e.book) books.set(id, e.book); else delete shelf[id]; });
 
@@ -762,8 +769,14 @@ function renderGoal() {
     </div>`;
 }
 
+function paintTabs() {
+  const v = $('#view-shelf').hidden ? 'discover' : 'shelf';
+  const f = shelfFilter === 'want' || shelfFilter === 'read' ? shelfFilter : 'all';
+  $$('.tab').forEach((t) => t.classList.toggle('on', t.dataset.view === v && (v !== 'shelf' || (t.dataset.f || 'all') === f)));
+}
 function renderShelf() {
   renderGoal();
+  paintTabs();
   const entries = Object.entries(shelf);
   const withFile = entries.filter(([, e]) => e.file && e.status !== 'read')
     .sort((a, b) => ((b[1].reader || {}).updatedAt || 0) - ((a[1].reader || {}).updatedAt || 0)).slice(0, 3);
@@ -813,7 +826,7 @@ function renderShelf() {
   empty.hidden = list.length > 0;
   empty.textContent = entries.length
     ? 'Nada com esse filtro.'
-    : `A lista de ${S().many} de ${profile} está vazia. Vá em “Descobrir”, encontre ${S().many} e toque em “+ ${STATUS.want}”.`;
+    : `A lista de ${S().many} de ${profile} está vazia. Vá em “Biblioteca”, encontre ${S().many} e toque em “+ ${STATUS.want}”.`;
 }
 
 /* ========== Estantes por pessoa ========== */
@@ -826,6 +839,9 @@ function renderProfiles() {
   $('#profiles').innerHTML = PROFILES.map((p) =>
     `<button class="profile ${p === profile ? 'on' : ''}" data-act="profile" data-p="${esc(p)}" title="Listas de ${esc(p)} (segure 3 segundos no círculo para colocar uma foto)">${avatarHTML(p)}${esc(p)}</button>`).join('');
   $('#shelfLabel').textContent = `${S().shelf} de ${profile}`;
+  const rl = $('#readLabel');
+  if (rl) rl.textContent = isBooks() ? 'Lidos' : 'Vistos';
+  paintCounts();
 }
 
 function loadShelf() {
@@ -1092,6 +1108,35 @@ function toggleWho(id, p) {
   if (mine) { saveShelf(); refresh(id); } else { localStorage.setItem(storeKeyFor(p), JSON.stringify(st)); renderDetailShelf(id); }
   toast(on ? `${p} ${isBooks() ? 'leu' : 'assistiu'} “${b.title}”` : `Desmarcado para ${p}`);
 }
+let monthEdit = '';
+const monthValue = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+const monthLabel = (ts) => new Date(ts).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+// Segurar o botão do status final (Lido / Visto) por 2 segundos abre a escolha do mês e ano
+let readHold = null, readHoldUntil = 0;
+function cancelReadHold() { if (readHold) { clearTimeout(readHold.t); readHold.btn.classList.remove('holding'); readHold = null; } }
+document.addEventListener('pointerdown', (ev) => {
+  const btn = ev.target.closest && ev.target.closest('#d-shelf .pill[data-status="read"]');
+  if (!btn) return;
+  const holder = btn.closest('[data-id]');
+  const id = holder ? holder.dataset.id : '';
+  if (!id) return;
+  cancelReadHold();
+  btn.classList.add('holding');
+  readHold = { btn, x: ev.clientX, y: ev.clientY, t: setTimeout(() => {
+    readHold = null;
+    readHoldUntil = Date.now() + 900;
+    monthEdit = id;
+    if (!shelf[id] || shelf[id].status !== 'read') addOrUpdate(id, 'read');
+    renderDetailShelf(id);
+    const inp = $('#monthInput');
+    if (inp) inp.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, 2000) };
+});
+document.addEventListener('pointermove', (ev) => { if (readHold && Math.hypot(ev.clientX - readHold.x, ev.clientY - readHold.y) > 14) cancelReadHold(); });
+['pointerup', 'pointercancel'].forEach((n) => document.addEventListener(n, cancelReadHold));
+document.addEventListener('click', (ev) => { if (Date.now() < readHoldUntil) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+document.addEventListener('contextmenu', (ev) => { if (ev.target.closest && ev.target.closest('#d-shelf .pill[data-status="read"]')) ev.preventDefault(); });
+
 function renderDetailShelf(id) {
   const e = shelf[id];
   const box = $('#d-shelf');
@@ -1101,8 +1146,14 @@ function renderDetailShelf(id) {
     ${e ? '<button class="pill danger" data-act="remove">Remover</button>' : ''}</div>`;
   if (e) {
     const pages = e.book.pages || 0;
-    if (e.status === 'read' && e.book.kind) {
-      html += `<p class="done-note">✅ ${e.book.kind === 'movie' ? 'Assistido' : 'Finalizado'}${e.finishedAt ? ' em ' + new Date(e.finishedAt).toLocaleDateString('pt-BR') : ''}. Dê a sua nota abaixo.</p>`;
+    if (e.status === 'read') {
+      const word = !e.book.kind ? 'Lido' : e.book.kind === 'movie' ? 'Assistido' : 'Finalizado';
+      html += `<p class="done-note">✅ ${word}${e.finishedAt ? ' em ' + monthLabel(e.finishedAt) : ''}. <button class="linkbtn" data-act="month-edit">alterar mês/ano</button></p>`;
+      if (monthEdit === id) {
+        const d = new Date(e.finishedAt || Date.now());
+        html += `<div class="month-row"><label>Mês e ano: <input id="monthInput" type="month" max="${monthValue(new Date())}" value="${monthValue(d)}"></label>
+          <button class="btn small primary" data-act="month-save">Salvar</button></div>`;
+      }
     }
     if (hasFmt(e)) {
       html += `<div class="fmt-row"><span>${e.status === 'read' ? 'Como leu' : 'Como está lendo'}:</span>${Object.entries(FMT).map(([k, v]) =>
@@ -1187,8 +1238,8 @@ function roll() {
     delete d.dataset.id;
     box.innerHTML = `<p class="empty-pick">${Object.values(shelf).some((e) => e.status === 'want')
       ? 'Nada da lista cabe nesse filtro.'
-      : `Ainda não há ${S().many} marcados como “${STATUS.want}”. Adicione alguns em “Descobrir” e volte aqui!`}</p>`;
-    actions.innerHTML = '<button class="btn primary" data-act="go-discover">Ir para Descobrir</button>';
+      : `Ainda não há ${S().many} marcados como “${STATUS.want}”. Adicione alguns em “Biblioteca” e volte aqui!`}</p>`;
+    actions.innerHTML = '<button class="btn primary" data-act="go-discover">Ir para a Biblioteca</button>';
     return;
   }
   actions.innerHTML = '';
@@ -1350,9 +1401,9 @@ window.addEventListener('popstate', () => { if (skipPop) { skipPop--; return; } 
 /* ========== Eventos ========== */
 function showView(v, fromBack) {
   if (v === 'shelf' && $('#view-shelf').hidden && !fromBack) pushNav('shelf');
-  $$('.tab').forEach((t) => t.classList.toggle('on', t.dataset.view === v));
   $('#view-discover').hidden = v !== 'discover';
   $('#view-shelf').hidden = v !== 'shelf';
+  paintTabs();
   if (v === 'shelf') renderShelf();
   window.scrollTo({ top: 0 });
 }
@@ -1364,7 +1415,19 @@ document.addEventListener('click', (ev) => {
   const holder = el.closest('[data-id]');
   const id = holder ? holder.dataset.id : '';
   switch (act) {
-    case 'tab': showView(el.dataset.view); break;
+    case 'tab': if (el.dataset.view === 'shelf') shelfFilter = el.dataset.f || 'all'; showView(el.dataset.view); break;
+    case 'month-edit': monthEdit = monthEdit === id ? '' : id; renderDetailShelf(id); break;
+    case 'month-save': {
+      const e = shelf[id], m = /^(\d{4})-(\d{2})$/.exec(($('#monthInput') || {}).value || '');
+      if (!e || !m) { toast('Escolha o mês e o ano.'); break; }
+      e.finishedAt = new Date(+m[1], +m[2] - 1, 15, 12).getTime();
+      e.updatedAt = Date.now();
+      monthEdit = '';
+      saveShelf();
+      refresh(id);
+      toast(`Data registrada: ${monthLabel(e.finishedAt)}`);
+      break;
+    }
     case 'profile': switchProfile(el.dataset.p); break;
     case 'home': showHome(); break;
     case 'person': {
@@ -1530,7 +1593,7 @@ window.moemaSyncRefresh = (keys, extras) => {
     shelf = loadJSON(storeKey(), {});
     goals = loadJSON(goalKey(), {});
     Object.entries(shelf).forEach(([id, e]) => { if (e && e.book) books.set(id, e.book); });
-    $('#shelfCount').textContent = Object.keys(shelf).length;
+    paintCounts();
     renderShelf(); renderGoal();
   }
   if (extras) renderProfiles();

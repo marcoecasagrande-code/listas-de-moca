@@ -478,3 +478,13 @@ body:not([data-section="livros"]) .only-books { display: none !important; }
 .fmt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
 .fmt-row > span { font-weight: 600; margin-right: 2px; }
 .fmt-row .pill { padding: 5px 12px; font-size: 13.5px; }
+
+/* Abas Biblioteca / Estante / Wishlist / Lidos e data de leitura */
+.tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { white-space: nowrap; flex: 0 0 auto; }
+.pill[data-status="read"] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.pill.holding { box-shadow: 0 0 0 3px rgba(240, 195, 106, .55); transition: box-shadow 2s linear; }
+.linkbtn { border: 0; background: none; padding: 0; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; opacity: .8; }
+.month-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 4px; }
+.month-row input { font: inherit; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); }@media (max-width: 640px) { .tabs { flex-wrap: wrap; overflow: visible; border-radius: 22px; width: 100%; } .tab { flex: 1 1 auto; text-align: center; } }
