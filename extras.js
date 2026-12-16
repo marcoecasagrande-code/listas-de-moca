@@ -2,7 +2,9 @@
 // Carregado depois do app.js: usa $, esc, toast, profile, loadJSON, openDlg, pushNav, saveScreen, area, pendingArea.
 /* global $, $$, esc, toast, profile, loadJSON, openDlg, pushNav, saveScreen, S, safeUrl */
 const AREAS = { receitas: { icon: '🍳', name: 'Receitas' }, drinks: { icon: '🍹', name: 'Drinks' }, metas: { icon: '🎯', name: 'Metas' } };
-const xKey = (a, p = profile) => `moema.lista.v1.${a}.${p}`;
+// Drinks e Bar são da casa: os três veem e mudam a mesma lista (guardada na chave do Marco, onde já estavam).
+const X_SHARED = { drinks: 'Marco', bar: 'Marco' };
+const xKey = (a, p = profile) => `moema.lista.v1.${a}.${X_SHARED[a] || p}`;
 const xLoad = (a) => loadJSON(xKey(a), {});
 function xSave(a, obj) {
   try { localStorage.setItem(xKey(a), JSON.stringify(obj)); return true; }
@@ -102,7 +104,7 @@ let rcDraft = null; // receita em edição: { id, photo }
 
 function renderRecipes() {
   const all = Object.values(rcAll()).filter((e) => e && e.book);
-  $('#rcTitle').textContent = `${RC.many} de ${profile}`;
+  $('#rcTitle').textContent = RC.store === 'drinks' ? 'Drinks' : `${RC.many} de ${profile}`;
   $('[data-act="rc-new"]').textContent = RC.newBtn;
   $('#rcSearch').placeholder = RC.search;
   const sel = $('#rcCat'), cur = sel.value;
@@ -420,7 +422,7 @@ function barView() {
   delete d.dataset.editing;
   d.innerHTML = `<div class="x-box bar-box">
     <button class="close" data-act="close" aria-label="Fechar">✕</button>
-    <h2>🍾 Bar de ${esc(profile)}</h2>
+    <h2>🍾 Meu bar</h2>
     <p class="muted small">Cadastre as garrafas que você tem: o app procura a foto e descobre o tipo. Quando uma acabar, toque em “Acabou”.</p>
     <div class="rc-import-row bar-add"><input id="barF-name" type="text" maxlength="80" placeholder="Ex.: Gin Tanqueray" aria-label="Nome da garrafa"><button class="btn primary" type="button" data-act="bar-add">Adicionar</button></div>
     <h3>Tenho${have.length ? ` (${have.length})` : ''}</h3>
