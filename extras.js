@@ -126,6 +126,7 @@ function renderRecipes() {
   const term = $('#rcSearch').value.trim(), tq = encodeURIComponent(term);
   $('#rcWeb').innerHTML = `<span>${term ? `Procurar “${esc(term)}” em:` : 'Procurar receitas em:'}</span>` + RC_SITES.map(([n, home, s]) =>
     `<a href="${esc(term || RC.webQ ? s + encodeURIComponent(RC.webQ) + tq : home)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join('');
+  $('#rcWeb').style.display = RC.store === 'drinks' ? 'none' : ''; // nos drinks não aparece a busca em sites
   const empty = $('#rcEmpty');
   empty.hidden = list.length > 0;
   empty.textContent = all.length ? 'Nada encontrado com essas palavras.' : `${profile} ainda não tem receitas. Toque em “+ Nova receita” para começar.`;
