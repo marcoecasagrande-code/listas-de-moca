@@ -754,3 +754,7 @@ body[data-area="medicamentos"] #profiles { display: none !important; }
 /* Medicamentos: miniatura ao lado do nome */
 .md-people .chip { display: inline-flex; align-items: center; gap: 7px; }
 .md-ava { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; flex: none; }
+
+/* Medicamentos: botão da foto da receita */
+.md-rxbtn { font-size: 15px; }
+.md-rxbtn.has { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }

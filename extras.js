@@ -704,7 +704,7 @@ function renderMeds() {
         ${b.note ? `<p class="mt-note">${esc(b.note).replace(/\n/g, '<br>')}</p>` : ''}
         <div class="mt-abate"><button class="btn" data-act="md-remind">🔔 Criar lembrete</button></div>
       </div>
-      <span class="md-side"><button class="mt-edit" data-act="md-edit" aria-label="Editar medicamento" title="Editar">✎</button>${b.link ? `<a class="mt-edit md-link" href="${esc(b.link)}" target="_blank" rel="noopener" aria-label="Ver bula e detalhes no Consulta Remédios" title="Ver bula e detalhes">↗</a>` : ''}</span>
+      <span class="md-side"><button class="mt-edit" data-act="md-edit" aria-label="Editar medicamento" title="Editar">✎</button>${b.link ? `<a class="mt-edit md-link" href="${esc(b.link)}" target="_blank" rel="noopener" aria-label="Ver bula e detalhes no Consulta Remédios" title="Ver bula e detalhes">↗</a>` : ''}<button class="mt-edit md-rxbtn ${b.rx ? 'has' : ''}" data-act="md-rx" aria-label="${b.rx ? 'Ver a foto da receita' : 'Pôr a foto da receita'}" title="${b.rx ? 'Ver a foto da receita' : 'Pôr a foto da receita'}">📄</button></span>
     </div>`;
   }).join('');
   const empty = $('#mdEmpty');
@@ -772,6 +772,42 @@ function rxAdd(file) {
   };
   img.onerror = () => { URL.revokeObjectURL(url); toast('Não consegui abrir essa foto.'); };
   img.src = url;
+}
+// Foto da receita de um medicamento (guardada junto dele)
+function mdRxPick(id) {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = () => {
+    const f = inp.files[0], img = new Image(), url = f ? URL.createObjectURL(f) : '';
+    if (!f) return;
+    img.onload = () => {
+      const k = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      const all = mdLoad();
+      if (!all[id]) return;
+      all[id].book.rx = c.toDataURL('image/jpeg', 0.7);
+      all[id].updatedAt = Date.now();
+      if (mdSave(all)) { renderMeds(); mdRxView(id); toast('Foto da receita guardada'); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); toast('Não consegui abrir essa foto.'); };
+    img.src = url;
+  };
+  inp.click();
+}
+function mdRxView(id) {
+  const e = mdLoad()[id], d = $('#xdlg');
+  if (!e) return;
+  if (!e.book.rx) { mdRxPick(id); return; }
+  delete d.dataset.editing;
+  d.innerHTML = `<div class="x-box" data-id="${esc(id)}">
+    <button class="close" data-act="close" aria-label="Fechar">✕</button>
+    <h2>📄 Receita: ${esc(e.book.title)}</h2>
+    <img class="md-rx-full" src="${esc(e.book.rx)}" alt="Foto da receita">
+    <div class="pick-actions"><button class="btn" data-act="md-rx-del">🗑 Tirar</button><button class="btn" data-act="md-rx-new">Trocar foto</button><button class="btn" data-act="close">Fechar</button></div>
+  </div>`;
+  if (!d.open) openDlg(d);
 }
 function rxOpen(id) {
   const e = rxLoad()[id], d = $('#xdlg');
@@ -906,7 +942,7 @@ function medSave(id) {
   const title = $('#mdF-title').value.trim();
   if (!title) { toast('Escreva o nome do medicamento.'); $('#mdF-title').focus(); return; }
   const all = mdLoad(), now = Date.now(), nid = id || xId('md'), old = all[nid] || { addedAt: now };
-  all[nid] = { ...old, updatedAt: now, book: { id: nid, kind: 'med', title, pres: $('#mdF-pres').value.trim(), photo: mdPhotoOk($('#mdF-photo').value), link: safeUrl($('#mdF-link').value) || '', dose: $('#mdF-dose').value.trim(), when: $('#mdF-when').value.trim(), times: mdTimes($('#mdF-times').value).join(', '), rep: $('#mdF-rep').value, until: $('#mdF-until').value || '', note: $('#mdF-note').value.trim() } };
+  all[nid] = { ...old, updatedAt: now, book: { id: nid, kind: 'med', rx: (old.book && old.book.rx) || undefined, title, pres: $('#mdF-pres').value.trim(), photo: mdPhotoOk($('#mdF-photo').value), link: safeUrl($('#mdF-link').value) || '', dose: $('#mdF-dose').value.trim(), when: $('#mdF-when').value.trim(), times: mdTimes($('#mdF-times').value).join(', '), rep: $('#mdF-rep').value, until: $('#mdF-until').value || '', note: $('#mdF-note').value.trim() } };
   if (!mdSave(all)) return;
   renderMeds();
   $('#xdlg').close();
@@ -958,6 +994,19 @@ document.addEventListener('click', (ev) => {
     }
     case 'md-who': mdWho = el.dataset.p; try { localStorage.setItem(MD_WHO_KEY, mdWho); } catch { /* só não lembra */ } renderMeds(); break;
     case 'md-remind': mdRemind(id); break;
+    case 'md-rx': mdRxView(id); break;
+    case 'md-rx-new': mdRxPick(id); break;
+    case 'md-rx-del': {
+      const all = mdLoad();
+      if (!all[id] || !confirm('Tirar a foto da receita deste medicamento?')) break;
+      delete all[id].book.rx;
+      all[id].updatedAt = Date.now();
+      mdSave(all);
+      $('#xdlg').close();
+      renderMeds();
+      toast('Foto da receita tirada');
+      break;
+    }
     case 'rx-new': { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.onchange = () => rxAdd(inp.files[0]); inp.click(); break; }
     case 'rx-open': rxOpen(id); break;
     case 'rx-del': {
