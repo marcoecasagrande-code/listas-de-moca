@@ -391,6 +391,7 @@ const BAR_KINDS = [
   ['Vermute seco', '🫒', /vermute (seco|branco|dry)|martini (bianco|extra dry)|noilly/],
   ['Xarope de açúcar', '🍯', /xarope de acucar|xarope simples|simple syrup|acucar liquido/],
   ['Bitter aromático', '💧', /bitter aromatico|angostura|peychaud/],
+  ['Limoncello', '🍋', /limoncello|licor de limao/],
   ['Outra bebida', '🍶', null],
 ];
 // Sugestões que aparecem ao digitar o nome da garrafa no bar
@@ -403,7 +404,7 @@ Whisky Johnnie Walker Red Label|Whisky Johnnie Walker Black Label|Whisky Johnnie
 Conhaque Dreher|Conhaque Domecq|Conhaque Hennessy|Conhaque Macieira|Conhaque Rémy Martin
 Pisco|Saquê|Vinho do Porto|Vinho tinto|Vinho branco|Vinho rosé|Espumante brut|Prosecco|Espumante Chandon|Champagne
 Cerveja pilsen|Cerveja Heineken|Cerveja Stella Artois|Cerveja Corona
-Licor de laranja Cointreau|Licor de laranja Triple Sec|Licor de laranja Grand Marnier|Licor Curaçau Blue|Licor de café Kahlúa|Licor de café Tia Maria|Licor cremoso irlandês Baileys|Amaretto Disaronno|Amaretto|Licor de cacau|Licor de pêssego|Licor de cereja Maraschino|Licor de cassis|Licor de amora|Licor 43|Licor de flor de sabugueiro St-Germain|Licor Frangelico (avelã)|Licor Drambuie|Licor Jägermeister|Licor de menta|Licor Limoncello|Licor Chartreuse|Licor Bénédictine|Licor Midori (melão)|Licor Stock
+Licor de laranja Cointreau|Licor de laranja Triple Sec|Licor de laranja Grand Marnier|Licor Curaçau Blue|Licor de café Kahlúa|Licor de café Tia Maria|Licor cremoso irlandês Baileys|Amaretto Disaronno|Amaretto|Licor de cacau|Licor de pêssego|Licor de cereja Maraschino|Licor de cassis|Licor de amora|Licor 43|Licor de flor de sabugueiro St-Germain|Licor Frangelico (avelã)|Licor Drambuie|Licor Jägermeister|Licor de menta|Limoncello|Licor Chartreuse|Licor Bénédictine|Licor Midori (melão)|Licor Stock
 Campari|Aperol|Cynar|Fernet Branca|Vermute tinto Martini Rosso|Vermute tinto Carpano|Vermute tinto Cinzano Rosso|Vermute seco Martini Extra Dry|Vermute seco Noilly Prat|Vermute Martini Bianco
 Xarope de açúcar|Xarope simples|Xarope de romã (grenadine)|Xarope de amêndoas (orgeat)|Xarope de framboesa|Bitter aromático Angostura|Bitter aromático Peychaud's|Bitter de laranja
 Absinto|Steinhäger|Jurupinga|Catuaba|Soju|Sambuca|Grappa`.split(/[|\n]/);
