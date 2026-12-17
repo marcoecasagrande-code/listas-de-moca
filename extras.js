@@ -393,6 +393,20 @@ const BAR_KINDS = [
   ['Bitter aromático', '💧', /bitter aromatico|angostura|peychaud/],
   ['Outra bebida', '🍶', null],
 ];
+// Sugestões que aparecem ao digitar o nome da garrafa no bar
+const BAR_SUGGEST = `Cachaça 51|Cachaça Ypióca Prata|Cachaça Ypióca Ouro|Cachaça Velho Barreiro|Cachaça Pitú|Cachaça Sagatiba|Cachaça Seleta|Cachaça Salinas|Cachaça Leblon|Cachaça Weber Haus
+Vodka Absolut|Vodka Smirnoff|Vodka Orloff|Vodka Cîroc|Vodka Grey Goose|Vodka Stolichnaya|Vodka Ketel One|Vodka Belvedere|Vodka Skyy|Vodka Finlandia
+Gin Tanqueray|Gin Tanqueray Ten|Gin Beefeater|Gin Bombay Sapphire|Gin Gordon's|Gin Hendrick's|Gin Seagers|Gin Rock's|Gin Amázzoni|Gin Yvy|Gin Bulldog|Gin Monkey 47|Gin Larios
+Rum Bacardi Carta Blanca|Rum Bacardi Carta Oro|Rum Havana Club 3 anos|Rum Havana Club 7 anos|Rum Montilla|Rum Captain Morgan|Rum Malibu (coco)|Rum Zacapa|Rum Diplomático
+Tequila José Cuervo Especial|Tequila José Cuervo Silver|Tequila El Jimador|Tequila Patrón Silver|Tequila Don Julio|Tequila Olmeca|Mezcal
+Whisky Johnnie Walker Red Label|Whisky Johnnie Walker Black Label|Whisky Johnnie Walker Double Black|Whisky Johnnie Walker Gold Label|Whisky Jack Daniel's|Whisky Jack Daniel's Honey|Whisky Chivas Regal 12|Whisky Ballantine's|Whisky Jameson|Whisky Old Parr|Whisky Passport|Whisky White Horse|Whisky Buchanan's|Whisky Jim Beam (bourbon)|Whisky Maker's Mark (bourbon)|Whisky Bulleit (bourbon)|Whisky Wild Turkey (bourbon)|Whisky Glenfiddich|Whisky Glenlivet|Whisky Macallan|Whisky Laphroaig (defumado)
+Conhaque Dreher|Conhaque Domecq|Conhaque Hennessy|Conhaque Macieira|Conhaque Rémy Martin
+Pisco|Saquê|Vinho do Porto|Vinho tinto|Vinho branco|Vinho rosé|Espumante brut|Prosecco|Espumante Chandon|Champagne
+Cerveja pilsen|Cerveja Heineken|Cerveja Stella Artois|Cerveja Corona
+Licor de laranja Cointreau|Licor de laranja Triple Sec|Licor de laranja Grand Marnier|Licor Curaçau Blue|Licor de café Kahlúa|Licor de café Tia Maria|Licor cremoso irlandês Baileys|Amaretto Disaronno|Amaretto|Licor de cacau|Licor de pêssego|Licor de cereja Maraschino|Licor de cassis|Licor de amora|Licor 43|Licor de flor de sabugueiro St-Germain|Licor Frangelico (avelã)|Licor Drambuie|Licor Jägermeister|Licor de menta|Licor Limoncello|Licor Chartreuse|Licor Bénédictine|Licor Midori (melão)|Licor Stock
+Campari|Aperol|Cynar|Fernet Branca|Vermute tinto Martini Rosso|Vermute tinto Carpano|Vermute tinto Cinzano Rosso|Vermute seco Martini Extra Dry|Vermute seco Noilly Prat|Vermute Martini Bianco
+Xarope de açúcar|Xarope simples|Xarope de romã (grenadine)|Xarope de amêndoas (orgeat)|Xarope de framboesa|Bitter aromático Angostura|Bitter aromático Peychaud's|Bitter de laranja
+Absinto|Steinhäger|Jurupinga|Catuaba|Soju|Sambuca|Grappa`.split(/[|\n]/);
 const BAR_ICON = Object.fromEntries(BAR_KINDS.map(([k, i]) => [k, i]));
 const barKinds = (text) => { const t = xNorm(text); return BAR_KINDS.filter(([, , re]) => re && re.test(t)).map(([k]) => k); };
 const barAll = () => Object.values(xLoad('bar')).filter((e) => e && e.book);
@@ -439,7 +453,7 @@ function barView() {
     <button class="close" data-act="close" aria-label="Fechar">✕</button>
     <h2>🍾 Meu bar</h2>
     <p class="muted small">Cadastre as garrafas que você tem: o app procura a foto e descobre o tipo. Quando uma acabar, toque em “Acabou”.</p>
-    <div class="rc-import-row bar-add"><input id="barF-name" type="text" maxlength="80" placeholder="Ex.: Gin Tanqueray" aria-label="Nome da garrafa"><button class="btn primary" type="button" data-act="bar-add">Adicionar</button></div>
+    <div class="rc-import-row bar-add"><input id="barF-name" type="text" maxlength="80" placeholder="Comece a digitar: gin, whisky…" aria-label="Nome da garrafa" list="barSug" autocomplete="off"><datalist id="barSug">${BAR_SUGGEST.map((n) => `<option value="${esc(n)}"></option>`).join('')}</datalist><button class="btn primary" type="button" data-act="bar-add">Adicionar</button></div>
     <h3>Tenho${have.length ? ` (${have.length})` : ''}</h3>
     ${have.length ? `<div class="bar-list">${have.map(row).join('')}</div>` : '<p class="muted">Nenhuma garrafa cadastrada ainda.</p>'}
     ${out.length ? `<h3>Acabou (${out.length}) <small class="muted">· lista de compras</small></h3><div class="bar-list">${out.map(row).join('')}</div>` : ''}
