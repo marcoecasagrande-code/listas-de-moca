@@ -1,7 +1,7 @@
 // Áreas fora das listas: Receitas e Metas (cada pessoa tem as suas; sincronizam como as listas).
 // Carregado depois do app.js: usa $, esc, toast, profile, loadJSON, openDlg, pushNav, saveScreen, area, pendingArea.
 /* global $, $$, esc, toast, profile, loadJSON, openDlg, pushNav, saveScreen, S, safeUrl */
-const AREAS = { receitas: { icon: '🍳', name: 'Receitas' }, drinks: { icon: '🍹', name: 'Drinks' }, metas: { icon: '🎯', name: 'Metas' } };
+const AREAS = { receitas: { icon: '🍳', name: 'Receitas' }, drinks: { icon: '🍹', name: 'Drinks' }, metas: { icon: '🎯', name: 'Metas' }, medicamentos: { icon: '💊', name: 'Medicamentos' } };
 // Drinks e Bar são da casa: os três veem e mudam a mesma lista (guardada na chave do Marco, onde já estavam).
 const X_SHARED = { drinks: 'Marco', bar: 'Marco', favdrinks: 'Marco' };
 const xKey = (a, p = profile) => `moema.lista.v1.${a}.${X_SHARED[a] || p}`;
@@ -29,6 +29,7 @@ function openArea(a, restore) {
   rcMode(a);
   $('#view-receitas').hidden = a !== 'receitas' && a !== 'drinks';
   $('#view-metas').hidden = a !== 'metas';
+  $('#view-medicamentos').hidden = a !== 'medicamentos';
   $('#brandSub').textContent = `${AREAS[a].icon} ${AREAS[a].name}`;
   const h = $('#home');
   if (!restore && !h.hidden) {
@@ -45,11 +46,13 @@ function closeArea() {
   delete document.body.dataset.area;
   $('#view-receitas').hidden = true;
   $('#view-metas').hidden = true;
+  $('#view-medicamentos').hidden = true;
   $('#brandSub').textContent = `${S().icon} ${S().name}`;
 }
 function renderArea() {
   if (area === 'receitas' || area === 'drinks') renderRecipes();
   else if (area === 'metas') renderGoalsX();
+  else if (area === 'medicamentos') renderMeds();
 }
 
 /* ---------- Receitas ---------- */
@@ -668,6 +671,65 @@ function goalLog(id) {
 }
 function xToday() { const n = new Date(); return new Date(n.getTime() - n.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
 
+/* ---------- Medicamentos (a mesma lista para todos os aparelhos; cada pessoa tem a sua) ---------- */
+const MD_PEOPLE = ['Marco', 'Moema', 'Alice', 'Cyndi', 'Zelda'];
+const MD_WHO_KEY = 'moema.ui.medPessoa';
+let mdWho = MD_PEOPLE.includes(localStorage.getItem(MD_WHO_KEY)) ? localStorage.getItem(MD_WHO_KEY) : (MD_PEOPLE.includes(profile) ? profile : MD_PEOPLE[0]);
+const mdKey = (p = mdWho) => `moema.lista.v1.medicamentos.${p}`;
+const mdLoad = (p = mdWho) => loadJSON(mdKey(p), {});
+function mdSave(obj) {
+  try { localStorage.setItem(mdKey(), JSON.stringify(obj)); return true; }
+  catch { toast('Sem espaço neste aparelho para salvar.'); return false; }
+}
+function renderMeds() {
+  $('#mdTitle').textContent = `Medicamentos de ${mdWho}`;
+  $('#mdPeople').innerHTML = MD_PEOPLE.map((p) => {
+    const n = Object.values(mdLoad(p)).filter((e) => e && e.book).length;
+    return `<button class="chip ${p === mdWho ? 'on' : ''}" data-act="md-who" data-p="${esc(p)}">${esc(p)}${n ? ` (${n})` : ''}</button>`;
+  }).join('');
+  const all = Object.values(mdLoad()).filter((e) => e && e.book)
+    .sort((a, b) => String(a.book.title).localeCompare(String(b.book.title), 'pt'));
+  $('#mdList').innerHTML = all.map((e) => {
+    const b = e.book, line = [b.dose && `💊 ${esc(b.dose)}`, b.when && `⏰ ${esc(b.when)}`].filter(Boolean).join(' · ');
+    return `<div class="mt-card md-card" data-id="${esc(b.id)}">
+      <div class="mt-body">
+        <strong>${esc(b.title)}</strong>
+        ${line ? `<small>${line}</small>` : ''}
+        ${b.note ? `<p class="mt-note">${esc(b.note).replace(/\n/g, '<br>')}</p>` : ''}
+      </div>
+      <button class="mt-edit" data-act="md-edit" aria-label="Editar medicamento" title="Editar">✎</button>
+    </div>`;
+  }).join('');
+  const empty = $('#mdEmpty');
+  empty.hidden = all.length > 0;
+  empty.textContent = `${mdWho} ainda não tem medicamentos cadastrados. Toque em “+ Novo medicamento”.`;
+}
+function medForm(id) {
+  const e = id ? mdLoad()[id] : null, b = e ? e.book : {};
+  const d = $('#xdlg');
+  d.dataset.editing = '1';
+  d.innerHTML = `<div class="x-box" data-id="${esc(id || '')}">
+    <button class="close" data-act="close" aria-label="Fechar">✕</button>
+    <h2>${id ? 'Editar medicamento' : 'Novo medicamento'} · ${esc(mdWho)}</h2>
+    <label class="field">Nome do medicamento<input id="mdF-title" type="text" maxlength="120" value="${esc(b.title || '')}" placeholder="Ex.: Vitamina D 2.000 UI"></label>
+    <label class="field">Dose <small>opcional</small><input id="mdF-dose" type="text" maxlength="80" value="${esc(b.dose || '')}" placeholder="Ex.: 1 comprimido"></label>
+    <label class="field">Quando tomar <small>opcional</small><input id="mdF-when" type="text" maxlength="120" value="${esc(b.when || '')}" placeholder="Ex.: todo dia às 8h, depois do café"></label>
+    <label class="field">Observações <small>opcional</small><textarea id="mdF-note" rows="3" maxlength="800" placeholder="Para que serve, quem receitou, até quando…">${esc(b.note || '')}</textarea></label>
+    <div class="pick-actions">${id ? '<button class="btn" data-act="md-del">🗑 Excluir</button>' : ''}<button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="md-save">Salvar</button></div>
+  </div>`;
+  if (!d.open) openDlg(d);
+}
+function medSave(id) {
+  const title = $('#mdF-title').value.trim();
+  if (!title) { toast('Escreva o nome do medicamento.'); $('#mdF-title').focus(); return; }
+  const all = mdLoad(), now = Date.now(), nid = id || xId('md'), old = all[nid] || { addedAt: now };
+  all[nid] = { ...old, updatedAt: now, book: { id: nid, kind: 'med', title, dose: $('#mdF-dose').value.trim(), when: $('#mdF-when').value.trim(), note: $('#mdF-note').value.trim() } };
+  if (!mdSave(all)) return;
+  renderMeds();
+  $('#xdlg').close();
+  toast('Medicamento salvo');
+}
+
 /* ---------- Eventos ---------- */
 document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-act]');
@@ -711,6 +773,20 @@ document.addEventListener('click', (ev) => {
       toast('Garrafa excluída');
       break;
     }
+    case 'md-who': mdWho = el.dataset.p; try { localStorage.setItem(MD_WHO_KEY, mdWho); } catch { /* só não lembra */ } renderMeds(); break;
+    case 'md-new': medForm(''); break;
+    case 'md-edit': medForm(id); break;
+    case 'md-save': medSave(id); break;
+    case 'md-del': {
+      const all = mdLoad();
+      if (!all[id] || !confirm(`Excluir o medicamento “${all[id].book.title}”?`)) break;
+      delete all[id];
+      mdSave(all);
+      $('#xdlg').close();
+      renderMeds();
+      toast('Medicamento excluído');
+      break;
+    }
     case 'mt-new': goalForm(''); break;
     case 'mt-fold': mtFoldToggle(el.dataset.cat || ''); break;
     case 'mt-edit': goalForm(id); break;
@@ -752,7 +828,7 @@ $('#xdlg').addEventListener('close', () => { rcDraft = null; delete $('#xdlg').d
   const sp = switchProfile;
   switchProfile = function (p) { sp(p); if (area) { $('#brandSub').textContent = `${AREAS[area].icon} ${AREAS[area].name}`; renderArea(); } }; // eslint-disable-line no-global-assign
   const sr = window.moemaSyncRefresh;
-  window.moemaSyncRefresh = (keys, extras) => { sr(keys, extras); if (area && keys.some((k) => k === xKey(area))) renderArea(); if (area === 'drinks' && keys.some((k) => k === xKey('bar'))) barRefresh(); if ((area === 'drinks' || area === 'receitas') && keys.some((k) => k === xKey(rcFavStore()))) renderRecipes(); };
+  window.moemaSyncRefresh = (keys, extras) => { sr(keys, extras); if (area && keys.some((k) => k === xKey(area))) renderArea(); if (area === 'medicamentos' && keys.some((k) => k.startsWith('moema.lista.v1.medicamentos.'))) renderMeds(); if (area === 'drinks' && keys.some((k) => k === xKey('bar'))) barRefresh(); if ((area === 'drinks' || area === 'receitas') && keys.some((k) => k === xKey(rcFavStore()))) renderRecipes(); };
 }
 // Recarregou dentro de uma área: volta para ela
 if (pendingArea) { const a = pendingArea; pendingArea = ''; openArea(a, true); }

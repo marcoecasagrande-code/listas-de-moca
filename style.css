@@ -700,3 +700,11 @@ button.mt-group.shut .mt-arrow { transform: rotate(-90deg); }
 @media (min-width: 641px) { .home-cards { grid-template-columns: repeat(4, 1fr); } }
 .home-card.hc-vazio { cursor: default; background: linear-gradient(160deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, .03)); border: 1.5px dashed rgba(255, 255, 255, .28); box-shadow: none; }
 .home-card.hc-vazio:hover, .home-card.hc-vazio:active { transform: none; box-shadow: none; }
+/* Capa do quadro Medicamentos */
+.home-card.hc-medicamentos { position: relative; overflow: hidden; justify-content: flex-end; text-shadow: 0 1px 6px rgba(5, 20, 50, .9);
+  background: linear-gradient(180deg, rgba(40, 90, 170, .05) 0%, rgba(25, 60, 130, .35) 58%, rgba(12, 30, 75, .93) 100%), url("capa-medicamentos.png") center / cover no-repeat, linear-gradient(160deg, #4f86c6, #1d3f7a); }
+/* Medicamentos: pessoas próprias da área (inclui Cyndi e Zelda) */
+body[data-area="medicamentos"] #profiles { display: none !important; }
+.md-people { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 16px; }
+.md-people .chip { flex: 1 1 auto; justify-content: center; text-align: center; }
+.md-card .mt-body small { font-size: 14px; }
