@@ -525,6 +525,15 @@ function barSave(id) {
 
 /* ---------- Metas livres ---------- */
 const MT_CATS = { 'Estudos e profissão': '🎓', 'Família e relacionamentos': '💛', 'Saúde e desenvolvimento pessoal': '🌱', 'Experiências e viagens': '✈️', 'Conquistas materiais': '💰' };
+// Áreas fechadas ficam guardadas só neste aparelho (por pessoa)
+const mtFoldKey = () => `moema.ui.metasFechadas.${profile}`;
+const mtFolded = () => new Set(loadJSON(mtFoldKey(), []));
+function mtFoldToggle(cat) {
+  const f = mtFolded();
+  if (f.has(cat)) f.delete(cat); else f.add(cat);
+  try { localStorage.setItem(mtFoldKey(), JSON.stringify([...f])); } catch { /* sem espaço: só não lembra */ }
+  renderGoalsX();
+}
 function renderGoalsX() {
   const all = Object.values(xLoad('metas')).filter((e) => e && e.book);
   $('#mtTitle').textContent = `Metas de ${profile}`;
@@ -535,14 +544,16 @@ function renderGoalsX() {
   const mtOrder = [...Object.keys(MT_CATS), ''], mtIdx = (e) => { const i = mtOrder.indexOf(e.book.cat || ''); return i < 0 ? mtOrder.length : i; };
   const grouped = all.some((e) => e.book.cat);
   if (grouped) all.sort((a, b) => mtIdx(a) - mtIdx(b)); // a ordenação é estável: dentro da área vale a ordem de cima
-  let lastCat = null;
+  let lastCat = null; const folded = mtFolded();
   $('#mtList').innerHTML = all.map((e) => {
     let head = '';
     if (grouped && (e.book.cat || '') !== lastCat) {
       lastCat = e.book.cat || '';
       const inCat = all.filter((x) => (x.book.cat || '') === lastCat);
-      head = `<h3 class="mt-group">${lastCat ? `${MT_CATS[lastCat] || '🎯'} ${esc(lastCat)}` : '🎯 Outras metas'}<small>${inCat.filter((x) => x.done).length} de ${inCat.length}</small></h3>`;
+      const shut = folded.has(lastCat);
+      head = `<button class="mt-group ${shut ? 'shut' : ''}" data-act="mt-fold" data-cat="${esc(lastCat)}" aria-expanded="${shut ? 'false' : 'true'}"><span class="mt-arrow" aria-hidden="true">▾</span><span class="mt-gname">${lastCat ? `${MT_CATS[lastCat] || '🎯'} ${esc(lastCat)}` : '🎯 Outras metas'}</span><small>${inCat.filter((x) => x.done).length} de ${inCat.length}</small></button>`;
     }
+    if (grouped && folded.has(e.book.cat || '')) return head;
     const b = e.book, t = Number(b.target) || 0, cur = Number(e.cur) || 0, pct = t ? Math.max(0, Math.min(100, Math.round((cur / t) * 100))) : 0;
     const dl = b.deadline ? b.deadline.split('-').reverse().join('/') : '';
     const late = b.deadline && !e.done && b.deadline < today;
@@ -553,7 +564,7 @@ function renderGoalsX() {
         ${b.note ? `<p class="mt-note">${esc(b.note).replace(/\n/g, '<br>')}</p>` : ''}
         ${dl ? `<small class="${late ? 'late' : ''}">📅 até ${dl}${late ? ' (prazo vencido)' : ''}</small>` : ''}
         ${t ? `<div class="mt-bar"><i style="width:${pct}%"></i></div>
-        <div class="mt-prog"><span>${xFmt(cur)} de ${xFmt(t)}${b.unit ? ' ' + esc(b.unit) : ''} · ${pct}%</span>
+        <div class="mt-prog"><span>${b.unit === 'R$' ? `R$ ${xFmt(cur)} de R$ ${xFmt(t)}` : `${xFmt(cur)} de ${xFmt(t)}${b.unit ? ' ' + esc(b.unit) : ''}`} · ${pct}%</span>
           <span class="mt-left">${cur >= t ? 'Meta alcançada' : `Faltam ${xFmt(Math.round((t - cur) * 100) / 100)}`}</span></div>
         <div class="mt-abate"><input class="mt-q" type="text" inputmode="decimal" placeholder="Quanto fez?" aria-label="Quantidade a abater"><button class="btn primary" data-act="mt-abate">Abater</button><button class="btn" data-act="mt-log">Histórico${(e.log || []).length ? ` (${e.log.length})` : ''}</button></div>` : ''}
       </div>
@@ -701,6 +712,7 @@ document.addEventListener('click', (ev) => {
       break;
     }
     case 'mt-new': goalForm(''); break;
+    case 'mt-fold': mtFoldToggle(el.dataset.cat || ''); break;
     case 'mt-edit': goalForm(id); break;
     case 'mt-save': goalSave(id); break;
     case 'mt-abate': goalAbate(id, el.parentElement.querySelector('.mt-q').value); break;
