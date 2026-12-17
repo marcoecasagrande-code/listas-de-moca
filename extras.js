@@ -760,7 +760,7 @@ const vacDays = (iso) => Math.round((new Date(iso + 'T12:00') - new Date(vacIso(
 const VAC_INTV = [
   [/\bv ?8\b|\bv ?10\b|polivalente|octupla|dectupla/, 12, '1 ano'], [/anti-?r+abica|raiva/, 12, '1 ano'],
   [/gripe|tosse|bordetel|traqueobronquite/, 12, '1 ano'], [/giardia/, 12, '1 ano'], [/leish/, 12, '1 ano'], [/lepto/, 12, '1 ano'],
-  [/vermifug|verme/, 3, '3 meses'],
+  [/vermifug|verme/, 6, '6 meses'],
 ];
 const vacIntv = (title) => VAC_INTV.find((r) => r[0].test(xNorm(title || '')));
 // Data recomendada para refazer, contada da aplicação ('' quando o item não tem intervalo conhecido)
@@ -860,7 +860,7 @@ function vacHtml() {
     </div>`;
   };
   return `<div class="vac-box"><div class="x-head"><span class="vac-who">${vacFace()}<h3 class="md-rx-title">Vacinas e vermífugos<small>de ${esc(mdWho)}</small></h3></span><button class="btn" data-act="vac-new">+ Anotar</button></div>
-    <div class="vac-core"><p class="vac-core-title">Vacinas fundamentais</p>${core}<p class="muted small">Referência geral para cães adultos: vacinas uma vez por ano; vermífugo a cada 3 meses (de 3 a 6, conforme a rotina). Filhotes tomam a polivalente em três doses. Confirme o calendário com o veterinário.</p></div>
+    <div class="vac-core"><p class="vac-core-title">Vacinas fundamentais</p>${core}<p class="muted small">Referência geral para cães adultos: vacinas uma vez por ano; vermífugo a cada 6 meses (ou a cada 3, para quem passeia muito). Filhotes tomam a polivalente em três doses. Confirme o calendário com o veterinário.</p></div>
     ${all.length ? `<div class="mt-list">${all.map(row).join('')}</div>` : `<p class="muted small">Nada anotado ainda. Toque em “+ Anotar” para registrar uma vacina ou um vermífugo.</p>`}</div>`;
 }
 function vacForm(id, sug) {
@@ -877,7 +877,7 @@ function vacForm(id, sug) {
       <label class="field">Refazer em <small>opcional</small><input id="vcF-next" type="date" value="${esc(b.next || '')}"></label>
     </div>
     <p id="vcHint" class="muted small vac-hint"></p>
-    <div class="vac-plus"><span class="muted small">Ou refazer em:</span><button class="btn" data-act="vac-plus" data-d="21">21 dias</button><button class="btn" data-act="vac-plus" data-d="30">30 dias</button><button class="btn" data-act="vac-plus" data-d="90">3 meses</button><button class="btn" data-act="vac-plus" data-d="365">1 ano</button></div>
+    <div class="vac-plus"><span class="muted small">Ou refazer em:</span><button class="btn" data-act="vac-plus" data-d="21">21 dias</button><button class="btn" data-act="vac-plus" data-d="30">30 dias</button><button class="btn" data-act="vac-plus" data-d="90">3 meses</button><button class="btn" data-act="vac-plus" data-d="180">6 meses</button><button class="btn" data-act="vac-plus" data-d="365">1 ano</button></div>
     <label class="field">Veterinário ou clínica <small>opcional</small><input id="vcF-vet" type="text" maxlength="100" value="${esc(b.vet || '')}"></label>
     <label class="field">Lote ou fabricante <small>opcional</small><input id="vcF-lot" type="text" maxlength="80" value="${esc(b.lot || '')}" placeholder="Como está na etiqueta do cartão"></label>
     <label class="field">Observações <small>opcional</small><textarea id="vcF-note" rows="2" maxlength="500">${esc(b.note || '')}</textarea></label>
