@@ -708,3 +708,6 @@ body[data-area="medicamentos"] #profiles { display: none !important; }
 .md-people { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 16px; }
 .md-people .chip { flex: 1 1 auto; justify-content: center; text-align: center; }
 .md-card .mt-body small { font-size: 14px; }
+/* Capa nova do quadro Medicamentos */
+.home-card.hc-medicamentos { text-shadow: 0 1px 6px rgba(10, 25, 20, .95);
+  background: linear-gradient(180deg, rgba(20, 60, 45, 0) 0%, rgba(15, 50, 38, .30) 55%, rgba(8, 32, 24, .92) 100%), url("capa-medicamentos2.jpg") center / cover no-repeat, linear-gradient(160deg, #4f9c7c, #1d5a44); }
