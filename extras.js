@@ -430,7 +430,7 @@ function barView() {
     return `<div class="bar-row ${e.have === false ? 'off' : ''}" data-id="${esc(b.id)}">
       ${b.photo ? `<img class="bar-thumb" src="${esc(b.photo)}" alt="" loading="lazy">` : `<span class="bar-thumb bar-ph">${barSearching.has(b.id) ? '🔎' : BAR_ICON[b.type] || '🍶'}</span>`}
       <span class="bar-name"><strong>${esc(b.title)}</strong><small>${BAR_ICON[b.type] || '🍶'} ${esc(b.type || 'Outra bebida')}${barSearching.has(b.id) ? ' · procurando a foto…' : ''}</small></span>
-      <button class="btn" data-act="bar-toggle">${e.have === false ? '✓ Comprei' : 'Acabou'}</button>
+      ${e.have === false ? '<button class="btn" data-act="bar-toggle">✓ Comprei</button>' : '<button class="btn bar-out" data-act="bar-out" title="Segure 2 segundos">Acabou</button>'}
       <button class="mt-edit" data-act="bar-edit" aria-label="Editar garrafa" title="Editar">✎</button>
     </div>`;
   };
@@ -1136,6 +1136,7 @@ function rxReviewSave() {
     case 'bar-find': barFindUi(); break;
     case 'bar-pick': if (rcDraft) { rcDraft.photo = el.dataset.u; paintDraftPhoto(); } break;
     case 'bar-toggle': if (barChange(id, (e) => { e.have = e.have === false; })) barRefresh(); break;
+    case 'bar-out': toast('Segure o botão Acabou por 2 segundos.'); break;
     case 'bar-filter': rcBarMode = 'ok'; $('#xdlg').close(); renderRecipes(); break;
     case 'bar-del': {
       const cur = xLoad('bar')[id];
@@ -1265,5 +1266,24 @@ document.addEventListener('pointerdown', (ev) => {
 document.addEventListener('pointermove', (ev) => { if (rcHold && Math.hypot(ev.clientX - rcHold.x, ev.clientY - rcHold.y) > 14) rcHoldCancel(); });
 ['pointerup', 'pointercancel'].forEach((n) => document.addEventListener(n, rcHoldCancel));
 document.addEventListener('click', (ev) => { if (Date.now() < rcHoldUntil) { ev.stopPropagation(); ev.preventDefault(); } }, true);
-document.addEventListener('contextmenu', (ev) => { if (ev.target.closest && ev.target.closest('#rcGrid .rc-card')) ev.preventDefault(); });
+document.addEventListener('contextmenu', (ev) => { if (ev.target.closest && ev.target.closest('#rcGrid .rc-card, .bar-out')) ev.preventDefault(); });
+// Bar: "Acabou" só vale segurando 2 segundos (evita marcar sem querer)
+let barHold = null;
+function barHoldCancel() { if (barHold) { clearTimeout(barHold.t); barHold.btn.classList.remove('holding'); barHold = null; } }
+document.addEventListener('pointerdown', (ev) => {
+  const btn = ev.target.closest && ev.target.closest('.bar-out');
+  if (!btn || (ev.button && ev.button !== 0)) return;
+  const row = btn.closest('[data-id]'), id = row ? row.dataset.id : '';
+  if (!id) return;
+  barHoldCancel();
+  btn.classList.add('holding');
+  barHold = { btn, x: ev.clientX, y: ev.clientY, t: setTimeout(() => {
+    barHold = null;
+    rcHoldUntil = Date.now() + 900; // o toque que sobra ao soltar não conta
+    if (navigator.vibrate) navigator.vibrate(40);
+    if (barChange(id, (e) => { e.have = false; })) { barRefresh(); toast('Marcado como acabou'); }
+  }, 2000) };
+});
+document.addEventListener('pointermove', (ev) => { if (barHold && Math.hypot(ev.clientX - barHold.x, ev.clientY - barHold.y) > 14) barHoldCancel(); });
+['pointerup', 'pointercancel'].forEach((n) => document.addEventListener(n, barHoldCancel));
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.id === 'mdF-title') { ev.preventDefault(); mdFindUi(); } });

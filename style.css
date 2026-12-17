@@ -767,3 +767,6 @@ body[data-area="medicamentos"] #profiles { display: none !important; }
 .rx-on input { width: 20px; height: 20px; flex: none; }
 .rx-raw { margin: 10px 0; font-size: .9rem; }
 .rx-raw pre { white-space: pre-wrap; word-break: break-word; max-height: 200px; overflow: auto; padding: 8px; border: 1px solid var(--line); border-radius: 10px; }
+/* Bar: Acabou exige segurar 2 segundos (o botão vai enchendo) */
+.bar-out { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; background-image: linear-gradient(var(--gold), var(--gold)); background-repeat: no-repeat; background-size: 0% 100%; }
+.bar-out.holding { background-size: 100% 100%; transition: background-size 2s linear; color: #1a1a1a; }
