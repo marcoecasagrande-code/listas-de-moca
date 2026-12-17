@@ -972,6 +972,7 @@ function rxTimes(t) {
   if (m && byN[m[1]]) return byN[m[1]];
   m = s.match(/(\d|uma?|duas|dois|tres|quatro)\s*(?:x|vez(?:es)?)\s*(?:ao|por|\/|no)?\s*dia/);
   if (m) { const n = word[m[1]] || Number(m[1]); if (byX[n]) return byX[n]; }
+  if (/\b(?:1|um|uma)\s*(?:cps?|comprimidos?|capsulas?)?\s*(?:por|ao)\s*dia/.test(s)) return '08:00';
   if (/jejum/.test(s)) return '07:00';
   if (/noite|deitar|dormir/.test(s)) return /manha/.test(s) ? '08:00, 22:00' : '22:00';
   if (/manha|cafe/.test(s)) return '08:00';
@@ -985,28 +986,51 @@ function rxParse(text) {
   const INSTR = /(tomar|aplicar|usar\b|pingar|ingerir|inalar|passar\b|\bde\s*\d+\s*em\s*\d+|\d+\s*\/\s*\d+\s*h|\d\s*x\b|vez(?:es)?\s*(?:ao|por)\s*dia|a cada\s*\d+|por\s*\d+\s*dias|se (?:dor|febre|necess))/i;
   const SKIP = /^(dr\.?a?\b|crm|crmv|paciente|nome\b|data\b|endere|tel\b|telefone|cpf|rg\b|rua\b|av\.?\b|cep\b|receitu|assinatura|uso (?:oral|interno|externo|t[oó]pico|cont[ií]nuo)\s*:?$)/i;
   const QTY = /(\d+(?:[.,]\d+)?|uma?|meio|meia|dois|duas|tr[eê]s)\s*(comprimidos?|c[aá]psulas?|gotas?|ml|jatos?|sach[eê]s?|ampolas?|cp|cps|medidas?|aplica[cç][oõ]es|aplica[cç][aã]o)(?![a-zà-ú])/i;
-  const items = []; let cur = null;
-  const addInstr = (t) => { if (cur && t) cur.when = (cur.when ? cur.when + ' ' : '') + t; };
-  String(text || '').split(/\r?\n/).map((l) => l.replace(/[._\-–—]{3,}/g, ' ').replace(/\s+/g, ' ').trim()).filter((l) => l.length > 2).forEach((line) => {
-    const l = line.replace(/^\s*(?:\d{1,2}\s*[).\-–]|[-•*])\s*/, '');
-    if (SKIP.test(l)) return;
-    const iPos = l.search(INSTR), hasMed = UNIT.test(l) || FORM.test(l);
-    if (hasMed && iPos !== 0) {
-      const head = iPos > 0 ? l.slice(0, iPos).trim() : l, rest = iPos > 0 ? l.slice(iPos).trim() : '';
-      const u = head.match(UNIT), f = head.match(FORM), cut = Math.min(u ? u.index : 999, f ? f.index : 999);
-      const name = (cut < 999 ? head.slice(0, cut) : head).replace(/[\s,;:(\-–]+$/, '').trim();
+  const NUM = /^\s*\d{1,2}\s*[).]\s*/, GAP = '\u0001';
+  const L = String(text || '').split(/\r?\n/).map((l) => l.replace(/[._\-–—]{3,}/g, GAP).replace(/\s+/g, ' ').trim()).filter((l) => l.replace(/\u0001/g, '').length > 2)
+    .map((raw) => { const l = raw.replace(NUM, '').replace(/^[-•*]\s*/, ''); return { l, num: NUM.test(raw), iPos: l.search(INSTR), skip: SKIP.test(l.replace(/\u0001/g, ' ')) }; });
+  const items = []; let cur = null, open = false;
+  L.forEach((x, i) => {
+    if (x.skip) { open = false; return; }
+    const nx = L[i + 1], hasMed = UNIT.test(x.l) || FORM.test(x.l);
+    // É medicamento: tem dosagem/forma, ou está numerado (1), 2)...), ou a linha seguinte começa com "Tomar/Aplicar…"
+    if (x.iPos !== 0 && (hasMed || x.num || (nx && nx.iPos === 0 && !nx.skip))) {
+      const head = x.iPos > 0 ? x.l.slice(0, x.iPos).trim() : x.l, rest = x.iPos > 0 ? x.l.slice(x.iPos).trim() : '';
+      const g = head.indexOf(GAP), first = g >= 0 ? head.slice(0, g) : head, u = first.match(UNIT), f = first.match(FORM);
+      const cut = Math.min(u ? u.index : 999, f ? f.index : 999, first.length);
+      const name = first.slice(0, cut).replace(/[\s,;:(\-–]+$/, '').trim() || first.trim();
       if (name.length >= 3 && /[a-zà-ú]{3}/i.test(name)) {
-        cur = { title: name.slice(0, 120), pres: cut < 999 ? head.slice(cut).replace(/[\s,;:\-–]+$/, '').trim() : '', when: '' };
-        items.push(cur);
-        addInstr(rest);
+        cur = { title: name.slice(0, 120), pres: head.slice(name.length).replace(/\u0001/g, ' ').replace(/\s+/g, ' ').replace(/^[\s,;:\-–]+|[\s,;:\-–]+$/g, ''), when: rest };
+        items.push(cur); open = true;
         return;
       }
     }
-    if (cur && (iPos >= 0 || cur.when)) addInstr(l); // linhas de instrução logo depois do medicamento
+    // Só as linhas de instrução logo abaixo do medicamento entram em "como tomar"
+    if (cur && open && x.iPos >= 0) cur.when = (cur.when ? cur.when + ' ' : '') + x.l.replace(/\u0001/g, ' ');
+    else open = false;
   });
   return items.map((it) => {
     const q = it.when.match(QTY), n = xNorm(it.when);
     return { ...it, when: it.when.slice(0, 300), dose: q ? q[0] : '', times: rxTimes(it.when), rep: /dias alternados|dia sim/.test(n) ? 'alt' : /(?:por|na|a) semana|semanal/.test(n) ? 'sem' : /(?:por|ao) mes|mensal/.test(n) ? 'mes' : 'dia' };
+  });
+}
+// Amplia a foto e tira a cor antes de ler: melhora a leitura de letra pequena
+function rxPrep(src) {
+  return new Promise((res) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const k = Math.max(1, Math.min(2, 3000 / Math.max(img.width, img.height))), c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        const x = c.getContext('2d');
+        x.imageSmoothingQuality = 'high';
+        if ('filter' in x) x.filter = 'grayscale(1) contrast(1.4)';
+        x.drawImage(img, 0, 0, c.width, c.height);
+        res(c);
+      } catch { res(src); }
+    };
+    img.onerror = () => res(src);
+    img.src = src;
   });
 }
 let rxReadRun = 0;
@@ -1025,7 +1049,7 @@ async function rxRead(id) {
   let text = '';
   try {
     await rxOcrLib();
-    const r = await window.Tesseract.recognize(e.book.photo, 'por', { logger: (m) => {
+    const r = await window.Tesseract.recognize(await rxPrep(e.book.photo), 'por', { logger: (m) => {
       if (run !== rxReadRun || !$('#rxR-bar')) return;
       if (m.status === 'recognizing text') { $('#rxR-status').textContent = `Lendo o texto… ${Math.round(m.progress * 100)}%`; $('#rxR-bar').value = m.progress; }
       else $('#rxR-status').textContent = 'Preparando o leitor…';
