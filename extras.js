@@ -389,6 +389,7 @@ const BAR_KINDS = [
   ['Aperol', '🟠', /aperol/],
   ['Vermute tinto', '🍒', /vermute (tinto|doce|rosso)|martini rosso|cinzano rosso|carpano/],
   ['Vermute seco', '🫒', /vermute (seco|branco|dry)|martini (bianco|extra dry)|noilly/],
+  ['Xarope de açúcar', '🍯', /xarope de acucar|xarope simples|simple syrup|acucar liquido/],
   ['Outra bebida', '🍶', null],
 ];
 const BAR_ICON = Object.fromEntries(BAR_KINDS.map(([k, i]) => [k, i]));
