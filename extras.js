@@ -690,19 +690,96 @@ function renderMeds() {
   const all = Object.values(mdLoad()).filter((e) => e && e.book)
     .sort((a, b) => String(a.book.title).localeCompare(String(b.book.title), 'pt'));
   $('#mdList').innerHTML = all.map((e) => {
-    const b = e.book, line = [b.dose && `💊 ${esc(b.dose)}`, b.when && `⏰ ${esc(b.when)}`].filter(Boolean).join(' · ');
+    const b = e.book, tm = mdTimes(b.times), line = [b.dose && `🥄 ${esc(b.dose)}`, tm.length && `⏰ ${tm.join(', ')}` + (MD_REPS[b.rep] ? ` (${MD_REPS[b.rep][0].toLowerCase()})` : ''), b.when && esc(b.when), b.until && `até ${b.until.split('-').reverse().join('/')}`].filter(Boolean).join(' · ');
     return `<div class="mt-card md-card" data-id="${esc(b.id)}">
+      ${b.photo ? `<img class="md-thumb" src="${esc(b.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="md-thumb md-ph" aria-hidden="true">💊</span>'}
       <div class="mt-body">
         <strong>${esc(b.title)}</strong>
+        ${b.pres ? `<small>📦 ${esc(b.pres)}</small>` : ''}
         ${line ? `<small>${line}</small>` : ''}
         ${b.note ? `<p class="mt-note">${esc(b.note).replace(/\n/g, '<br>')}</p>` : ''}
+        <div class="mt-abate"><button class="btn" data-act="md-remind">🔔 Criar lembrete</button></div>
       </div>
-      <button class="mt-edit" data-act="md-edit" aria-label="Editar medicamento" title="Editar">✎</button>
+      <span class="md-side"><button class="mt-edit" data-act="md-edit" aria-label="Editar medicamento" title="Editar">✎</button>${b.link ? `<a class="mt-edit md-link" href="${esc(b.link)}" target="_blank" rel="noopener" aria-label="Ver bula e detalhes no Consulta Remédios" title="Ver bula e detalhes">↗</a>` : ''}</span>
     </div>`;
   }).join('');
   const empty = $('#mdEmpty');
   empty.hidden = all.length > 0;
   empty.textContent = `${mdWho} ainda não tem medicamentos cadastrados. Toque em “+ Novo medicamento”.`;
+  const rx = Object.values(rxLoad()).filter((e) => e && e.book).sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+  $('#mdRx').innerHTML = `<div class="x-head"><h3 class="md-rx-title">📄 Receitas médicas de ${esc(mdWho)}</h3><button class="btn" data-act="rx-new">+ Enviar receita</button></div>
+    <p class="muted small">Guarde aqui a foto da receita. Para cadastrar os medicamentos e a frequência a partir dela, envie a foto ao Claude.</p>
+    <div class="md-rx-grid">${rx.map((e) => `<button class="md-rx" data-act="rx-open" data-id="${esc(e.book.id)}"><img src="${esc(e.book.photo)}" alt="${esc(e.book.title)}" loading="lazy"><small>${esc(e.book.title)}</small></button>`).join('')}</div>`;
+}
+/* Horários e lembretes */
+const MD_REPS = { dia: ['Todo dia', 'FREQ=DAILY'], alt: ['Dia sim, dia não', 'FREQ=DAILY;INTERVAL=2'], sem: ['Uma vez por semana', 'FREQ=WEEKLY'], mes: ['Uma vez por mês', 'FREQ=MONTHLY'] };
+const mdTimes = (t) => [...new Set((String(t || '').match(/\b([01]?\d|2[0-3])\s*(?:[:h]\s*([0-5]\d))?\s*h?\b/gi) || []).map((x) => {
+  const m = x.match(/(\d{1,2})\s*(?:[:h]\s*(\d{2}))?/); return m ? `${m[1].padStart(2, '0')}:${m[2] || '00'}` : '';
+}).filter(Boolean))].sort();
+function mdRemindData(b) {
+  const p2 = (n) => String(n).padStart(2, '0'), now = new Date();
+  const text = `💊 ${b.title}${b.dose ? ' – ' + b.dose : ''} (${mdWho})`;
+  const details = [b.pres, b.when, b.note].filter(Boolean).join('\n');
+  const rule = (MD_REPS[b.rep] || MD_REPS.dia)[1] + (b.until ? `;UNTIL=${b.until.replace(/-/g, '')}T235959Z` : '');
+  return mdTimes(b.times).map((t) => {
+    const [h, m] = t.split(':').map(Number), s = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m);
+    if (s < now) s.setDate(s.getDate() + 1);
+    const e = new Date(s.getTime() + 10 * 60000), f = (d) => `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}T${p2(d.getHours())}${p2(d.getMinutes())}00`;
+    return { t, text, details, rule, start: f(s), end: f(e) };
+  });
+}
+function mdRemind(id) {
+  const e = mdLoad()[id];
+  if (!e) return;
+  const b = e.book, ev = mdRemindData(b), d = $('#xdlg');
+  if (!ev.length) { toast('Preencha os horários do medicamento primeiro.'); medForm(id); return; }
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Listas de Moca//Medicamentos//PT', ...ev.flatMap((x, i) => ['BEGIN:VEVENT', `UID:${b.id}-${i}-${Date.now()}@listas-de-moca`, `DTSTAMP:${x.start}`, `DTSTART:${x.start}`, `DTEND:${x.end}`, `RRULE:${x.rule}`,
+    `SUMMARY:${x.text.replace(/[,;]/g, ' ')}`, `DESCRIPTION:${x.details.replace(/\n/g, '\\n').replace(/[,;]/g, ' ')}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Hora do medicamento', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT']), 'END:VCALENDAR'].join('\r\n');
+  delete d.dataset.editing;
+  d.innerHTML = `<div class="x-box" data-id="${esc(id)}">
+    <button class="close" data-act="close" aria-label="Fechar">✕</button>
+    <h2>🔔 Lembrete: ${esc(b.title)}</h2>
+    <p class="muted">${esc((MD_REPS[b.rep] || MD_REPS.dia)[0])}, às ${ev.map((x) => x.t).join(' e ')}${b.until ? `, até ${b.until.split('-').reverse().join('/')}` : ''}. O lembrete fica na agenda do telefone, que avisa na hora.</p>
+    <div class="md-cands">${ev.map((x) => `<a class="btn primary" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(x.text)}&details=${encodeURIComponent(x.details)}&dates=${x.start}/${x.end}&recur=${encodeURIComponent('RRULE:' + x.rule)}">Pôr no Google Agenda: ${x.t}</a>`).join('')}
+      <a class="btn" download="lembrete-${esc(xNorm(b.title).replace(/[^a-z0-9]+/g, '-'))}.ics" href="data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}">Outra agenda (arquivo .ics com todos os horários)</a></div>
+    <p class="muted small">No Google Agenda, confira o aviso do evento antes de salvar. Um horário abre um lembrete; com mais de um horário, toque em cada botão.</p>
+    <div class="pick-actions"><button class="btn" data-act="close">Fechar</button></div>
+  </div>`;
+  if (!d.open) openDlg(d);
+}
+/* Fotos de receitas médicas (por pessoa) */
+const rxKey = (p = mdWho) => `moema.lista.v1.medreceitas.${p}`;
+const rxLoad = (p = mdWho) => loadJSON(rxKey(p), {});
+function rxSave(obj) {
+  try { localStorage.setItem(rxKey(), JSON.stringify(obj)); return true; }
+  catch { toast('Sem espaço neste aparelho para guardar a foto. Apague uma receita antiga.'); return false; }
+}
+function rxAdd(file) {
+  if (!file) return;
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => {
+    const k = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    const all = rxLoad(), now = Date.now(), id = xId('rx');
+    all[id] = { addedAt: now, updatedAt: now, book: { id, kind: 'rx', title: `Receita de ${new Date(now).toLocaleDateString('pt-BR')}`, photo: c.toDataURL('image/jpeg', 0.7) } };
+    if (rxSave(all)) { renderMeds(); toast('Receita guardada'); }
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast('Não consegui abrir essa foto.'); };
+  img.src = url;
+}
+function rxOpen(id) {
+  const e = rxLoad()[id], d = $('#xdlg');
+  if (!e) return;
+  delete d.dataset.editing;
+  d.innerHTML = `<div class="x-box" data-id="${esc(id)}">
+    <button class="close" data-act="close" aria-label="Fechar">✕</button>
+    <h2>${esc(e.book.title)} · ${esc(mdWho)}</h2>
+    <img class="md-rx-full" src="${esc(e.book.photo)}" alt="Foto da receita">
+    <div class="pick-actions"><button class="btn" data-act="rx-del">🗑 Excluir</button><button class="btn" data-act="close">Fechar</button></div>
+  </div>`;
+  if (!d.open) openDlg(d);
 }
 function medForm(id) {
   const e = id ? mdLoad()[id] : null, b = e ? e.book : {};
@@ -711,19 +788,79 @@ function medForm(id) {
   d.innerHTML = `<div class="x-box" data-id="${esc(id || '')}">
     <button class="close" data-act="close" aria-label="Fechar">✕</button>
     <h2>${id ? 'Editar medicamento' : 'Novo medicamento'} · ${esc(mdWho)}</h2>
-    <label class="field">Nome do medicamento<input id="mdF-title" type="text" maxlength="120" value="${esc(b.title || '')}" placeholder="Ex.: Vitamina D 2.000 UI"></label>
-    <label class="field">Dose <small>opcional</small><input id="mdF-dose" type="text" maxlength="80" value="${esc(b.dose || '')}" placeholder="Ex.: 1 comprimido"></label>
-    <label class="field">Quando tomar <small>opcional</small><input id="mdF-when" type="text" maxlength="120" value="${esc(b.when || '')}" placeholder="Ex.: todo dia às 8h, depois do café"></label>
+    <label class="field">Nome do medicamento<input id="mdF-title" type="text" maxlength="120" value="${esc(b.title || '')}" placeholder="Ex.: Dorflex, Losartana 50mg"></label>
+    <div class="md-find"><button class="btn" data-act="md-find">🔎 Procurar dosagem e foto</button><span id="mdF-status" class="muted small"></span></div>
+    <div id="mdF-cands" class="md-cands"></div>
+    <div class="md-photo-row"><span id="mdF-prev"></span><button class="btn" id="mdF-photoDel" data-act="md-photo-del" hidden>Tirar foto</button></div>
+    <input id="mdF-photo" type="hidden" value="${esc(b.photo || '')}"><input id="mdF-link" type="hidden" value="${esc(b.link || '')}">
+    <label class="field">Dosagem e apresentação <small>da caixa</small><input id="mdF-pres" type="text" maxlength="140" value="${esc(b.pres || '')}" placeholder="Ex.: 50mg, caixa com 30 comprimidos"></label>
+    <label class="field">Quanto tomar <small>conforme a receita</small><input id="mdF-dose" type="text" maxlength="80" value="${esc(b.dose || '')}" placeholder="Ex.: 1 comprimido"></label>
+    <div class="x-cols">
+      <label class="field">Horários <small>para o lembrete</small><input id="mdF-times" type="text" maxlength="60" value="${esc(b.times || '')}" placeholder="Ex.: 08:00, 20:00"></label>
+      <label class="field">Frequência<select id="mdF-rep">${Object.keys(MD_REPS).map((k) => `<option value="${k}"${(b.rep || 'dia') === k ? ' selected' : ''}>${MD_REPS[k][0]}</option>`).join('')}</select></label>
+      <label class="field">Até quando <small>opcional</small><input id="mdF-until" type="date" value="${esc(b.until || '')}"></label>
+    </div>
+    <label class="field">Como tomar <small>opcional</small><input id="mdF-when" type="text" maxlength="120" value="${esc(b.when || '')}" placeholder="Ex.: depois do café, em jejum"></label>
     <label class="field">Observações <small>opcional</small><textarea id="mdF-note" rows="3" maxlength="800" placeholder="Para que serve, quem receitou, até quando…">${esc(b.note || '')}</textarea></label>
     <div class="pick-actions">${id ? '<button class="btn" data-act="md-del">🗑 Excluir</button>' : ''}<button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="md-save">Salvar</button></div>
   </div>`;
   if (!d.open) openDlg(d);
+  mdPaintPhoto();
+}
+function mdPaintPhoto() {
+  const u = safeUrl($('#mdF-photo').value) || '';
+  $('#mdF-prev').innerHTML = u ? `<img class="md-thumb md-big" src="${esc(u)}" alt="Foto do medicamento" referrerpolicy="no-referrer">` : '';
+  $('#mdF-photoDel').hidden = !u;
+}
+// Procura o medicamento no Consulta Remédios (pelo leitor próprio) e devolve nome, dosagem/apresentação, foto e link.
+const mdCap = (t) => t.replace(/(^|[\s-])([a-zà-ú])/g, (m, a, c) => a + c.toUpperCase());
+async function mdSearch(term) {
+  const res = await fetch(RC_PROXIES[0]('https://consultaremedios.com.br/busca?termo=' + encodeURIComponent(term)));
+  if (res.status === 502) return []; // o site não achou nada com esse nome
+  if (!res.ok) throw new Error('busca ' + res.status);
+  const doc = new DOMParser().parseFromString(await res.text(), 'text/html'), seen = new Set(), out = [];
+  doc.querySelectorAll('a[href$="/p"] img').forEach((img) => {
+    const href = img.closest('a').getAttribute('href') || '', seg = href.split('/').filter(Boolean);
+    if (seg.length < 3 || seen.has(href)) return;
+    seen.add(href);
+    const alt = (img.getAttribute('alt') || '').replace(/\s+/g, ' ').trim(), words = alt.split(' '), n = seg[0].split('-').length;
+    const name = mdCap(words.slice(0, n).join(' ').replace(/,$/, '')) || mdCap(seg[0].replace(/-/g, ' '));
+    const pres = words.slice(n).join(' ').replace(/^[,\s]+/, '') || seg[1].replace(/-/g, ' ');
+    let photo = img.getAttribute('src') || img.getAttribute('data-src') || '';
+    if (/\/generic\//i.test(photo) || /\.svg(\?|$)/i.test(photo)) photo = ''; // imagem genérica de tarja: não é a foto da caixa
+    out.push({ name, pres, photo: safeUrl(photo) || '', link: 'https://consultaremedios.com.br' + href });
+  });
+  return out.slice(0, 8);
+}
+let mdCands = [];
+async function mdFindUi() {
+  const term = $('#mdF-title').value.trim(), st = $('#mdF-status');
+  if (term.length < 3) { toast('Escreva o nome do medicamento primeiro.'); $('#mdF-title').focus(); return; }
+  st.textContent = 'Procurando…';
+  $('#mdF-cands').innerHTML = '';
+  try { mdCands = await mdSearch(term); } catch { mdCands = []; st.textContent = 'Não consegui consultar agora. Preencha à mão ou tente de novo.'; return; }
+  if (!$('#mdF-cands')) return; // fechou o quadro enquanto procurava
+  st.textContent = mdCands.length ? 'Toque no que você tem em casa:' : 'Nada encontrado com esse nome. Confira a grafia ou preencha à mão.';
+  $('#mdF-cands').innerHTML = mdCands.map((c, i) => `<button class="md-cand" data-act="md-pick" data-i="${i}">
+    ${c.photo ? `<img class="md-thumb" src="${esc(c.photo)}" alt="" referrerpolicy="no-referrer">` : '<span class="md-thumb md-ph" aria-hidden="true">💊</span>'}
+    <span><strong>${esc(c.name)}</strong><small>${esc(c.pres)}</small></span></button>`).join('');
+}
+function mdPick(i) {
+  const c = mdCands[i];
+  if (!c) return;
+  $('#mdF-title').value = c.name;
+  $('#mdF-pres').value = c.pres;
+  $('#mdF-photo').value = c.photo;
+  $('#mdF-link').value = c.link;
+  $('#mdF-cands').innerHTML = '';
+  $('#mdF-status').textContent = c.photo ? 'Dosagem e foto preenchidas. Confira com a caixa.' : 'Dosagem preenchida (este não tem foto da caixa no site). Confira com a caixa.';
+  mdPaintPhoto();
 }
 function medSave(id) {
   const title = $('#mdF-title').value.trim();
   if (!title) { toast('Escreva o nome do medicamento.'); $('#mdF-title').focus(); return; }
   const all = mdLoad(), now = Date.now(), nid = id || xId('md'), old = all[nid] || { addedAt: now };
-  all[nid] = { ...old, updatedAt: now, book: { id: nid, kind: 'med', title, dose: $('#mdF-dose').value.trim(), when: $('#mdF-when').value.trim(), note: $('#mdF-note').value.trim() } };
+  all[nid] = { ...old, updatedAt: now, book: { id: nid, kind: 'med', title, pres: $('#mdF-pres').value.trim(), photo: safeUrl($('#mdF-photo').value) || '', link: safeUrl($('#mdF-link').value) || '', dose: $('#mdF-dose').value.trim(), when: $('#mdF-when').value.trim(), times: mdTimes($('#mdF-times').value).join(', '), rep: $('#mdF-rep').value, until: $('#mdF-until').value || '', note: $('#mdF-note').value.trim() } };
   if (!mdSave(all)) return;
   renderMeds();
   $('#xdlg').close();
@@ -774,7 +911,23 @@ document.addEventListener('click', (ev) => {
       break;
     }
     case 'md-who': mdWho = el.dataset.p; try { localStorage.setItem(MD_WHO_KEY, mdWho); } catch { /* só não lembra */ } renderMeds(); break;
+    case 'md-remind': mdRemind(id); break;
+    case 'rx-new': { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.onchange = () => rxAdd(inp.files[0]); inp.click(); break; }
+    case 'rx-open': rxOpen(id); break;
+    case 'rx-del': {
+      const all = rxLoad();
+      if (!all[id] || !confirm('Excluir esta foto de receita?')) break;
+      delete all[id];
+      rxSave(all);
+      $('#xdlg').close();
+      renderMeds();
+      toast('Receita excluída');
+      break;
+    }
     case 'md-new': medForm(''); break;
+    case 'md-find': mdFindUi(); break;
+    case 'md-pick': mdPick(Number(el.dataset.i)); break;
+    case 'md-photo-del': $('#mdF-photo').value = ''; mdPaintPhoto(); break;
     case 'md-edit': medForm(id); break;
     case 'md-save': medSave(id); break;
     case 'md-del': {
@@ -828,7 +981,7 @@ $('#xdlg').addEventListener('close', () => { rcDraft = null; delete $('#xdlg').d
   const sp = switchProfile;
   switchProfile = function (p) { sp(p); if (area) { $('#brandSub').textContent = `${AREAS[area].icon} ${AREAS[area].name}`; renderArea(); } }; // eslint-disable-line no-global-assign
   const sr = window.moemaSyncRefresh;
-  window.moemaSyncRefresh = (keys, extras) => { sr(keys, extras); if (area && keys.some((k) => k === xKey(area))) renderArea(); if (area === 'medicamentos' && keys.some((k) => k.startsWith('moema.lista.v1.medicamentos.'))) renderMeds(); if (area === 'drinks' && keys.some((k) => k === xKey('bar'))) barRefresh(); if ((area === 'drinks' || area === 'receitas') && keys.some((k) => k === xKey(rcFavStore()))) renderRecipes(); };
+  window.moemaSyncRefresh = (keys, extras) => { sr(keys, extras); if (area && keys.some((k) => k === xKey(area))) renderArea(); if (area === 'medicamentos' && keys.some((k) => (k.startsWith('moema.lista.v1.medicamentos.') || k.startsWith('moema.lista.v1.medreceitas.')))) renderMeds(); if (area === 'drinks' && keys.some((k) => k === xKey('bar'))) barRefresh(); if ((area === 'drinks' || area === 'receitas') && keys.some((k) => k === xKey(rcFavStore()))) renderRecipes(); };
 }
 // Recarregou dentro de uma área: volta para ela
 if (pendingArea) { const a = pendingArea; pendingArea = ''; openArea(a, true); }
@@ -859,3 +1012,4 @@ document.addEventListener('pointermove', (ev) => { if (rcHold && Math.hypot(ev.c
 ['pointerup', 'pointercancel'].forEach((n) => document.addEventListener(n, rcHoldCancel));
 document.addEventListener('click', (ev) => { if (Date.now() < rcHoldUntil) { ev.stopPropagation(); ev.preventDefault(); } }, true);
 document.addEventListener('contextmenu', (ev) => { if (ev.target.closest && ev.target.closest('#rcGrid .rc-card')) ev.preventDefault(); });
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.id === 'mdF-title') { ev.preventDefault(); mdFindUi(); } });
