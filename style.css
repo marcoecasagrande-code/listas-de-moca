@@ -800,12 +800,12 @@ body[data-area="medicamentos"] #profiles { display: none !important; }
 /* Botão "cartão de vacinas" (pets): desenho de traço, folha com check e seringa; abre a janela do cartão */
 #view-medicamentos .x-head .section-title { flex: 1 1 0; min-width: 0; }
 #view-medicamentos .x-head > .btn { order: 2; }
-.vac-btn { order: 3; flex: none; position: relative; display: grid; justify-items: center; gap: 0; width: 76px; padding: 7px 5px 6px; border: 0; border-radius: 16px; cursor: pointer; font-family: inherit;
-  background: #2e8b57; color: #fff; box-shadow: 0 6px 16px rgba(0, 0, 0, .35); transition: transform .18s, box-shadow .18s; }
+.vac-btn { order: 3; flex: none; position: relative; display: grid; justify-items: center; gap: 0; width: 76px; padding: 7px 5px 6px; border: 1px solid rgba(255, 255, 255, .28); border-radius: 16px; cursor: pointer; font-family: inherit;
+  background: #1f3d34; color: #fff; box-shadow: 0 6px 16px rgba(0, 0, 0, .35); transition: transform .18s, box-shadow .18s; }
 .vac-btn:hover, .vac-btn:focus-visible { transform: translateY(-2px) scale(1.04); box-shadow: 0 10px 22px rgba(0, 0, 0, .45); }
 .vac-btn:active { transform: scale(.96); }
 .vac-btn-svg { width: 44px; height: 44px; display: block; }
-.vac-btn-fill { fill: #2e8b57; }
+.vac-btn-fill { fill: #1f3d34; }
 .vac-btn-cap { font: 700 10px/1.2 var(--sans, system-ui, sans-serif); letter-spacing: .04em; text-transform: uppercase; }
 .vac-btn-st { margin-top: 3px; padding: 0 6px; border-radius: 999px; font: 700 9.5px/1.6 var(--sans, system-ui, sans-serif); font-style: normal; white-space: nowrap; }
 .vac-btn-st.ok { background: rgba(255, 255, 255, .22); color: #fff; }
