@@ -748,7 +748,7 @@ function vacTag(next) {
   if (!next) return '';
   const n = vacDays(next);
   if (n < 0) return `<span class="vac-tag late">Vencida (${-n} ${n === -1 ? 'dia' : 'dias'})</span>`;
-  if (n <= 30) return `<span class="vac-tag soon">${n === 0 ? 'Reforço é hoje' : `Reforço em ${n} ${n === 1 ? 'dia' : 'dias'}`}</span>`;
+  if (n <= 30) return `<span class="vac-tag soon">${n === 0 ? 'Refazer hoje' : `Refazer em ${n} ${n === 1 ? 'dia' : 'dias'}`}</span>`;
   return '<span class="vac-tag ok">Em dia</span>';
 }
 // Vacinas fundamentais de cães (referência geral: reforço anual). [nome, como reconhecer, nome sugerido ao anotar]
@@ -756,13 +756,30 @@ const VAC_CORE = [['Polivalente (V8 ou V10)', /\bv ?8\b|\bv ?10\b|polivalente|oc
 const vacCoreOf = (title) => VAC_CORE.find((c) => c[1].test(xNorm(title)));
 const vacGroup = (title) => { const c = vacCoreOf(title); return c ? c[0] : xNorm(title).trim(); };
 const vacDays = (iso) => Math.round((new Date(iso + 'T12:00') - new Date(vacIso(new Date()) + 'T12:00')) / 864e5);
-// Quando vence: o reforço anotado ou, nas fundamentais sem reforço anotado, um ano depois da aplicação
-function vacDue(b) {
-  if (b.next) return b.next;
-  if (!vacCoreOf(b.title) || !b.date) return '';
-  const dt = new Date(b.date + 'T12:00'); dt.setFullYear(dt.getFullYear() + 1);
+// Intervalo recomendado para refazer, em meses (referência geral para cães adultos). [como reconhecer, meses, texto]
+const VAC_INTV = [
+  [/\bv ?8\b|\bv ?10\b|polivalente|octupla|dectupla/, 12, '1 ano'], [/anti-?r+abica|raiva/, 12, '1 ano'],
+  [/gripe|tosse|bordetel|traqueobronquite/, 12, '1 ano'], [/giardia/, 12, '1 ano'], [/leish/, 12, '1 ano'], [/lepto/, 12, '1 ano'],
+  [/vermifug|verme/, 3, '3 meses'],
+];
+const vacIntv = (title) => VAC_INTV.find((r) => r[0].test(xNorm(title || '')));
+// Data recomendada para refazer, contada da aplicação ('' quando o item não tem intervalo conhecido)
+function vacRec(title, date) {
+  const r = vacIntv(title); if (!r || !date) return '';
+  const dt = new Date(date + 'T12:00'), day = dt.getDate();
+  dt.setMonth(dt.getMonth() + r[1]); if (dt.getDate() !== day) dt.setDate(0);
   return vacIso(dt);
 }
+// Quando vence: a data anotada ou, sem ela, a recomendada pelo intervalo
+const vacDue = (b) => b.next || vacRec(b.title, b.date);
+// Mostra no formulário a data recomendada, que vale quando "Refazer em" fica em branco
+function vacHint() {
+  const el = $('#vcHint'); if (!el) return;
+  const title = $('#vcF-title').value, r = vacIntv(title), rec = vacRec(title, $('#vcF-date').value);
+  el.textContent = rec ? `Recomendado: refazer em ${vacBr(rec)} (${r[2]} depois). Em branco, vale essa data.` : r ? '' : 'Sem intervalo padrão para este item: preencha a data, se houver.';
+  $('#vcF-next').placeholder = rec ? vacBr(rec) : '';
+}
+document.addEventListener('input', (ev) => { if (ev.target.id === 'vcF-title' || ev.target.id === 'vcF-date') vacHint(); });
 // A aplicação mais recente de cada vacina (as antigas já tiveram o reforço feito)
 function vacLatest(p = mdWho) {
   const m = new Map();
@@ -822,27 +839,28 @@ function vacHtml() {
   const latest = vacLatest();
   const core = VAC_CORE.map(([name, , sug]) => {
     const e = latest.get(name), due = e ? vacDue(e.book) : '';
-    return `<div class="vac-core-row"><span class="vac-core-name"><strong>${esc(name)}</strong><small>${e ? `Última: ${esc(vacBr(e.book.date))} · vence em ${esc(vacBr(due))}` : 'Nenhuma aplicação anotada'}</small></span>${e ? vacTag(due) : '<span class="vac-tag none">Falta anotar</span>'}<button class="btn" data-act="vac-new" data-t="${esc(sug)}">+ Anotar</button></div>`;
+    return `<div class="vac-core-row"><span class="vac-core-name"><strong>${esc(name)}</strong><small>${e ? `Última: ${esc(vacBr(e.book.date))} · refazer em ${esc(vacBr(due))}` : 'Nenhuma aplicação anotada'}</small></span>${e ? vacTag(due) : '<span class="vac-tag none">Falta anotar</span>'}<button class="btn" data-act="vac-new" data-t="${esc(sug)}">+ Anotar</button></div>`;
   }).join('');
   const all = Object.values(vacLoad()).filter((e) => e && e.book).sort((a, b) => String(b.book.date || '').localeCompare(String(a.book.date || '')) || (b.addedAt || 0) - (a.addedAt || 0));
   const row = (e) => {
-    const b = e.book, nx = String(b.next || '').replace(/-/g, '');
-    const end = b.next ? vacIso(new Date(new Date(b.next + 'T12:00').getTime() + 864e5)).replace(/-/g, '') : '';
-    const cal = b.next ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`💉 Reforço: ${b.title} (${mdWho})`)}&details=${encodeURIComponent([b.vet, b.note].filter(Boolean).join('\n'))}&dates=${nx}/${end}` : '';
+    const b = e.book, due = vacDue(b), nx = due.replace(/-/g, '');
+    const end = due ? vacIso(new Date(new Date(due + 'T12:00').getTime() + 864e5)).replace(/-/g, '') : '';
+    const cal = due ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`💉 Refazer: ${b.title} (${mdWho})`)}&details=${encodeURIComponent([b.vet, b.note].filter(Boolean).join('\n'))}&dates=${nx}/${end}` : '';
     return `<div class="mt-card vac-row" data-id="${esc(b.id)}">
       <span class="md-thumb md-ph" aria-hidden="true">💉</span>
       <div class="mt-body">
         <strong>${esc(b.title)}</strong>
-        <small>📅 Aplicada em ${esc(vacBr(b.date)) || '—'}${b.next ? ` · Reforço: ${esc(vacBr(b.next))}` : ''}</small>
-        ${(latest.get(vacGroup(b.title)) || e).book.id === b.id ? vacTag(vacDue(b)) : '<span class="vac-tag done">Reforço já feito</span>'}
+        <small>📅 Aplicada em ${esc(vacBr(b.date)) || '—'}</small>
+        ${due ? `<small class="vac-due">🔁 Refazer em <strong>${esc(vacBr(due))}</strong>${b.next ? '' : ` <span class="muted">(recomendado: ${vacIntv(b.title)[2]})</span>`}</small>` : ''}
+        ${(latest.get(vacGroup(b.title)) || e).book.id === b.id ? vacTag(vacDue(b)) : '<span class="vac-tag done">Já refeita</span>'}
         ${b.vet || b.lot ? `<small>${[b.vet && `🩺 ${esc(b.vet)}`, b.lot && `Lote: ${esc(b.lot)}`].filter(Boolean).join(' · ')}</small>` : ''}
         ${b.note ? `<p class="mt-note">${esc(b.note).replace(/\n/g, '<br>')}</p>` : ''}
       </div>
-      <span class="md-side"><button class="mt-edit" data-act="vac-edit" aria-label="Editar vacina" title="Editar">✎</button>${cal ? `<a class="mt-edit md-link" href="${esc(cal)}" target="_blank" rel="noopener" aria-label="Pôr o reforço na agenda" title="Pôr o reforço na agenda">🔔</a>` : ''}</span>
+      <span class="md-side"><button class="mt-edit" data-act="vac-edit" aria-label="Editar vacina" title="Editar">✎</button>${cal ? `<a class="mt-edit md-link" href="${esc(cal)}" target="_blank" rel="noopener" aria-label="Pôr a data de refazer na agenda" title="Pôr a data de refazer na agenda">🔔</a>` : ''}</span>
     </div>`;
   };
   return `<div class="vac-box"><div class="x-head"><span class="vac-who">${vacFace()}<h3 class="md-rx-title">Vacinas e vermífugos<small>de ${esc(mdWho)}</small></h3></span><button class="btn" data-act="vac-new">+ Anotar</button></div>
-    <div class="vac-core"><p class="vac-core-title">Vacinas fundamentais</p>${core}<p class="muted small">Referência geral para cães adultos: uma dose por ano de cada. Filhotes tomam a polivalente em três doses. Confirme o calendário com o veterinário.</p></div>
+    <div class="vac-core"><p class="vac-core-title">Vacinas fundamentais</p>${core}<p class="muted small">Referência geral para cães adultos: vacinas uma vez por ano; vermífugo a cada 3 meses (de 3 a 6, conforme a rotina). Filhotes tomam a polivalente em três doses. Confirme o calendário com o veterinário.</p></div>
     ${all.length ? `<div class="mt-list">${all.map(row).join('')}</div>` : `<p class="muted small">Nada anotado ainda. Toque em “+ Anotar” para registrar uma vacina ou um vermífugo.</p>`}</div>`;
 }
 function vacForm(id, sug) {
@@ -856,15 +874,17 @@ function vacForm(id, sug) {
     <datalist id="vcSug">${VAC_SUG.map((n) => `<option value="${esc(n)}"></option>`).join('')}</datalist>
     <div class="x-cols">
       <label class="field">Data da aplicação<input id="vcF-date" type="date" value="${esc(b.date || (id ? '' : vacIso(new Date())))}"></label>
-      <label class="field">Próxima dose <small>opcional</small><input id="vcF-next" type="date" value="${esc(b.next || '')}"></label>
+      <label class="field">Refazer em <small>opcional</small><input id="vcF-next" type="date" value="${esc(b.next || '')}"></label>
     </div>
-    <div class="vac-plus"><span class="muted small">Reforço em:</span><button class="btn" data-act="vac-plus" data-d="21">21 dias</button><button class="btn" data-act="vac-plus" data-d="30">30 dias</button><button class="btn" data-act="vac-plus" data-d="365">1 ano</button></div>
+    <p id="vcHint" class="muted small vac-hint"></p>
+    <div class="vac-plus"><span class="muted small">Ou refazer em:</span><button class="btn" data-act="vac-plus" data-d="21">21 dias</button><button class="btn" data-act="vac-plus" data-d="30">30 dias</button><button class="btn" data-act="vac-plus" data-d="90">3 meses</button><button class="btn" data-act="vac-plus" data-d="365">1 ano</button></div>
     <label class="field">Veterinário ou clínica <small>opcional</small><input id="vcF-vet" type="text" maxlength="100" value="${esc(b.vet || '')}"></label>
     <label class="field">Lote ou fabricante <small>opcional</small><input id="vcF-lot" type="text" maxlength="80" value="${esc(b.lot || '')}" placeholder="Como está na etiqueta do cartão"></label>
     <label class="field">Observações <small>opcional</small><textarea id="vcF-note" rows="2" maxlength="500">${esc(b.note || '')}</textarea></label>
     <div class="pick-actions">${id ? '<button class="btn" data-act="vac-del">🗑 Excluir</button>' : ''}<button class="btn" data-act="vac-open">Voltar</button><button class="btn primary" data-act="vac-save">Salvar</button></div>
   </div>`;
   if (!d.open) openDlg(d);
+  vacHint();
 }
 function vacPlus(days) {
   const base = $('#vcF-date').value;
@@ -877,7 +897,7 @@ function vacSaveForm(id) {
   const title = $('#vcF-title').value.trim(), date = $('#vcF-date').value || '', next = $('#vcF-next').value || '';
   if (!title) { toast('Escreva o nome da vacina ou do vermífugo.'); return; }
   if (!date) { toast('Preencha a data da aplicação.'); return; }
-  if (next && next < date) { toast('O reforço não pode ser antes da aplicação.'); return; }
+  if (next && next < date) { toast('A data de refazer não pode ser antes da aplicação.'); return; }
   const all = vacLoad(), now = Date.now(), nid = id || xId('vc'), old = all[nid] || { addedAt: now };
   all[nid] = { ...old, updatedAt: now, book: { id: nid, kind: 'vac', title, date, next, vet: $('#vcF-vet').value.trim(), lot: $('#vcF-lot').value.trim(), note: $('#vcF-note').value.trim() } };
   if (!vacSave(all)) return;
