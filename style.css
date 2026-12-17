@@ -696,3 +696,7 @@ button.mt-group:first-child { margin-top: 0; }
 .mt-gname { flex: 1 1 auto; min-width: 0; }
 .mt-arrow { flex: none; display: inline-block; font-size: 18px; color: var(--gold); transition: transform .2s ease; }
 button.mt-group.shut .mt-arrow { transform: rotate(-90deg); }
+/* Entrada: oitavo quadro, livre e sem título, para fechar número par */
+@media (min-width: 641px) { .home-cards { grid-template-columns: repeat(4, 1fr); } }
+.home-card.hc-vazio { cursor: default; background: linear-gradient(160deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, .03)); border: 1.5px dashed rgba(255, 255, 255, .28); box-shadow: none; }
+.home-card.hc-vazio:hover, .home-card.hc-vazio:active { transform: none; box-shadow: none; }

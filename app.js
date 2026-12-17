@@ -882,7 +882,8 @@ function renderHome() {
     return `<button class="home-card hc-${k}" style="--i:${i}" data-act="section" data-s="${k}">
       <span class="hc-icon">${v.icon}</span><strong>${v.name}</strong></button>`;
   }).join('') + [['receitas', '🍳', 'Receitas'], ['drinks', '🍹', 'Drinks'], ['metas', '🎯', 'Metas']].map(([k, ic, nm], i) =>
-    `<button class="home-card hc-${k}" style="--i:${i + 4}" data-act="area" data-a="${k}"><span class="hc-icon">${ic}</span><strong>${nm}</strong></button>`).join('');
+    `<button class="home-card hc-${k}" style="--i:${i + 4}" data-act="area" data-a="${k}"><span class="hc-icon">${ic}</span><strong>${nm}</strong></button>`).join('')
+    + '<div class="home-card hc-vazio" style="--i:7" aria-hidden="true"></div>'; // quadro livre, ainda sem título
 }
 // Lembra a tela aberta para um recarregamento (ex.: puxar a página para baixo) voltar ao mesmo lugar
 let screenReady = false;
