@@ -745,3 +745,8 @@ body[data-area="medicamentos"] #profiles { display: none !important; }
 .x-box .x-cols > * { min-width: 0; }
 .x-box .field input, .x-box .field select, .x-box .field textarea { min-width: 0; max-width: 100%; width: 100%; box-sizing: border-box; }
 .x-box .field select { height: 40px; padding: 0 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; font-weight: 400; }
+
+/* Medicamentos: escolher a foto */
+.md-photo-row, .md-photo-row:has(#mdF-prev:empty) { display: flex; flex-wrap: wrap; }
+.md-photo-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+#mdF-pcands:empty { display: none; }

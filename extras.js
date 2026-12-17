@@ -791,7 +791,8 @@ function medForm(id) {
     <label class="field">Nome do medicamento<input id="mdF-title" type="text" maxlength="120" value="${esc(b.title || '')}" placeholder="Ex.: Dorflex, Losartana 50mg"></label>
     <div class="md-find"><button class="btn" data-act="md-find">🔎 Procurar dosagem e foto</button><span id="mdF-status" class="muted small"></span></div>
     <div id="mdF-cands" class="md-cands"></div>
-    <div class="md-photo-row"><span id="mdF-prev"></span><button class="btn" id="mdF-photoDel" data-act="md-photo-del" hidden>Tirar foto</button></div>
+    <div class="md-photo-row"><span id="mdF-prev"></span><span class="md-photo-btns"><button class="btn" data-act="md-photo-find">🔎 Procurar foto</button><button class="btn" data-act="md-photo-own">📷 Usar minha foto</button><button class="btn" id="mdF-photoDel" data-act="md-photo-del" hidden>Tirar foto</button></span></div>
+    <div id="mdF-pcands" class="bar-cands"></div>
     <input id="mdF-photo" type="hidden" value="${esc(b.photo || '')}"><input id="mdF-link" type="hidden" value="${esc(b.link || '')}">
     <label class="field">Dosagem e apresentação <small>da caixa</small><input id="mdF-pres" type="text" maxlength="140" value="${esc(b.pres || '')}" placeholder="Ex.: 50mg, caixa com 30 comprimidos"></label>
     <label class="field">Quanto tomar <small>conforme a receita</small><input id="mdF-dose" type="text" maxlength="80" value="${esc(b.dose || '')}" placeholder="Ex.: 1 comprimido"></label>
@@ -807,8 +808,48 @@ function medForm(id) {
   if (!d.open) openDlg(d);
   mdPaintPhoto();
 }
+const mdPhotoOk = (u) => (/^data:image\//.test(u || '') ? u : safeUrl(u) || '');
+// Fotos de uso livre (Wikimedia Commons), para remédios de receita, que as farmácias não mostram
+async function mdPhotoSearch(name) {
+  const u = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=12&gsrsearch=' + encodeURIComponent(name) + '&prop=imageinfo&iiprop=url|mime&iiurlwidth=330';
+  const j = await (await fetch(u)).json();
+  return Object.values((j.query || {}).pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0))
+    .filter((p) => p.imageinfo && /^image\/(jpeg|png|webp)$/.test(p.imageinfo[0].mime) && !/synth|structure|formula|molecul|skeletal|ball|3d|chart|graph|stats/i.test(p.title))
+    .map((p) => p.imageinfo[0].thumburl || p.imageinfo[0].url).slice(0, 6);
+}
+async function mdPhotoFindUi() {
+  const term = $('#mdF-title').value.trim(), box = $('#mdF-pcands');
+  if (term.length < 3) { toast('Escreva o nome do medicamento primeiro.'); return; }
+  box.innerHTML = '<small class="muted">Procurando fotos…</small>';
+  let list = [];
+  try { list = await mdPhotoSearch(term.split(/\s+/)[0]); } catch { list = []; }
+  if (!$('#mdF-pcands')) return;
+  box.innerHTML = list.length ? '<small class="muted">Fotos de uso livre (podem ser de outro país). Toque na que servir:</small>' + list.map((x) => `<button class="bar-cand" data-act="md-photo-pick" data-u="${esc(x)}"><img src="${esc(x)}" alt=""></button>`).join('')
+    : '<small class="muted">Não achei foto livre deste medicamento. Use “📷 Usar minha foto” e fotografe a caixa.</small>';
+}
+function mdPhotoOwn() {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = () => {
+    const f = inp.files[0], img = new Image(), url = f ? URL.createObjectURL(f) : '';
+    if (!f) return;
+    img.onload = () => {
+      const k = Math.min(1, 480 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      if (!$('#mdF-photo')) return;
+      $('#mdF-photo').value = c.toDataURL('image/jpeg', 0.75);
+      $('#mdF-pcands').innerHTML = '';
+      mdPaintPhoto();
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); toast('Não consegui abrir essa foto.'); };
+    img.src = url;
+  };
+  inp.click();
+}
 function mdPaintPhoto() {
-  const u = safeUrl($('#mdF-photo').value) || '';
+  const u = mdPhotoOk($('#mdF-photo').value);
   $('#mdF-prev').innerHTML = u ? `<img class="md-thumb md-big" src="${esc(u)}" alt="Foto do medicamento" referrerpolicy="no-referrer">` : '';
   $('#mdF-photoDel').hidden = !u;
 }
@@ -853,14 +894,15 @@ function mdPick(i) {
   $('#mdF-photo').value = c.photo;
   $('#mdF-link').value = c.link;
   $('#mdF-cands').innerHTML = '';
-  $('#mdF-status').textContent = c.photo ? 'Dosagem e foto preenchidas. Confira com a caixa.' : 'Dosagem preenchida (este não tem foto da caixa no site). Confira com a caixa.';
+  $('#mdF-status').textContent = c.photo ? 'Dosagem e foto preenchidas. Confira com a caixa.' : 'Dosagem preenchida. As farmácias não mostram a caixa de remédio de receita: veja as fotos abaixo ou use a sua.';
   mdPaintPhoto();
+  if (!c.photo) mdPhotoFindUi();
 }
 function medSave(id) {
   const title = $('#mdF-title').value.trim();
   if (!title) { toast('Escreva o nome do medicamento.'); $('#mdF-title').focus(); return; }
   const all = mdLoad(), now = Date.now(), nid = id || xId('md'), old = all[nid] || { addedAt: now };
-  all[nid] = { ...old, updatedAt: now, book: { id: nid, kind: 'med', title, pres: $('#mdF-pres').value.trim(), photo: safeUrl($('#mdF-photo').value) || '', link: safeUrl($('#mdF-link').value) || '', dose: $('#mdF-dose').value.trim(), when: $('#mdF-when').value.trim(), times: mdTimes($('#mdF-times').value).join(', '), rep: $('#mdF-rep').value, until: $('#mdF-until').value || '', note: $('#mdF-note').value.trim() } };
+  all[nid] = { ...old, updatedAt: now, book: { id: nid, kind: 'med', title, pres: $('#mdF-pres').value.trim(), photo: mdPhotoOk($('#mdF-photo').value), link: safeUrl($('#mdF-link').value) || '', dose: $('#mdF-dose').value.trim(), when: $('#mdF-when').value.trim(), times: mdTimes($('#mdF-times').value).join(', '), rep: $('#mdF-rep').value, until: $('#mdF-until').value || '', note: $('#mdF-note').value.trim() } };
   if (!mdSave(all)) return;
   renderMeds();
   $('#xdlg').close();
@@ -928,6 +970,9 @@ document.addEventListener('click', (ev) => {
     case 'md-find': mdFindUi(); break;
     case 'md-pick': mdPick(Number(el.dataset.i)); break;
     case 'md-photo-del': $('#mdF-photo').value = ''; mdPaintPhoto(); break;
+    case 'md-photo-find': mdPhotoFindUi(); break;
+    case 'md-photo-own': mdPhotoOwn(); break;
+    case 'md-photo-pick': $('#mdF-photo').value = el.dataset.u; $('#mdF-pcands').innerHTML = ''; mdPaintPhoto(); break;
     case 'md-edit': medForm(id); break;
     case 'md-save': medSave(id); break;
     case 'md-del': {
