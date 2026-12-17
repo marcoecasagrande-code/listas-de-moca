@@ -758,3 +758,12 @@ body[data-area="medicamentos"] #profiles { display: none !important; }
 /* Medicamentos: botão da foto da receita */
 .md-rxbtn { font-size: 15px; }
 .md-rxbtn.has { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+
+/* Medicamentos: leitor de receita */
+.rx-bar { width: 100%; height: 10px; accent-color: var(--gold); }
+.rx-warn { border: 1px solid var(--gold); border-radius: 12px; padding: 10px 12px; font-size: .92rem; line-height: 1.4; }
+.rx-item { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px 12px; margin: 12px 0; min-width: 0; display: grid; gap: 8px; }
+.rx-on { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.rx-on input { width: 20px; height: 20px; flex: none; }
+.rx-raw { margin: 10px 0; font-size: .9rem; }
+.rx-raw pre { white-space: pre-wrap; word-break: break-word; max-height: 200px; overflow: auto; padding: 8px; border: 1px solid var(--line); border-radius: 10px; }

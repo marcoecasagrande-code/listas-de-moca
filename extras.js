@@ -768,7 +768,7 @@ function rxAdd(file) {
     URL.revokeObjectURL(url);
     const all = rxLoad(), now = Date.now(), id = xId('rx');
     all[id] = { addedAt: now, updatedAt: now, book: { id, kind: 'rx', title: `Receita de ${new Date(now).toLocaleDateString('pt-BR')}`, photo: c.toDataURL('image/jpeg', 0.7) } };
-    if (rxSave(all)) { renderMeds(); toast('Receita guardada'); }
+    if (rxSave(all)) { renderMeds(); toast('Receita guardada'); rxRead(id); }
   };
   img.onerror = () => { URL.revokeObjectURL(url); toast('Não consegui abrir essa foto.'); };
   img.src = url;
@@ -817,7 +817,7 @@ function rxOpen(id) {
     <button class="close" data-act="close" aria-label="Fechar">✕</button>
     <h2>${esc(e.book.title)} · ${esc(mdWho)}</h2>
     <img class="md-rx-full" src="${esc(e.book.photo)}" alt="Foto da receita">
-    <div class="pick-actions"><button class="btn" data-act="rx-del">🗑 Excluir</button><button class="btn" data-act="close">Fechar</button></div>
+    <div class="pick-actions"><button class="btn" data-act="rx-del">🗑 Excluir</button><button class="btn primary" data-act="rx-read">🔎 Ler e cadastrar</button><button class="btn" data-act="close">Fechar</button></div>
   </div>`;
   if (!d.open) openDlg(d);
 }
@@ -949,8 +949,136 @@ function medSave(id) {
   toast('Medicamento salvo');
 }
 
-/* ---------- Eventos ---------- */
-document.addEventListener('click', (ev) => {
+/* ---------- Leitor de receita (roda no próprio aparelho; a foto não sai dele) ---------- */
+const RX_OCR = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+let rxOcrLoading = null;
+function rxOcrLib() {
+  if (window.Tesseract) return Promise.resolve();
+  if (!rxOcrLoading) rxOcrLoading = new Promise((res, rej) => {
+    const sc = document.createElement('script');
+    sc.src = RX_OCR; sc.onload = res;
+    sc.onerror = () => { rxOcrLoading = null; rej(new Error('sem leitor')); };
+    document.head.appendChild(sc);
+  });
+  return rxOcrLoading;
+}
+// Horários sugeridos a partir da frequência escrita na receita
+function rxTimes(t) {
+  const s = xNorm(t), byN = { 24: '08:00', 12: '08:00, 20:00', 8: '06:00, 14:00, 22:00', 6: '06:00, 12:00, 18:00, 00:00', 4: '06:00, 10:00, 14:00, 18:00, 22:00, 02:00' };
+  const byX = { 1: '08:00', 2: '08:00, 20:00', 3: '08:00, 14:00, 20:00', 4: '08:00, 12:00, 16:00, 20:00' }, word = { uma: 1, um: 1, duas: 2, dois: 2, tres: 3, quatro: 4 };
+  let m = s.match(/(\d{1,2})\s*(?:em|\/)\s*(\d{1,2})\s*(?:h\b|hs\b|horas?)/);
+  if (m && m[1] === m[2] && byN[m[1]]) return byN[m[1]];
+  m = s.match(/a cada\s*(\d{1,2})\s*(?:h\b|hs\b|horas?)/);
+  if (m && byN[m[1]]) return byN[m[1]];
+  m = s.match(/(\d|uma?|duas|dois|tres|quatro)\s*(?:x|vez(?:es)?)\s*(?:ao|por|\/|no)?\s*dia/);
+  if (m) { const n = word[m[1]] || Number(m[1]); if (byX[n]) return byX[n]; }
+  if (/jejum/.test(s)) return '07:00';
+  if (/noite|deitar|dormir/.test(s)) return /manha/.test(s) ? '08:00, 22:00' : '22:00';
+  if (/manha|cafe/.test(s)) return '08:00';
+  if (/almoco/.test(s)) return '12:00';
+  return '';
+}
+// Separa o texto lido em medicamentos (nome, apresentação, quanto e como tomar)
+function rxParse(text) {
+  const UNIT = /(\d+(?:[.,]\d+)?)\s*(mg|mcg|µg|ug|g|ml|ui|%)(?![a-zà-ú])/i;
+  const FORM = /(comprimid|c[aá]psul|gotas|xarope|pomada|creme|ampola|sach[eê]|spray|suspens[aã]o|solu[cç][aã]o|\bcx\b|caixa|frasco|\bcp\b|\bcps\b)/i;
+  const INSTR = /(tomar|aplicar|usar\b|pingar|ingerir|inalar|passar\b|\bde\s*\d+\s*em\s*\d+|\d+\s*\/\s*\d+\s*h|\d\s*x\b|vez(?:es)?\s*(?:ao|por)\s*dia|a cada\s*\d+|por\s*\d+\s*dias|se (?:dor|febre|necess))/i;
+  const SKIP = /^(dr\.?a?\b|crm|crmv|paciente|nome\b|data\b|endere|tel\b|telefone|cpf|rg\b|rua\b|av\.?\b|cep\b|receitu|assinatura|uso (?:oral|interno|externo|t[oó]pico|cont[ií]nuo)\s*:?$)/i;
+  const QTY = /(\d+(?:[.,]\d+)?|uma?|meio|meia|dois|duas|tr[eê]s)\s*(comprimidos?|c[aá]psulas?|gotas?|ml|jatos?|sach[eê]s?|ampolas?|cp|cps|medidas?|aplica[cç][oõ]es|aplica[cç][aã]o)(?![a-zà-ú])/i;
+  const items = []; let cur = null;
+  const addInstr = (t) => { if (cur && t) cur.when = (cur.when ? cur.when + ' ' : '') + t; };
+  String(text || '').split(/\r?\n/).map((l) => l.replace(/[._\-–—]{3,}/g, ' ').replace(/\s+/g, ' ').trim()).filter((l) => l.length > 2).forEach((line) => {
+    const l = line.replace(/^\s*(?:\d{1,2}\s*[).\-–]|[-•*])\s*/, '');
+    if (SKIP.test(l)) return;
+    const iPos = l.search(INSTR), hasMed = UNIT.test(l) || FORM.test(l);
+    if (hasMed && iPos !== 0) {
+      const head = iPos > 0 ? l.slice(0, iPos).trim() : l, rest = iPos > 0 ? l.slice(iPos).trim() : '';
+      const u = head.match(UNIT), f = head.match(FORM), cut = Math.min(u ? u.index : 999, f ? f.index : 999);
+      const name = (cut < 999 ? head.slice(0, cut) : head).replace(/[\s,;:(\-–]+$/, '').trim();
+      if (name.length >= 3 && /[a-zà-ú]{3}/i.test(name)) {
+        cur = { title: name.slice(0, 120), pres: cut < 999 ? head.slice(cut).replace(/[\s,;:\-–]+$/, '').trim() : '', when: '' };
+        items.push(cur);
+        addInstr(rest);
+        return;
+      }
+    }
+    if (cur && (iPos >= 0 || cur.when)) addInstr(l); // linhas de instrução logo depois do medicamento
+  });
+  return items.map((it) => {
+    const q = it.when.match(QTY), n = xNorm(it.when);
+    return { ...it, when: it.when.slice(0, 300), dose: q ? q[0] : '', times: rxTimes(it.when), rep: /dias alternados|dia sim/.test(n) ? 'alt' : /(?:por|na|a) semana|semanal/.test(n) ? 'sem' : /(?:por|ao) mes|mensal/.test(n) ? 'mes' : 'dia' };
+  });
+}
+let rxReadRun = 0;
+async function rxRead(id) {
+  const e = rxLoad()[id], d = $('#xdlg'), run = ++rxReadRun;
+  if (!e) return;
+  delete d.dataset.editing;
+  d.innerHTML = `<div class="x-box" data-id="${esc(id)}">
+    <button class="close" data-act="close" aria-label="Fechar">✕</button>
+    <h2>🔎 Lendo a receita…</h2>
+    <p id="rxR-status" class="muted">Preparando o leitor. Na primeira vez ele é baixado e pode demorar um pouco.</p>
+    <progress id="rxR-bar" class="rx-bar" max="1" value="0"></progress>
+    <p class="muted small">A leitura é feita neste aparelho; a foto não é enviada para lugar nenhum.</p>
+  </div>`;
+  if (!d.open) openDlg(d);
+  let text = '';
+  try {
+    await rxOcrLib();
+    const r = await window.Tesseract.recognize(e.book.photo, 'por', { logger: (m) => {
+      if (run !== rxReadRun || !$('#rxR-bar')) return;
+      if (m.status === 'recognizing text') { $('#rxR-status').textContent = `Lendo o texto… ${Math.round(m.progress * 100)}%`; $('#rxR-bar').value = m.progress; }
+      else $('#rxR-status').textContent = 'Preparando o leitor…';
+    } });
+    text = (r && r.data && r.data.text) || '';
+  } catch (err) {
+    if (run === rxReadRun && d.open && $('#rxR-status')) { $('#rxR-status').textContent = 'Não consegui abrir o leitor. Confira a internet (ele é baixado na primeira vez) e tente de novo.'; $('#rxR-bar').hidden = true; }
+    return;
+  }
+  if (run !== rxReadRun || !d.open || !$('#rxR-status')) return; // a pessoa fechou ou abriu outra coisa
+  rxReview(id, rxParse(text), text);
+}
+function rxReview(id, items, text) {
+  const d = $('#xdlg');
+  const row = (it, i) => `<fieldset class="rx-item" data-i="${i}">
+      <label class="rx-on"><input type="checkbox" class="rxI-on" checked> Cadastrar este</label>
+      <label class="field">Nome<input class="rxI-title" type="text" maxlength="120" value="${esc(it.title)}"></label>
+      <label class="field">Apresentação<input class="rxI-pres" type="text" maxlength="120" value="${esc(it.pres)}"></label>
+      <div class="x-cols"><label class="field">Quanto tomar<input class="rxI-dose" type="text" maxlength="60" value="${esc(it.dose)}"></label>
+      <label class="field">Horários<input class="rxI-times" type="text" maxlength="80" value="${esc(it.times)}" placeholder="08:00, 20:00"></label></div>
+      <label class="field">Frequência<select class="rxI-rep">${Object.keys(MD_REPS).map((k) => `<option value="${k}"${it.rep === k ? ' selected' : ''}>${esc(MD_REPS[k][0])}</option>`).join('')}</select></label>
+      <label class="field">Como tomar (texto lido)<textarea class="rxI-when" rows="2" maxlength="300">${esc(it.when)}</textarea></label>
+    </fieldset>`;
+  d.dataset.editing = '1';
+  d.innerHTML = `<div class="x-box" data-id="${esc(id)}">
+    <button class="close" data-act="close" aria-label="Fechar">✕</button>
+    <h2>Conferir a leitura · ${esc(mdWho)}</h2>
+    ${items.length ? `<p class="rx-warn">⚠️ O leitor erra, principalmente em letra de mão. Compare cada campo com a receita e corrija antes de salvar. Os horários são só uma sugestão.</p>${items.map(row).join('')}`
+    : `<p class="rx-warn">Não consegui reconhecer medicamentos nesta foto. Isso é comum em receita escrita à mão ou foto escura/torta. Tente uma foto mais nítida, cadastre à mão ou envie a foto ao Claude.</p>`}
+    <details class="rx-raw"><summary>Ver o texto que o leitor enxergou</summary><pre>${esc(text.trim() || '(nada)')}</pre></details>
+    <div class="pick-actions">${items.length ? `<button class="btn primary" data-act="rx-read-save">Salvar os marcados</button>` : `<button class="btn primary" data-act="md-new">Cadastrar à mão</button>`}<button class="btn" data-act="close">Cancelar</button></div>
+  </div>`;
+  if (!d.open) openDlg(d);
+}
+function rxReviewSave() {
+  const all = mdLoad(), now = Date.now(), day = new Date(now).toLocaleDateString('pt-BR');
+  let n = 0;
+  for (const f of $$('#xdlg .rx-item')) {
+    const v = (c) => f.querySelector(c).value.trim(), title = v('.rxI-title');
+    if (!f.querySelector('.rxI-on').checked || !title) continue;
+    const nid = xId('md');
+    all[nid] = { addedAt: now + n, updatedAt: now + n, book: { id: nid, kind: 'med', title, pres: v('.rxI-pres'), photo: '', link: '', dose: v('.rxI-dose'), when: v('.rxI-when'), times: mdTimes(v('.rxI-times')).join(', '), rep: v('.rxI-rep'), until: '', note: `Cadastrado pela leitura da receita de ${day}.` } };
+    n++;
+  }
+  if (!n) { toast('Marque pelo menos um medicamento com nome.'); return; }
+  if (!mdSave(all)) return;
+  delete $('#xdlg').dataset.editing;
+  $('#xdlg').close();
+  renderMeds();
+  toast(n === 1 ? '1 medicamento cadastrado' : `${n} medicamentos cadastrados`);
+}
+
+/* ---------- Eventos ---------- */document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-act]');
   if (!el) return;
   const holder = el.closest('[data-id]'), id = holder ? holder.dataset.id : '';
@@ -1009,6 +1137,8 @@ document.addEventListener('click', (ev) => {
     }
     case 'rx-new': { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.onchange = () => rxAdd(inp.files[0]); inp.click(); break; }
     case 'rx-open': rxOpen(id); break;
+    case 'rx-read': rxRead(id); break;
+    case 'rx-read-save': rxReviewSave(); break;
     case 'rx-del': {
       const all = rxLoad();
       if (!all[id] || !confirm('Excluir esta foto de receita?')) break;
