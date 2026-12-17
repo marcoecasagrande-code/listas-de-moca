@@ -527,7 +527,7 @@ function barSave(id) {
 }
 
 /* ---------- Metas livres ---------- */
-const MT_CATS = { 'Estudos e profissão': '🎓', 'Família e relacionamentos': '💛', 'Saúde e desenvolvimento pessoal': '🌱', 'Experiências e viagens': '✈️', 'Conquistas materiais': '💰' };
+const MT_CATS = { 'Estudos e profissão': '🎓', 'Família e relacionamentos': '💛', 'Saúde e desenvolvimento pessoal': '🌱', 'Espiritualidade / Mente': '🧘', 'Experiências e viagens': '✈️', 'Conquistas materiais': '💰' };
 // Áreas fechadas ficam guardadas só neste aparelho (por pessoa)
 const mtFoldKey = () => `moema.ui.metasFechadas.${profile}`;
 const mtFolded = () => new Set(loadJSON(mtFoldKey(), []));
