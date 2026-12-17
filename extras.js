@@ -704,9 +704,10 @@ function mdSave(obj) {
 }
 function renderMeds() {
   $('#mdTitle').textContent = `Medicamentos de ${mdIcon(mdWho)}${mdWho}`;
+  const late = new Set(vacAlerts().filter((a) => a.n < 0).map((a) => a.p));
   $('#mdPeople').innerHTML = MD_PEOPLE.map((p) => {
     const n = Object.values(mdLoad(p)).filter((e) => e && e.book).length;
-    return `<button class="chip ${p === mdWho ? 'on' : ''}" data-act="md-who" data-p="${esc(p)}">${mdAvatar(p)}${esc(p)}${n ? ` (${n})` : ''}</button>`;
+    return `<button class="chip ${p === mdWho ? 'on' : ''}" data-act="md-who" data-p="${esc(p)}">${mdAvatar(p)}${esc(p)}${n ? ` (${n})` : ''}${late.has(p) ? ' <span class="vac-dot" title="Vacina vencida">⚠️</span>' : ''}</button>`;
   }).join('');
   const all = Object.values(mdLoad()).filter((e) => e && e.book)
     .sort((a, b) => String(a.book.title).localeCompare(String(b.book.title), 'pt'));
@@ -728,9 +729,133 @@ function renderMeds() {
   empty.hidden = all.length > 0;
   empty.textContent = `${mdWho} ainda não tem medicamentos cadastrados. Toque em “+ Novo medicamento”.`;
   const rx = Object.values(rxLoad()).filter((e) => e && e.book).sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
-  $('#mdRx').innerHTML = `<div class="x-head"><h3 class="md-rx-title">📄 Receitas médicas de ${esc(mdWho)}</h3><button class="btn" data-act="rx-new">+ Enviar receita</button></div>
+  $('#mdRx').innerHTML = vacHtml() + `<div class="x-head"><h3 class="md-rx-title">📄 Receitas médicas de ${esc(mdWho)}</h3><button class="btn" data-act="rx-new">+ Enviar receita</button></div>
     <p class="muted small">Guarde aqui a foto da receita. Para cadastrar os medicamentos e a frequência a partir dela, envie a foto ao Claude.</p>
     <div class="md-rx-grid">${rx.map((e) => `<button class="md-rx" data-act="rx-open" data-id="${esc(e.book.id)}"><img src="${esc(e.book.photo)}" alt="${esc(e.book.title)}" loading="lazy"><small>${esc(e.book.title)}</small></button>`).join('')}</div>`;
+}
+/* Cartão de vacinas (só dos pets) */
+const VAC_SUG = ['V8 (óctupla)', 'V10 (déctupla)', 'Antirrábica', 'Gripe canina (tosse dos canis)', 'Giárdia', 'Leishmaniose', 'Leptospirose', 'Vermífugo', 'Antipulgas e carrapatos'];
+const vacKey = (p = mdWho) => `moema.lista.v1.vacinas.${p}`;
+const vacLoad = (p = mdWho) => loadJSON(vacKey(p), {});
+function vacSave(obj) {
+  try { localStorage.setItem(vacKey(), JSON.stringify(obj)); return true; }
+  catch { toast('Sem espaço neste aparelho para salvar.'); return false; }
+}
+const vacBr = (d) => (d ? String(d).split('-').reverse().join('/') : '');
+const vacIso = (dt) => new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+function vacTag(next) {
+  if (!next) return '';
+  const n = vacDays(next);
+  if (n < 0) return `<span class="vac-tag late">Vencida (${-n} ${n === -1 ? 'dia' : 'dias'})</span>`;
+  if (n <= 30) return `<span class="vac-tag soon">${n === 0 ? 'Reforço é hoje' : `Reforço em ${n} ${n === 1 ? 'dia' : 'dias'}`}</span>`;
+  return '<span class="vac-tag ok">Em dia</span>';
+}
+// Vacinas fundamentais de cães (referência geral: reforço anual). [nome, como reconhecer, nome sugerido ao anotar]
+const VAC_CORE = [['Polivalente (V8 ou V10)', /\bv ?8\b|\bv ?10\b|polivalente|octupla|dectupla/, 'V10 (déctupla)'], ['Antirrábica', /anti-?r+abica|raiva/, 'Antirrábica']];
+const vacCoreOf = (title) => VAC_CORE.find((c) => c[1].test(xNorm(title)));
+const vacGroup = (title) => { const c = vacCoreOf(title); return c ? c[0] : xNorm(title).trim(); };
+const vacDays = (iso) => Math.round((new Date(iso + 'T12:00') - new Date(vacIso(new Date()) + 'T12:00')) / 864e5);
+// Quando vence: o reforço anotado ou, nas fundamentais sem reforço anotado, um ano depois da aplicação
+function vacDue(b) {
+  if (b.next) return b.next;
+  if (!vacCoreOf(b.title) || !b.date) return '';
+  const dt = new Date(b.date + 'T12:00'); dt.setFullYear(dt.getFullYear() + 1);
+  return vacIso(dt);
+}
+// A aplicação mais recente de cada vacina (as antigas já tiveram o reforço feito)
+function vacLatest(p = mdWho) {
+  const m = new Map();
+  Object.values(vacLoad(p)).filter((e) => e && e.book).forEach((e) => {
+    const g = vacGroup(e.book.title), o = m.get(g);
+    if (!o || String(e.book.date || '') > String(o.book.date || '') || (e.book.date === o.book.date && (e.addedAt || 0) > (o.addedAt || 0))) m.set(g, e);
+  });
+  return m;
+}
+// Vacinas vencidas ou que vencem em até 30 dias, de todos os pets
+function vacAlerts() {
+  const out = [];
+  Object.keys(MD_PETS).forEach((p) => vacLatest(p).forEach((e, g) => {
+    const due = vacDue(e.book); if (!due) return;
+    const n = vacDays(due);
+    if (n <= 30) out.push({ p, title: vacCoreOf(e.book.title) ? g : e.book.title, n, due });
+  }));
+  return out.sort((a, b) => a.n - b.n);
+}
+function vacBanner() {
+  const home = $('#home .home-in'); if (!home) return;
+  let box = $('#vacAlert');
+  const al = vacAlerts();
+  if (!al.length) { if (box) box.remove(); return; }
+  if (!box) { box = document.createElement('div'); box.id = 'vacAlert'; box.className = 'vac-alert'; $('.home-sub').after(box); }
+  box.innerHTML = al.map((a) => `<button class="vac-alert-row ${a.n < 0 ? 'late' : 'soon'}" data-act="vac-go" data-p="${esc(a.p)}">💉 <span><strong>${esc(a.p)}: ${esc(a.title)}</strong> ${a.n < 0 ? `está vencida desde ${vacBr(a.due)}` : a.n === 0 ? 'vence hoje' : `vence em ${a.n} ${a.n === 1 ? 'dia' : 'dias'} (${vacBr(a.due)})`}</span></button>`).join('');
+}
+function vacHtml() {
+  if (!MD_PETS[mdWho]) return '';
+  const latest = vacLatest();
+  const core = VAC_CORE.map(([name, , sug]) => {
+    const e = latest.get(name), due = e ? vacDue(e.book) : '';
+    return `<div class="vac-core-row"><span class="vac-core-name"><strong>${esc(name)}</strong><small>${e ? `Última: ${esc(vacBr(e.book.date))} · vence em ${esc(vacBr(due))}` : 'Nenhuma aplicação anotada'}</small></span>${e ? vacTag(due) : '<span class="vac-tag none">Falta anotar</span>'}<button class="btn" data-act="vac-new" data-t="${esc(sug)}">+ Anotar</button></div>`;
+  }).join('');
+  const all = Object.values(vacLoad()).filter((e) => e && e.book).sort((a, b) => String(b.book.date || '').localeCompare(String(a.book.date || '')) || (b.addedAt || 0) - (a.addedAt || 0));
+  const row = (e) => {
+    const b = e.book, nx = String(b.next || '').replace(/-/g, '');
+    const end = b.next ? vacIso(new Date(new Date(b.next + 'T12:00').getTime() + 864e5)).replace(/-/g, '') : '';
+    const cal = b.next ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`💉 Reforço: ${b.title} (${mdWho})`)}&details=${encodeURIComponent([b.vet, b.note].filter(Boolean).join('\n'))}&dates=${nx}/${end}` : '';
+    return `<div class="mt-card vac-row" data-id="${esc(b.id)}">
+      <span class="md-thumb md-ph" aria-hidden="true">💉</span>
+      <div class="mt-body">
+        <strong>${esc(b.title)}</strong>
+        <small>📅 Aplicada em ${esc(vacBr(b.date)) || '—'}${b.next ? ` · Reforço: ${esc(vacBr(b.next))}` : ''}</small>
+        ${(latest.get(vacGroup(b.title)) || e).book.id === b.id ? vacTag(vacDue(b)) : '<span class="vac-tag done">Reforço já feito</span>'}
+        ${b.vet || b.lot ? `<small>${[b.vet && `🩺 ${esc(b.vet)}`, b.lot && `Lote: ${esc(b.lot)}`].filter(Boolean).join(' · ')}</small>` : ''}
+        ${b.note ? `<p class="mt-note">${esc(b.note).replace(/\n/g, '<br>')}</p>` : ''}
+      </div>
+      <span class="md-side"><button class="mt-edit" data-act="vac-edit" aria-label="Editar vacina" title="Editar">✎</button>${cal ? `<a class="mt-edit md-link" href="${esc(cal)}" target="_blank" rel="noopener" aria-label="Pôr o reforço na agenda" title="Pôr o reforço na agenda">🔔</a>` : ''}</span>
+    </div>`;
+  };
+  return `<div class="vac-box"><div class="x-head"><h3 class="md-rx-title">💉 Cartão de vacinas de ${esc(mdWho)}</h3><button class="btn" data-act="vac-new">+ Nova vacina</button></div>
+    <div class="vac-core"><p class="vac-core-title">Vacinas fundamentais</p>${core}<p class="muted small">Referência geral para cães adultos: uma dose por ano de cada. Filhotes tomam a polivalente em três doses. Confirme o calendário com o veterinário.</p></div>
+    ${all.length ? `<div class="mt-list">${all.map(row).join('')}</div>` : `<p class="muted small">Nenhuma vacina anotada ainda. Toque em “+ Nova vacina” para começar o cartão.</p>`}</div>`;
+}
+function vacForm(id, sug) {
+  const e = id ? vacLoad()[id] : null, b = e ? e.book : { title: sug || '' };
+  const d = $('#xdlg');
+  d.dataset.editing = '1';
+  d.innerHTML = `<div class="x-box" data-id="${esc(id || '')}">
+    <button class="close" data-act="close" aria-label="Fechar">✕</button>
+    <h2>${id ? 'Editar vacina' : 'Nova vacina'} · ${esc(mdWho)}</h2>
+    <label class="field">Vacina<input id="vcF-title" type="text" maxlength="100" value="${esc(b.title || '')}" placeholder="Ex.: V10, Antirrábica" list="vcSug" autocomplete="off"></label>
+    <datalist id="vcSug">${VAC_SUG.map((n) => `<option value="${esc(n)}"></option>`).join('')}</datalist>
+    <div class="x-cols">
+      <label class="field">Data da aplicação<input id="vcF-date" type="date" value="${esc(b.date || (id ? '' : vacIso(new Date())))}"></label>
+      <label class="field">Próximo reforço <small>opcional</small><input id="vcF-next" type="date" value="${esc(b.next || '')}"></label>
+    </div>
+    <div class="vac-plus"><span class="muted small">Reforço em:</span><button class="btn" data-act="vac-plus" data-d="21">21 dias</button><button class="btn" data-act="vac-plus" data-d="30">30 dias</button><button class="btn" data-act="vac-plus" data-d="365">1 ano</button></div>
+    <label class="field">Veterinário ou clínica <small>opcional</small><input id="vcF-vet" type="text" maxlength="100" value="${esc(b.vet || '')}"></label>
+    <label class="field">Lote ou fabricante <small>opcional</small><input id="vcF-lot" type="text" maxlength="80" value="${esc(b.lot || '')}" placeholder="Como está na etiqueta do cartão"></label>
+    <label class="field">Observações <small>opcional</small><textarea id="vcF-note" rows="2" maxlength="500">${esc(b.note || '')}</textarea></label>
+    <div class="pick-actions">${id ? '<button class="btn" data-act="vac-del">🗑 Excluir</button>' : ''}<button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="vac-save">Salvar</button></div>
+  </div>`;
+  if (!d.open) openDlg(d);
+}
+function vacPlus(days) {
+  const base = $('#vcF-date').value;
+  if (!base) { toast('Preencha primeiro a data da aplicação.'); return; }
+  const dt = new Date(base + 'T12:00');
+  if (days === 365) dt.setFullYear(dt.getFullYear() + 1); else dt.setDate(dt.getDate() + days);
+  $('#vcF-next').value = vacIso(dt);
+}
+function vacSaveForm(id) {
+  const title = $('#vcF-title').value.trim(), date = $('#vcF-date').value || '', next = $('#vcF-next').value || '';
+  if (!title) { toast('Escreva o nome da vacina.'); return; }
+  if (!date) { toast('Preencha a data da aplicação.'); return; }
+  if (next && next < date) { toast('O reforço não pode ser antes da aplicação.'); return; }
+  const all = vacLoad(), now = Date.now(), nid = id || xId('vc'), old = all[nid] || { addedAt: now };
+  all[nid] = { ...old, updatedAt: now, book: { id: nid, kind: 'vac', title, date, next, vet: $('#vcF-vet').value.trim(), lot: $('#vcF-lot').value.trim(), note: $('#vcF-note').value.trim() } };
+  if (!vacSave(all)) return;
+  renderMeds(); vacBanner();
+  $('#xdlg').close();
+  toast('Vacina salva');
 }
 /* Horários e lembretes */
 const MD_REPS = { dia: ['Todo dia', 'FREQ=DAILY'], alt: ['Dia sim, dia não', 'FREQ=DAILY;INTERVAL=2'], sem: ['Uma vez por semana', 'FREQ=WEEKLY'], mes: ['Uma vez por mês', 'FREQ=MONTHLY'] };
@@ -1191,6 +1316,21 @@ function rxReviewSave() {
       toast('Receita excluída');
       break;
     }
+    case 'vac-new': vacForm('', el.dataset.t); break;
+    case 'vac-go': mdWho = el.dataset.p; try { localStorage.setItem(MD_WHO_KEY, mdWho); } catch { /* só não lembra */ } openArea('medicamentos'); setTimeout(() => { const v = $('.vac-box'); if (v) v.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 600); break;
+    case 'vac-edit': vacForm(id); break;
+    case 'vac-plus': vacPlus(Number(el.dataset.d)); break;
+    case 'vac-save': vacSaveForm(id); break;
+    case 'vac-del': {
+      const all = vacLoad();
+      if (!all[id] || !confirm(`Excluir a vacina “${all[id].book.title}” do cartão?`)) break;
+      delete all[id];
+      vacSave(all);
+      $('#xdlg').close();
+      renderMeds(); vacBanner();
+      toast('Vacina excluída');
+      break;
+    }
     case 'md-new': medForm(''); break;
     case 'md-find': mdFindUi(); break;
     case 'md-pick': mdPick(Number(el.dataset.i)); break;
@@ -1251,8 +1391,11 @@ $('#xdlg').addEventListener('close', () => { rcDraft = null; delete $('#xdlg').d
   const sp = switchProfile;
   switchProfile = function (p) { sp(p); if (area) { $('#brandSub').textContent = `${AREAS[area].icon} ${AREAS[area].name}`; renderArea(); } }; // eslint-disable-line no-global-assign
   const sr = window.moemaSyncRefresh;
-  window.moemaSyncRefresh = (keys, extras) => { sr(keys, extras); if (area && keys.some((k) => k === xKey(area))) renderArea(); if (area === 'medicamentos' && keys.some((k) => (k.startsWith('moema.lista.v1.medicamentos.') || k.startsWith('moema.lista.v1.medreceitas.')))) renderMeds(); if (area === 'drinks' && keys.some((k) => k === xKey('bar'))) barRefresh(); if ((area === 'drinks' || area === 'receitas') && keys.some((k) => k === xKey(rcFavStore()))) renderRecipes(); };
+  window.moemaSyncRefresh = (keys, extras) => { sr(keys, extras); if (area && keys.some((k) => k === xKey(area))) renderArea(); if (area === 'medicamentos' && keys.some((k) => (k.startsWith('moema.lista.v1.medicamentos.') || k.startsWith('moema.lista.v1.medreceitas.') || k.startsWith('moema.lista.v1.vacinas.')))) renderMeds(); if (keys.some((k) => k.startsWith('moema.lista.v1.vacinas.'))) vacBanner(); if (area === 'drinks' && keys.some((k) => k === xKey('bar'))) barRefresh(); if ((area === 'drinks' || area === 'receitas') && keys.some((k) => k === xKey(rcFavStore()))) renderRecipes(); };
 }
+// Aviso de vacina vencida na abertura
+{ const sh = showHome; showHome = function () { sh(); vacBanner(); }; } // eslint-disable-line no-global-assign
+vacBanner();
 // Recarregou dentro de uma área: volta para ela
 if (pendingArea) { const a = pendingArea; pendingArea = ''; openArea(a, true); }
 
