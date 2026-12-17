@@ -524,6 +524,7 @@ function barSave(id) {
 }
 
 /* ---------- Metas livres ---------- */
+const MT_CATS = { 'Estudos e profissão': '🎓', 'Família e relacionamentos': '💛', 'Saúde e desenvolvimento pessoal': '🌱', 'Experiências e viagens': '✈️', 'Conquistas materiais': '💰' };
 function renderGoalsX() {
   const all = Object.values(xLoad('metas')).filter((e) => e && e.book);
   $('#mtTitle').textContent = `Metas de ${profile}`;
@@ -531,14 +532,25 @@ function renderGoalsX() {
   $('#mtSummary').textContent = all.length ? `${done} de ${all.length} ${all.length === 1 ? 'meta concluída' : 'metas concluídas'}` : '';
   const today = new Date().toISOString().slice(0, 10);
   all.sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || String(a.book.deadline || '9999').localeCompare(String(b.book.deadline || '9999')) || (a.addedAt || 0) - (b.addedAt || 0));
+  const mtOrder = [...Object.keys(MT_CATS), ''], mtIdx = (e) => { const i = mtOrder.indexOf(e.book.cat || ''); return i < 0 ? mtOrder.length : i; };
+  const grouped = all.some((e) => e.book.cat);
+  if (grouped) all.sort((a, b) => mtIdx(a) - mtIdx(b)); // a ordenação é estável: dentro da área vale a ordem de cima
+  let lastCat = null;
   $('#mtList').innerHTML = all.map((e) => {
+    let head = '';
+    if (grouped && (e.book.cat || '') !== lastCat) {
+      lastCat = e.book.cat || '';
+      const inCat = all.filter((x) => (x.book.cat || '') === lastCat);
+      head = `<h3 class="mt-group">${lastCat ? `${MT_CATS[lastCat] || '🎯'} ${esc(lastCat)}` : '🎯 Outras metas'}<small>${inCat.filter((x) => x.done).length} de ${inCat.length}</small></h3>`;
+    }
     const b = e.book, t = Number(b.target) || 0, cur = Number(e.cur) || 0, pct = t ? Math.max(0, Math.min(100, Math.round((cur / t) * 100))) : 0;
     const dl = b.deadline ? b.deadline.split('-').reverse().join('/') : '';
     const late = b.deadline && !e.done && b.deadline < today;
-    return `<div class="mt-card ${e.done ? 'done' : ''}" data-id="${esc(b.id)}">
+    return `${head}<div class="mt-card ${e.done ? 'done' : ''}" data-id="${esc(b.id)}">
       <button class="mt-check" data-act="mt-done" aria-label="${e.done ? 'Desmarcar meta concluída' : 'Marcar meta como concluída'}" title="${e.done ? 'Concluída (toque para desmarcar)' : 'Marcar como concluída'}">${e.done ? '✓' : ''}</button>
       <div class="mt-body">
         <strong>${esc(b.title)}</strong>
+        ${b.note ? `<p class="mt-note">${esc(b.note).replace(/\n/g, '<br>')}</p>` : ''}
         ${dl ? `<small class="${late ? 'late' : ''}">📅 até ${dl}${late ? ' (prazo vencido)' : ''}</small>` : ''}
         ${t ? `<div class="mt-bar"><i style="width:${pct}%"></i></div>
         <div class="mt-prog"><span>${xFmt(cur)} de ${xFmt(t)}${b.unit ? ' ' + esc(b.unit) : ''} · ${pct}%</span>
@@ -560,6 +572,8 @@ function goalForm(id) {
     <button class="close" data-act="close" aria-label="Fechar">✕</button>
     <h2>${id ? 'Editar meta' : 'Nova meta'}</h2>
     <label class="field">Qual é a meta?<input id="mtF-title" type="text" maxlength="140" value="${esc(b.title || '')}" placeholder="Ex.: Ler 20 livros este ano"></label>
+    <label class="field">Área <small>opcional</small><select id="mtF-cat"><option value="">Sem área</option>${Object.keys(MT_CATS).map((c) => `<option value="${esc(c)}"${b.cat === c ? ' selected' : ''}>${MT_CATS[c]} ${esc(c)}</option>`).join('')}</select></label>
+    <label class="field">Detalhes <small>opcional</small><textarea id="mtF-note" rows="3" maxlength="800" placeholder="Passos, lembretes, o que faz parte da meta…">${esc(b.note || '')}</textarea></label>
     <div class="x-cols">
       <label class="field">Quantidade para alcançar <small>opcional</small><input id="mtF-target" type="text" inputmode="decimal" value="${b.target ? xFmt(b.target) : ''}" placeholder="Ex.: 20"></label>
       <label class="field">Unidade <small>opcional</small><input id="mtF-unit" type="text" maxlength="20" value="${esc(b.unit || '')}" placeholder="livros, km, R$…"></label>
@@ -576,7 +590,7 @@ function goalSave(id) {
   if (!title) { toast('Escreva a meta.'); $('#mtF-title').focus(); return; }
   const all = xLoad('metas'), now = Date.now(), nid = id || xId('mt'), old = all[nid] || { addedAt: now };
   const target = Math.max(0, xNum($('#mtF-target').value) || 0), cur = Math.max(0, xNum($('#mtF-cur').value) || 0);
-  const e = { ...old, book: { id: nid, kind: 'goal', title, target, unit: $('#mtF-unit').value.trim(), deadline: $('#mtF-deadline').value || '' }, cur, updatedAt: now };
+  const e = { ...old, book: { id: nid, kind: 'goal', title, cat: $('#mtF-cat').value, note: $('#mtF-note').value.trim(), target, unit: $('#mtF-unit').value.trim(), deadline: $('#mtF-deadline').value || '' }, cur, updatedAt: now };
   if (target && cur >= target && !e.done) { e.done = true; e.doneAt = now; }
   all[nid] = e;
   if (!xSave('metas', all)) return;
