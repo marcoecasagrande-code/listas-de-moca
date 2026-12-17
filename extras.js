@@ -675,6 +675,8 @@ function xToday() { const n = new Date(); return new Date(n.getTime() - n.getTim
 const MD_PEOPLE = ['Marco', 'Moema', 'Alice', 'Cyndi', 'Zelda'];
 const MD_PETS = { Cyndi: '🐶', Zelda: '🐶' }; // as duas são cachorras
 const mdIcon = (p) => (MD_PETS[p] ? MD_PETS[p] + ' ' : '');
+// Miniatura ao lado do nome: a foto guardada (a mesma dos perfis) ou, sem foto, o símbolo
+const mdAvatar = (p) => { const src = localStorage.getItem('moema.foto.' + p) || ''; return src.startsWith('data:image/') ? `<img class="md-ava" src="${esc(src)}" alt="">` : mdIcon(p); };
 const MD_WHO_KEY = 'moema.ui.medPessoa';
 let mdWho = MD_PEOPLE.includes(localStorage.getItem(MD_WHO_KEY)) ? localStorage.getItem(MD_WHO_KEY) : (MD_PEOPLE.includes(profile) ? profile : MD_PEOPLE[0]);
 const mdKey = (p = mdWho) => `moema.lista.v1.medicamentos.${p}`;
@@ -687,7 +689,7 @@ function renderMeds() {
   $('#mdTitle').textContent = `Medicamentos de ${mdIcon(mdWho)}${mdWho}`;
   $('#mdPeople').innerHTML = MD_PEOPLE.map((p) => {
     const n = Object.values(mdLoad(p)).filter((e) => e && e.book).length;
-    return `<button class="chip ${p === mdWho ? 'on' : ''}" data-act="md-who" data-p="${esc(p)}">${mdIcon(p)}${esc(p)}${n ? ` (${n})` : ''}</button>`;
+    return `<button class="chip ${p === mdWho ? 'on' : ''}" data-act="md-who" data-p="${esc(p)}">${mdAvatar(p)}${esc(p)}${n ? ` (${n})` : ''}</button>`;
   }).join('');
   const all = Object.values(mdLoad()).filter((e) => e && e.book)
     .sort((a, b) => String(a.book.title).localeCompare(String(b.book.title), 'pt'));

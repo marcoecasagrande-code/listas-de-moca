@@ -750,3 +750,7 @@ body[data-area="medicamentos"] #profiles { display: none !important; }
 .md-photo-row, .md-photo-row:has(#mdF-prev:empty) { display: flex; flex-wrap: wrap; }
 .md-photo-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 #mdF-pcands:empty { display: none; }
+
+/* Medicamentos: miniatura ao lado do nome */
+.md-people .chip { display: inline-flex; align-items: center; gap: 7px; }
+.md-ava { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; flex: none; }
