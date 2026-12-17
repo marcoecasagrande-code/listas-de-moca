@@ -421,7 +421,7 @@ function barCheckHtml(b) {
 }
 const barSearching = new Set(); // garrafas com a busca de foto em andamento
 function barView() {
-  const d = $('#xdlg'), all = barAll().sort((a, b) => (favs.has(b.book.id) ? 1 : 0) - (favs.has(a.book.id) ? 1 : 0) || String(a.book.title).localeCompare(String(b.book.title), 'pt'));
+  const d = $('#xdlg'), all = barAll().sort((a, b) => String(a.book.title).localeCompare(String(b.book.title), 'pt'));
   const have = all.filter((e) => e.have !== false), out = all.filter((e) => e.have === false);
   const row = (e) => {
     const b = e.book;
