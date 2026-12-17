@@ -800,13 +800,13 @@ body[data-area="medicamentos"] #profiles { display: none !important; }
 /* Botão "cartão de vacinas" (pets): desenho de traço, folha com check e seringa; abre a janela do cartão */
 #view-medicamentos .x-head .section-title { flex: 1 1 0; min-width: 0; }
 #view-medicamentos .x-head > .btn { order: 2; }
-.vac-btn { order: 3; flex: none; position: relative; display: grid; justify-items: center; gap: 0; width: 76px; padding: 7px 5px 6px; border: 1px solid rgba(255, 255, 255, .28); border-radius: 16px; cursor: pointer; font-family: inherit;
+.vac-btn { order: 3; flex: none; position: relative; display: grid; justify-items: center; gap: 0; width: 80px; padding: 7px 4px 6px; border: 1px solid rgba(255, 255, 255, .28); border-radius: 16px; cursor: pointer; font-family: inherit;
   background: #1f3d34; color: #fff; box-shadow: 0 6px 16px rgba(0, 0, 0, .35); transition: transform .18s, box-shadow .18s; }
 .vac-btn:hover, .vac-btn:focus-visible { transform: translateY(-2px) scale(1.04); box-shadow: 0 10px 22px rgba(0, 0, 0, .45); }
 .vac-btn:active { transform: scale(.96); }
 .vac-btn-svg { width: 44px; height: 44px; display: block; }
 .vac-btn-fill { fill: #1f3d34; }
-.vac-btn-cap { font: 700 10px/1.2 var(--sans, system-ui, sans-serif); letter-spacing: .04em; text-transform: uppercase; }
+.vac-btn-cap { margin-top: 2px; font: 700 9px/1.25 var(--sans, system-ui, sans-serif); letter-spacing: .02em; text-transform: uppercase; text-align: center; }
 .vac-btn-st { margin-top: 3px; padding: 0 6px; border-radius: 999px; font: 700 9.5px/1.6 var(--sans, system-ui, sans-serif); font-style: normal; white-space: nowrap; }
 .vac-btn-st.ok { background: rgba(255, 255, 255, .22); color: #fff; }
 .vac-btn-st.soon { background: #f6e2b3; color: #7a5200; }
@@ -814,4 +814,8 @@ body[data-area="medicamentos"] #profiles { display: none !important; }
 .vac-btn-st.none { background: rgba(255, 255, 255, .22); color: #fff; }
 @media (max-width: 640px) { #view-medicamentos .x-head > .btn { order: 4; flex: 1 1 100%; } }
 .vac-dlg .vac-box { margin: 0; padding: 0; border: 0; }
-.vac-dlg .x-head { padding-right: 44px; margin-bottom: 0; }
+.vac-dlg .x-head { padding-right: 44px; margin-bottom: 0; }.vac-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.vac-face { flex: none; width: 56px; height: 56px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold, #d9a441); box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+.vac-face-ph { display: grid; place-items: center; background: var(--paper); font-size: 30px; }
+.vac-who .md-rx-title { display: grid; }
+.vac-who .md-rx-title small { font: 700 20px/1.2 Georgia, 'Times New Roman', serif; }

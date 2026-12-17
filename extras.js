@@ -798,16 +798,18 @@ function vacBtnPaint() {
   const al = vacAlerts().filter((a) => a.p === mdWho), late = al.filter((a) => a.n < 0).length, latest = vacLatest();
   const miss = VAC_CORE.filter((c) => !latest.get(c[0])).length;
   const st = late ? ['late', `⚠ ${late} ${late === 1 ? 'vencida' : 'vencidas'}`] : miss ? ['none', `${miss} a anotar`] : al.length ? ['soon', 'Vence em breve'] : ['ok', '✓ Em dia'];
-  b.title = `Abrir o cartão de vacinas de ${mdWho}`;
-  b.setAttribute('aria-label', `Cartão de vacinas de ${mdWho}: ${st[1].replace(/[⚠✓] /, '')}`);
+  b.title = `Abrir vacinas e vermífugos de ${mdWho}`;
+  b.setAttribute('aria-label', `Vacinas e vermífugos de ${mdWho}: ${st[1].replace(/[⚠✓] /, '')}`);
   b.innerHTML = `<svg class="vac-btn-svg" viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
       <path d="M22 50H18a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4h28a4 4 0 0 1 4 4v36a4 4 0 0 1-4 4h-2"/><path d="M18.5 9.5v34"/>
       <path d="M23 14h21M23 20h21M23 26h21M23 32h13"/>
       <circle class="vac-btn-fill" cx="43" cy="35" r="6.5"/><path d="M40 35l2.2 2.2 4-4.4"/>
       <rect class="vac-btn-fill" x="21" y="45" width="23" height="10" rx="1.5"/><path d="M27 45v4M32 45v4M37 45v4"/>
       <path d="M21 50h-8M13 44.5v11M44 47.5h3v5h-3M47 50h11"/>
-    </svg><span class="vac-btn-cap">Vacinas</span><em class="vac-btn-st ${st[0]}">${st[1]}</em>`;
+    </svg><span class="vac-btn-cap">Vacinas e vermífugos</span><em class="vac-btn-st ${st[0]}">${st[1]}</em>`;
 }
+// Rosto do pet no alto do cartão: a foto guardada ou, sem foto, o símbolo
+const vacFace = () => { const src = localStorage.getItem('moema.foto.' + mdWho) || ''; return src.startsWith('data:image/') ? `<img class="vac-face" src="${esc(src)}" alt="Foto de ${esc(mdWho)}">` : `<span class="vac-face vac-face-ph" aria-hidden="true">${MD_PETS[mdWho] || '🐾'}</span>`; };
 function vacView() {
   if (!MD_PETS[mdWho]) return;
   const d = $('#xdlg');
@@ -839,9 +841,9 @@ function vacHtml() {
       <span class="md-side"><button class="mt-edit" data-act="vac-edit" aria-label="Editar vacina" title="Editar">✎</button>${cal ? `<a class="mt-edit md-link" href="${esc(cal)}" target="_blank" rel="noopener" aria-label="Pôr o reforço na agenda" title="Pôr o reforço na agenda">🔔</a>` : ''}</span>
     </div>`;
   };
-  return `<div class="vac-box"><div class="x-head"><h3 class="md-rx-title">💉 Cartão de vacinas de ${esc(mdWho)}</h3><button class="btn" data-act="vac-new">+ Nova vacina</button></div>
+  return `<div class="vac-box"><div class="x-head"><span class="vac-who">${vacFace()}<h3 class="md-rx-title">Vacinas e vermífugos<small>de ${esc(mdWho)}</small></h3></span><button class="btn" data-act="vac-new">+ Anotar</button></div>
     <div class="vac-core"><p class="vac-core-title">Vacinas fundamentais</p>${core}<p class="muted small">Referência geral para cães adultos: uma dose por ano de cada. Filhotes tomam a polivalente em três doses. Confirme o calendário com o veterinário.</p></div>
-    ${all.length ? `<div class="mt-list">${all.map(row).join('')}</div>` : `<p class="muted small">Nenhuma vacina anotada ainda. Toque em “+ Nova vacina” para começar o cartão.</p>`}</div>`;
+    ${all.length ? `<div class="mt-list">${all.map(row).join('')}</div>` : `<p class="muted small">Nada anotado ainda. Toque em “+ Anotar” para registrar uma vacina ou um vermífugo.</p>`}</div>`;
 }
 function vacForm(id, sug) {
   const e = id ? vacLoad()[id] : null, b = e ? e.book : { title: sug || '' };
@@ -849,12 +851,12 @@ function vacForm(id, sug) {
   d.dataset.editing = '1';
   d.innerHTML = `<div class="x-box" data-id="${esc(id || '')}">
     <button class="close" data-act="close" aria-label="Fechar">✕</button>
-    <h2>${id ? 'Editar vacina' : 'Nova vacina'} · ${esc(mdWho)}</h2>
-    <label class="field">Vacina<input id="vcF-title" type="text" maxlength="100" value="${esc(b.title || '')}" placeholder="Ex.: V10, Antirrábica" list="vcSug" autocomplete="off"></label>
+    <h2>${id ? 'Editar' : 'Anotar'} vacina ou vermífugo · ${esc(mdWho)}</h2>
+    <label class="field">Vacina ou vermífugo<input id="vcF-title" type="text" maxlength="100" value="${esc(b.title || '')}" placeholder="Ex.: V10, Antirrábica, Vermífugo" list="vcSug" autocomplete="off"></label>
     <datalist id="vcSug">${VAC_SUG.map((n) => `<option value="${esc(n)}"></option>`).join('')}</datalist>
     <div class="x-cols">
       <label class="field">Data da aplicação<input id="vcF-date" type="date" value="${esc(b.date || (id ? '' : vacIso(new Date())))}"></label>
-      <label class="field">Próximo reforço <small>opcional</small><input id="vcF-next" type="date" value="${esc(b.next || '')}"></label>
+      <label class="field">Próxima dose <small>opcional</small><input id="vcF-next" type="date" value="${esc(b.next || '')}"></label>
     </div>
     <div class="vac-plus"><span class="muted small">Reforço em:</span><button class="btn" data-act="vac-plus" data-d="21">21 dias</button><button class="btn" data-act="vac-plus" data-d="30">30 dias</button><button class="btn" data-act="vac-plus" data-d="365">1 ano</button></div>
     <label class="field">Veterinário ou clínica <small>opcional</small><input id="vcF-vet" type="text" maxlength="100" value="${esc(b.vet || '')}"></label>
@@ -873,7 +875,7 @@ function vacPlus(days) {
 }
 function vacSaveForm(id) {
   const title = $('#vcF-title').value.trim(), date = $('#vcF-date').value || '', next = $('#vcF-next').value || '';
-  if (!title) { toast('Escreva o nome da vacina.'); return; }
+  if (!title) { toast('Escreva o nome da vacina ou do vermífugo.'); return; }
   if (!date) { toast('Preencha a data da aplicação.'); return; }
   if (next && next < date) { toast('O reforço não pode ser antes da aplicação.'); return; }
   const all = vacLoad(), now = Date.now(), nid = id || xId('vc'), old = all[nid] || { addedAt: now };
