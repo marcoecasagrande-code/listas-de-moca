@@ -831,3 +831,16 @@ body[data-area="medicamentos"] #profiles { display: none !important; }
 .bar-add .bar-cam { padding-left: 12px; padding-right: 12px; font-size: 18px; flex: 0 0 auto; }
 .bar-box > * { min-width: 0; }
 .bar-add input { width: 0; }
+
+/* v86: janelas cabem na largura do celular e rolam so na vertical */
+.modal { max-width: calc(100vw - 16px); max-height: calc(100vh - 32px); max-height: calc(100dvh - 24px); overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; box-sizing: border-box; }
+.x-box { grid-template-columns: minmax(0, 1fr); max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
+.x-box > *, .x-cols > *, .rx-item > * { min-width: 0; max-width: 100%; }
+.x-box .field select, .x-box select, .x-box input, .x-box textarea { max-width: 100%; box-sizing: border-box; }
+.x-box fieldset { min-inline-size: 0; }
+.x-box img { max-width: 100%; }
+.x-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 640px) { .x-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 380px) { .rx-item .x-cols { grid-template-columns: minmax(0, 1fr); } }
+@media (pointer: coarse) { .modal input, .modal select, .modal textarea { font-size: 16px; } }.x-box .rc-tagpick label { position: relative; }
+.x-box .rc-tagpick input { width: 1px; height: 1px; left: 0; top: 0; margin: 0; }
