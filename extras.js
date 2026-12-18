@@ -983,7 +983,7 @@ function mdRxPick(id) {
     img.onerror = () => { URL.revokeObjectURL(url); toast('Não consegui abrir essa foto.'); };
     img.src = url;
   };
-  inp.click();
+  photoSource(inp);
 }
 function mdRxView(id) {
   const e = mdLoad()[id], d = $('#xdlg');
@@ -1020,7 +1020,7 @@ function medForm(id) {
     <label class="field">Nome do medicamento<input id="mdF-title" type="text" maxlength="120" value="${esc(b.title || '')}" placeholder="Ex.: Dorflex, Losartana 50mg"></label>
     <div class="md-find"><button class="btn" data-act="md-find">🔎 Procurar dosagem e foto</button><span id="mdF-status" class="muted small"></span></div>
     <div id="mdF-cands" class="md-cands"></div>
-    <div class="md-photo-row"><span id="mdF-prev"></span><span class="md-photo-btns"><button class="btn" data-act="md-photo-find">🔎 Procurar foto</button><button class="btn" data-act="md-photo-own">📷 Usar minha foto</button><button class="btn" id="mdF-photoDel" data-act="md-photo-del" hidden>Tirar foto</button></span></div>
+    <div class="md-photo-row"><span id="mdF-prev"></span><span class="md-photo-btns"><button class="btn" data-act="md-photo-find">🔎 Procurar foto</button><button class="btn" data-act="md-photo-own">📷 Usar minha foto</button><button class="btn" id="mdF-photoDel" data-act="md-photo-del" hidden>Remover foto</button></span></div>
     <div id="mdF-pcands" class="bar-cands"></div>
     <input id="mdF-photo" type="hidden" value="${esc(b.photo || '')}"><input id="mdF-link" type="hidden" value="${esc(b.link || '')}">
     <label class="field">Dosagem e apresentação <small>da caixa</small><input id="mdF-pres" type="text" maxlength="140" value="${esc(b.pres || '')}" placeholder="Ex.: 50mg, caixa com 30 comprimidos"></label>
@@ -1075,7 +1075,7 @@ function mdPhotoOwn() {
     img.onerror = () => { URL.revokeObjectURL(url); toast('Não consegui abrir essa foto.'); };
     img.src = url;
   };
-  inp.click();
+  photoSource(inp);
 }
 function mdPaintPhoto() {
   const u = mdPhotoOk($('#mdF-photo').value);
@@ -1303,7 +1303,7 @@ function rxReviewSave() {
     case 'rc-edit': recipeForm(id); break;
     case 'rc-cancel': rcDraft = null; recipeView(id); break;
     case 'rc-save': recipeSave(); break;
-    case 'rc-photo': $('#rcPhotoInput').click(); break;
+    case 'rc-photo': photoSource($('#rcPhotoInput')); break;
     case 'rc-import': recipeImport(); break;
     case 'rc-photo-del': if (rcDraft) { rcDraft.photo = ''; paintDraftPhoto(); } break;
     case 'rc-del': {
@@ -1349,7 +1349,7 @@ function rxReviewSave() {
       toast('Foto da receita tirada');
       break;
     }
-    case 'rx-new': { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.onchange = () => rxAdd(inp.files[0]); inp.click(); break; }
+    case 'rx-new': { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.onchange = () => rxAdd(inp.files[0]); photoSource(inp); break; }
     case 'rx-open': rxOpen(id); break;
     case 'rx-read': rxRead(id); break;
     case 'rx-read-save': rxReviewSave(); break;

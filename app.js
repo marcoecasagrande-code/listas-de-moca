@@ -948,11 +948,34 @@ $('#profiles').addEventListener('pointerdown', (ev) => {
   }, 3000);
   hold = h;
 });
+// Foto: no celular pergunta se vem da galeria ou da câmera
+function photoSource(inp) {
+  if (!matchMedia('(pointer: coarse)').matches) { inp.removeAttribute('capture'); inp.click(); return; }
+  let d = document.getElementById('srcDlg');
+  if (!d) {
+    d = document.createElement('dialog'); d.id = 'srcDlg'; d.className = 'modal src-dlg';
+    document.body.appendChild(d);
+    d.addEventListener('click', (ev) => {
+      if (ev.target === d) { d.close(); return; }
+      const b = ev.target.closest('[data-src]');
+      if (!b) return;
+      const i = d._inp, s = b.dataset.src;
+      d.close();
+      if (s === 'cam') i.setAttribute('capture', 'environment');
+      else if (s === 'gal') i.removeAttribute('capture');
+      else return;
+      i.click();
+    });
+  }
+  d._inp = inp;
+  d.innerHTML = '<div class="x-box src-box"><h2>De onde vem a foto?</h2><div class="src-btns"><button class="btn primary" data-src="gal">🖼️ Escolher da galeria</button><button class="btn primary" data-src="cam">📷 Tirar foto agora</button></div><div class="pick-actions"><button class="btn" data-src="no">Cancelar</button></div></div>';
+  d.showModal();
+}
 $('#profiles').addEventListener('pointermove', (ev) => {
   if (hold && Math.hypot(ev.clientX - hold.x, ev.clientY - hold.y) > 14) cancelHold();
 });
 $('#profiles').addEventListener('pointerup', () => {
-  if (hold && hold.armed) { photoTarget = hold.p; cancelHold(); $('#photoInput').click(); }
+  if (hold && hold.armed) { photoTarget = hold.p; cancelHold(); photoSource($('#photoInput')); }
   else cancelHold();
 });
 $('#profiles').addEventListener('pointercancel', cancelHold);

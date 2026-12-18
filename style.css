@@ -821,3 +821,9 @@ body[data-area="medicamentos"] #profiles { display: none !important; }
 .vac-who .md-rx-title small { font: 700 20px/1.2 Georgia, 'Times New Roman', serif; }
 .vac-due { display: block; font-size: 14px; color: var(--ink); }
 .vac-hint { margin: -4px 0 8px; }
+
+/* Foto: galeria ou câmera */
+.src-dlg { width: min(360px, calc(100vw - 24px)); }
+.src-box h2 { margin-right: 0; font-size: 20px; }
+.src-btns { display: grid; gap: 10px; }
+.src-btns .btn { padding: 14px 12px; font-size: 16px; }
