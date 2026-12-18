@@ -211,7 +211,7 @@ function recipeForm(id) {
     <div class="field">Foto
       <div class="rc-photo-row"><span id="rcF-prev"></span>
         <button class="btn" type="button" data-act="rc-photo">📷 Escolher foto</button>
-        <button class="btn ghost" type="button" data-act="rc-photo-del" id="rcF-photoDel">Tirar foto</button></div></div>
+        <button class="btn ghost" type="button" data-act="rc-photo-del" id="rcF-photoDel">Remover foto</button></div></div>
     <div class="x-cols">
       <label class="field">${RC.catLabel}<select id="rcF-cat"><option value="">${RC.noCat}</option>${Object.keys(RC_CATS).map((c) => `<option value="${esc(c)}" ${b.cat === c ? 'selected' : ''}>${RC_CATS[c]} ${esc(c)}</option>`).join('')}</select></label>
       <label class="field">Tempo<input id="rcF-time" type="text" maxlength="30" value="${esc(b.time || '')}" placeholder="Ex.: 40 min"></label>
@@ -453,8 +453,8 @@ function barView() {
   d.innerHTML = `<div class="x-box bar-box">
     <button class="close" data-act="close" aria-label="Fechar">✕</button>
     <h2>🍾 Meu bar</h2>
-    <p class="muted small">Cadastre as garrafas que você tem: o app procura a foto e descobre o tipo. Quando uma acabar, toque em “Acabou”.</p>
-    <div class="rc-import-row bar-add"><input id="barF-name" type="text" maxlength="80" placeholder="Comece a digitar: gin, whisky…" aria-label="Nome da garrafa" list="barSug" autocomplete="off"><datalist id="barSug">${BAR_SUGGEST.map((n) => `<option value="${esc(n)}"></option>`).join('')}</datalist><button class="btn primary" type="button" data-act="bar-add">Adicionar</button></div>
+    <p class="muted small">Cadastre as garrafas que você tem: o app procura a foto e descobre o tipo. Para usar a sua foto (galeria ou câmera), toque em 📷. Quando uma acabar, toque em “Acabou”.</p>
+    <div class="rc-import-row bar-add"><input id="barF-name" type="text" maxlength="80" placeholder="Comece a digitar: gin, whisky…" aria-label="Nome da garrafa" list="barSug" autocomplete="off"><datalist id="barSug">${BAR_SUGGEST.map((n) => `<option value="${esc(n)}"></option>`).join('')}</datalist><button class="btn primary" type="button" data-act="bar-add">Adicionar</button><button class="btn bar-cam" type="button" data-act="bar-add-photo" aria-label="Adicionar com a minha foto (galeria ou câmera)" title="Adicionar com a minha foto">📷</button></div>
     <h3>Tenho${have.length ? ` (${have.length})` : ''}</h3>
     ${have.length ? `<div class="bar-list">${have.map(row).join('')}</div>` : '<p class="muted">Nenhuma garrafa cadastrada ainda.</p>'}
     ${out.length ? `<h3>Acabou (${out.length}) <small class="muted">· lista de compras</small></h3><div class="bar-list">${out.map(row).join('')}</div>` : ''}
@@ -502,6 +502,31 @@ async function barAdd() {
   if (found[0]) barChange(id, (e) => { if (!e.book.photo) e.book.photo = found[0]; });
   barRefresh();
 }
+// Garrafa nova já com a foto da pessoa (galeria ou câmera)
+function barAddPhoto() {
+  const box = $('#barF-name'), name = box ? box.value.trim() : '';
+  if (!name) { toast('Escreva o nome da garrafa primeiro.'); if (box) box.focus(); return; }
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = () => {
+    const f = inp.files[0], img = new Image(), url = f ? URL.createObjectURL(f) : '';
+    if (!f) return;
+    img.onload = () => {
+      const k = Math.min(1, 480 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      const all = xLoad('bar'), now = Date.now(), id = xId('bt');
+      all[id] = { addedAt: now, updatedAt: now, have: true, book: { id, kind: 'bottle', title: name, type: barKinds(name)[0] || 'Outra bebida', photo: c.toDataURL('image/jpeg', 0.75) } };
+      if (!xSave('bar', all)) return;
+      barRefresh();
+      toast('Garrafa adicionada com a sua foto');
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); toast('Não consegui abrir essa foto.'); };
+    img.src = url;
+  };
+  photoSource(inp);
+}
 function barForm(id) {
   const e = xLoad('bar')[id];
   if (!e) return;
@@ -516,8 +541,8 @@ function barForm(id) {
     <div class="field">Foto
       <div class="rc-photo-row"><span id="rcF-prev" class="bar-prev"></span>
         <button class="btn" type="button" data-act="bar-find">🔎 Procurar foto</button>
-        <button class="btn" type="button" data-act="rc-photo">📷 Escolher foto</button>
-        <button class="btn ghost" type="button" data-act="rc-photo-del" id="rcF-photoDel">Tirar foto</button></div>
+        <button class="btn" type="button" data-act="rc-photo">📷 Usar minha foto</button>
+        <button class="btn ghost" type="button" data-act="rc-photo-del" id="rcF-photoDel">Remover foto</button></div>
       <div id="barF-cands" class="bar-cands"></div></div>
     <div class="pick-actions"><button class="btn" data-act="bar-del">🗑 Excluir</button><button class="btn" data-act="bar-open">Cancelar</button><button class="btn primary" data-act="bar-save">Salvar</button></div>
   </div>`;
@@ -531,7 +556,7 @@ async function barFindUi() {
   const found = await barFindPhotos(name);
   if (!$('#barF-cands')) return;
   $('#barF-cands').innerHTML = found.length ? '<small class="muted">Toque na foto certa:</small>' + found.map((u) => `<button type="button" class="bar-cand" data-act="bar-pick" data-u="${esc(u)}"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')
-    : '<small class="muted">Não achei foto com esse nome. Tente um nome mais simples ou use “Escolher foto”.</small>';
+    : '<small class="muted">Não achei foto com esse nome. Tente um nome mais simples ou use “📷 Usar minha foto”.</small>';
 }
 function barSave(id) {
   const title = $('#barF-title').value.trim();
@@ -1318,6 +1343,7 @@ function rxReviewSave() {
     }
     case 'bar-open': rcDraft = null; barView(); break;
     case 'bar-add': barAdd(); break;
+    case 'bar-add-photo': barAddPhoto(); break;
     case 'bar-edit': barForm(id); break;
     case 'bar-save': barSave(id); break;
     case 'bar-find': barFindUi(); break;

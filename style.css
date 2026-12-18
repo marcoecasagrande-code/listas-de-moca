@@ -827,3 +827,7 @@ body[data-area="medicamentos"] #profiles { display: none !important; }
 .src-box h2 { margin-right: 0; font-size: 20px; }
 .src-btns { display: grid; gap: 10px; }
 .src-btns .btn { padding: 14px 12px; font-size: 16px; }
+
+.bar-add .bar-cam { padding-left: 12px; padding-right: 12px; font-size: 18px; flex: 0 0 auto; }
+.bar-box > * { min-width: 0; }
+.bar-add input { width: 0; }
