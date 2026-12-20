@@ -9,7 +9,7 @@
   const SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
   const ON_KEY = 'moema.sync.on', WHO_KEY = 'moema.sync.pessoa', META_KEY = 'moema.sync.meta', PEND_KEY = 'moema.sync.fila', OLD_CODE = 'moema.sync.codigo';
   const isList = (k) => k.startsWith('moema.estante.v1.') || k.startsWith('moema.lista.v1.');
-  const isExtra = (k) => k.startsWith('moema.meta.v1.') || k.startsWith('moema.foto.') || k === 'moema.ingressos.vistos';
+  const isExtra = (k) => k.startsWith('moema.meta.v1.') || k.startsWith('moema.foto.') || k === 'moema.ingressos.vistos' || k === 'moema.redacao.vistos';
   // Chaves do Firebase não aceitam . $ # [ ] /  → tudo o que não for letra, número, _ ou - vira ~código~
   const enc = (s) => String(s).replace(/[^A-Za-z0-9_-]/g, (c) => `~${c.codePointAt(0).toString(16)}~`);
   const dec = (s) => String(s).replace(/~([0-9a-f]+)~/g, (_, h) => String.fromCodePoint(parseInt(h, 16)));

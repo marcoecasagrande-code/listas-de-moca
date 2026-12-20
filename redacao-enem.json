@@ -1,0 +1,291 @@
+{
+ "sobre": "Repertórios da redação semanal da Alice (ENEM 2027). Cada item entra sozinho na lista da Alice a partir da data 'desde'.",
+ "items": [
+  {
+   "key": "dilema-redes",
+   "perfil": "Alice",
+   "secao": "filmes",
+   "titulo": "O Dilema das Redes",
+   "autor": "Documentário · Netflix",
+   "ano": "2020",
+   "redacao": "03/02",
+   "desde": "2027-01-28",
+   "tema": "uso excessivo do celular"
+  },
+  {
+   "key": "ilha-flores",
+   "perfil": "Alice",
+   "secao": "filmes",
+   "titulo": "Ilha das Flores",
+   "autor": "Curta de Jorge Furtado (13 min)",
+   "ano": "1989",
+   "redacao": "17/02",
+   "desde": "2027-02-11",
+   "tema": "desperdício de alimentos"
+  },
+  {
+   "key": "intocaveis",
+   "perfil": "Alice",
+   "secao": "filmes",
+   "titulo": "Intocáveis",
+   "autor": "Filme francês",
+   "ano": "2011",
+   "redacao": "24/02",
+   "desde": "2027-02-18",
+   "tema": "inclusão de pessoas com deficiência"
+  },
+  {
+   "key": "privacidade-hackeada",
+   "perfil": "Alice",
+   "secao": "filmes",
+   "titulo": "Privacidade Hackeada",
+   "autor": "Documentário · Netflix",
+   "ano": "2019",
+   "redacao": "03/03",
+   "desde": "2027-02-25",
+   "tema": "fake news"
+  },
+  {
+   "key": "quarto-despejo",
+   "perfil": "Alice",
+   "secao": "livros",
+   "titulo": "Quarto de Despejo",
+   "autor": "Carolina Maria de Jesus",
+   "ano": "1960",
+   "redacao": "31/03",
+   "desde": "2027-02-25",
+   "tema": "fome no Brasil (LIVRO DO MÊS)"
+  },
+  {
+   "key": "lixo-extraordinario",
+   "perfil": "Alice",
+   "secao": "filmes",
+   "titulo": "Lixo Extraordinário",
+   "autor": "Documentário de Vik Muniz",
+   "ano": "2010",
+   "redacao": "24/03",
+   "desde": "2027-03-18",
+   "tema": "descarte do lixo"
+  },
+  {
+   "key": "manual-antirracista",
+   "perfil": "Alice",
+   "secao": "livros",
+   "titulo": "Pequeno Manual Antirracista",
+   "autor": "Djamila Ribeiro",
+   "ano": "2019",
+   "redacao": "07/04",
+   "desde": "2027-04-01",
+   "tema": "racismo"
+  },
+  {
+   "key": "medida-provisoria",
+   "perfil": "Alice",
+   "secao": "filmes",
+   "titulo": "Medida Provisória",
+   "autor": "Filme de Lázaro Ramos",
+   "ano": "2022",
+   "redacao": "07/04",
+   "desde": "2027-04-01",
+   "tema": "racismo"
+  },
+  {
+   "key": "adiar-fim-mundo",
+   "perfil": "Alice",
+   "secao": "livros",
+   "titulo": "Ideias para Adiar o Fim do Mundo",
+   "autor": "Ailton Krenak",
+   "ano": "2019",
+   "redacao": "28/04",
+   "desde": "2027-04-15",
+   "tema": "povos indígenas"
+  },
+  {
+   "key": "o-territorio",
+   "perfil": "Alice",
+   "secao": "filmes",
+   "titulo": "O Território",
+   "autor": "Documentário",
+   "ano": "2022",
+   "redacao": "28/04",
+   "desde": "2027-04-15",
+   "tema": "povos indígenas"
+  },
+  {
+   "key": "cafarnaum",
+   "perfil": "Alice",
+   "secao": "filmes",
+   "titulo": "Cafarnaum",
+   "autor": "Filme libanês",
+   "ano": "2018",
+   "redacao": "05/05",
+   "desde": "2027-04-29",
+   "tema": "trabalho infantil"
+  },
+  {
+   "key": "adolescencia",
+   "perfil": "Alice",
+   "secao": "series",
+   "titulo": "Adolescência",
+   "autor": "Minissérie · Netflix",
+   "ano": "2025",
+   "redacao": "26/05",
+   "desde": "2027-04-29",
+   "tema": "exposição de adolescentes na internet (SÉRIE DO MÊS)"
+  },
+  {
+   "key": "verdade-inconveniente",
+   "perfil": "Alice",
+   "secao": "filmes",
+   "titulo": "Uma Verdade Inconveniente",
+   "autor": "Documentário",
+   "ano": "2006",
+   "redacao": "02/06",
+   "desde": "2027-05-27",
+   "tema": "eventos climáticos extremos"
+  },
+  {
+   "key": "escritores-liberdade",
+   "perfil": "Alice",
+   "secao": "filmes",
+   "titulo": "Escritores da Liberdade",
+   "autor": "Filme",
+   "ano": "2007",
+   "redacao": "09/06",
+   "desde": "2027-06-03",
+   "tema": "valorização do professor"
+  },
+  {
+   "key": "que-horas-ela-volta",
+   "perfil": "Alice",
+   "secao": "filmes",
+   "titulo": "Que Horas Ela Volta?",
+   "autor": "Filme de Anna Muylaert",
+   "ano": "2015",
+   "redacao": "16/06",
+   "desde": "2027-06-10",
+   "tema": "trabalho de cuidado da mulher"
+  },
+  {
+   "key": "cinema-paradiso",
+   "perfil": "Alice",
+   "secao": "filmes",
+   "titulo": "Cinema Paradiso",
+   "autor": "Filme italiano",
+   "ano": "1988",
+   "redacao": "23/06",
+   "desde": "2027-06-17",
+   "tema": "acesso ao cinema"
+  },
+  {
+   "key": "black-mirror",
+   "perfil": "Alice",
+   "secao": "series",
+   "titulo": "Black Mirror",
+   "autor": "Série · episódio “Queda Livre” (Nosedive)",
+   "ano": "2016",
+   "redacao": "30/06",
+   "desde": "2027-06-24",
+   "tema": "controle de dados na internet"
+  },
+  {
+   "key": "torto-arado",
+   "perfil": "Alice",
+   "secao": "livros",
+   "titulo": "Torto Arado",
+   "autor": "Itamar Vieira Junior",
+   "ano": "2019",
+   "redacao": "25/08",
+   "desde": "2027-06-24",
+   "tema": "comunidades tradicionais (LIVRO DAS FÉRIAS)"
+  },
+  {
+   "key": "bicho-sete-cabecas",
+   "perfil": "Alice",
+   "secao": "filmes",
+   "titulo": "Bicho de Sete Cabeças",
+   "autor": "Filme",
+   "ano": "2001",
+   "redacao": "07/07",
+   "desde": "2027-07-01",
+   "tema": "estigma das doenças mentais"
+  },
+  {
+   "key": "holocausto-brasileiro",
+   "perfil": "Alice",
+   "secao": "livros",
+   "titulo": "Holocausto Brasileiro",
+   "autor": "Daniela Arbex",
+   "ano": "2013",
+   "redacao": "07/07",
+   "desde": "2027-07-01",
+   "tema": "estigma das doenças mentais"
+  },
+  {
+   "key": "amarelo",
+   "perfil": "Alice",
+   "secao": "filmes",
+   "titulo": "AmarElo – É Tudo pra Ontem",
+   "autor": "Documentário de Emicida · Netflix",
+   "ano": "2020",
+   "redacao": "04/08",
+   "desde": "2027-07-29",
+   "tema": "herança africana"
+  },
+  {
+   "key": "coda",
+   "perfil": "Alice",
+   "secao": "filmes",
+   "titulo": "No Ritmo do Coração",
+   "autor": "Filme (CODA)",
+   "ano": "2021",
+   "redacao": "11/08",
+   "desde": "2027-08-05",
+   "tema": "educação de surdos"
+  },
+  {
+   "key": "up",
+   "perfil": "Alice",
+   "secao": "filmes",
+   "titulo": "Up – Altas Aventuras",
+   "autor": "Animação Pixar",
+   "ano": "2009",
+   "redacao": "01/09",
+   "desde": "2027-08-26",
+   "tema": "envelhecimento"
+  },
+  {
+   "key": "voce-nao-estava-aqui",
+   "perfil": "Alice",
+   "secao": "filmes",
+   "titulo": "Você Não Estava Aqui",
+   "autor": "Filme de Ken Loach",
+   "ano": "2019",
+   "redacao": "15/09",
+   "desde": "2027-09-09",
+   "tema": "trabalho por aplicativos"
+  },
+  {
+   "key": "ela-her",
+   "perfil": "Alice",
+   "secao": "filmes",
+   "titulo": "Ela",
+   "autor": "Filme (Her)",
+   "ano": "2013",
+   "redacao": "22/09",
+   "desde": "2027-09-16",
+   "tema": "inteligência artificial"
+  },
+  {
+   "key": "extraordinario",
+   "perfil": "Alice",
+   "secao": "filmes",
+   "titulo": "Extraordinário",
+   "autor": "Filme",
+   "ano": "2017",
+   "redacao": "29/09",
+   "desde": "2027-09-23",
+   "tema": "bullying"
+  }
+ ]
+}

@@ -1107,6 +1107,68 @@ async function syncTickets() {
     toast(`🎟️ ${who.map((p) => `${added[p]} ingresso(s) novo(s) em Filmes de ${p}`).join(' · ')}`);
   }
 }
+// Repertórios da redação do ENEM (arquivo redacao-enem.json): cada livro, série ou filme entra sozinho
+// na lista da pessoa a partir da data "desde", marcado com a etiqueta "redação enem" e a data da redação.
+async function redacaoBook(it) {
+  const kind = it.secao === 'livros' ? undefined : (it.secao === 'filmes' ? 'movie' : 'show');
+  const b = { id: 'enem:' + it.key, source: 'manual', kind, title: it.titulo, subtitle: '', authors: it.autor ? [it.autor] : [],
+    year: it.ano || '', publisher: '', pages: 0, categories: [], language: 'pt', isbn: '', cover: '', coverLarge: '',
+    description: '', info: '', download: [], read: [], buy: [], enriched: false };
+  try {
+    if (!kind) {
+      const p = new URLSearchParams({ q: `intitle:${it.titulo} inauthor:${it.autor || ''}`, maxResults: '3', langRestrict: 'pt' });
+      if (GOOGLE_API_KEY) p.set('key', GOOGLE_API_KEY);
+      const j = await getJSON('https://www.googleapis.com/books/v1/volumes?' + p, 10000);
+      const v = ((j.items || []).find((x) => titleMatch((x.volumeInfo || {}).title || '', it.titulo)) || {}).volumeInfo;
+      if (v) {
+        const img = safeUrl(((v.imageLinks || {}).thumbnail || '').replace('http://', 'https://'));
+        Object.assign(b, { cover: img, coverLarge: img, description: cleanText(v.description || ''), pages: v.pageCount || 0, publisher: v.publisher || '' });
+      }
+    } else {
+      const j = await getJSON('https://pt.wikipedia.org/w/api.php?' + new URLSearchParams({
+        action: 'query', generator: 'search', gsrsearch: `${it.titulo} ${it.ano || ''}`, gsrlimit: '3', gsrnamespace: '0',
+        prop: 'pageimages|description', piprop: 'thumbnail', pithumbsize: '500', pilicense: 'any', format: 'json', origin: '*' }), 10000);
+      const pages = j.query ? Object.values(j.query.pages).sort((a, c) => a.index - c.index) : [];
+      const pg = pages.find((x) => titleMatch(x.title.replace(/\s*\([^)]*\)\s*$/, ''), it.titulo)) || null;
+      if (pg) {
+        const img = pg.thumbnail ? safeUrl(pg.thumbnail.source) : '';
+        Object.assign(b, { wikiId: pg.pageid, cover: img, coverLarge: img, info: `https://pt.wikipedia.org/?curid=${pg.pageid}` });
+      }
+    }
+  } catch {}
+  return b;
+}
+async function syncRedacao() {
+  let j;
+  try { j = await getJSON('redacao-enem.json', 10000); } catch { return; }
+  const seen = new Set(loadJSON('moema.redacao.vistos', []));
+  const today = new Date(); const ymd = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const added = {};
+  for (const it of (j && j.items) || []) {
+    if (!it.key || !it.titulo || seen.has(it.key) || !PROFILES.includes(it.perfil) || !SECTIONS[it.secao]) continue;
+    if (it.desde && it.desde > ymd) continue;
+    const id = 'enem:' + it.key;
+    const mine = it.perfil === profile && it.secao === section;
+    const k = storeKeyFor(it.perfil, it.secao);
+    const st = mine ? shelf : loadJSON(k, {});
+    if (!st[id]) {
+      const b = await redacaoBook(it);
+      const now = Date.now();
+      st[id] = { book: b, status: 'want', rating: 0, notes: `📝 Repertório da redação de ${it.redacao} — tema: ${it.tema}.`,
+        tags: ['redação enem'], page: 0, addedAt: now, updatedAt: now };
+      if (mine) { books.set(id, b); saveShelf(); } else localStorage.setItem(k, JSON.stringify(st));
+      added[it.perfil] = (added[it.perfil] || 0) + 1;
+    }
+    seen.add(it.key);
+  }
+  localStorage.setItem('moema.redacao.vistos', JSON.stringify([...seen]));
+  const who = Object.keys(added);
+  if (who.length) {
+    renderHome();
+    if (!$('#view-shelf').hidden) renderShelf();
+    toast(`📝 ${who.map((p) => `${added[p]} repertório(s) da redação na lista de ${p}`).join(' · ')}`);
+  }
+}
 // Ingresso de cinema guardado junto do filme (dados copiados da conta na Ingresso.com)
 function ticketHTML(e) {
   const t = e && e.ticket;
@@ -1717,7 +1779,7 @@ moemaSync.onChange(() => {
   syncWas = s; syncPaint();
 });
 syncPaint();
-moemaSync.whenReady().then(() => { dedupTickets(); return syncTickets(); });
+moemaSync.whenReady().then(() => { dedupTickets(); return syncTickets(); }).then(() => syncRedacao());
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
