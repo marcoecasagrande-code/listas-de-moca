@@ -592,6 +592,7 @@ function cardHTML(b) {
       ${coverHTML(b)}
       ${e ? `<span class="badge st-${e.status}">${STATUS[e.status]}</span>` : ''}
       ${hasFmt(e) && FMT[e.fmt] ? `<span class="badge fmt">${FMT[e.fmt]}</span>` : ''}
+      ${String(b.id).startsWith('enem:') || (e && (e.tags || []).includes('redação enem')) ? '<span class="enem-tag">Repertório ENEM</span>' : ''}
     </button>
     ${prog >= 0 ? `<div class="bar" title="${prog}% lido"><i style="width:${prog}%"></i></div>` : ''}
     <div class="meta">
