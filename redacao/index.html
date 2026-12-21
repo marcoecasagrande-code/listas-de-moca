@@ -1,0 +1,560 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Redação da Alice</title>
+<meta name="theme-color" content="#2560e6"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Redação">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}img{max-width:100%}[hidden]{display:none!important}</style>
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f7fb,#0e1424);--card:light-dark(#ffffff,#18213a);--ink:light-dark(#14213d,#eef2fb);--soft:light-dark(#55607a,#a9b3cc);
+--blue:light-dark(#2f5fe0,#6f95ff);--blueBg:light-dark(#e6edff,#1e2b55);--sun:#ffc83d;--sunInk:#3a2a00;--ok:light-dark(#127a4a,#4fd49a);--okBg:light-dark(#e3f6ec,#123526);
+--warn:light-dark(#b4440f,#ff9a6a);--warnBg:light-dark(#fff0e6,#3a2216);--line:light-dark(#dde3ee,#2a3557);--hero:#2560e6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:18px/1.6 Lexend,system-ui,sans-serif;overflow-x:clip}
+button,textarea,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:10px 18px;font-weight:600}
+button:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.pri{background:var(--sun);color:var(--sunInk);font-size:19px}
+.sec{background:var(--blueBg);color:var(--blue)}
+.ghost{background:transparent;color:var(--blue);padding-inline:8px}
+.wrap{max-width:860px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.hero{background:linear-gradient(#2560e6,rgba(37,96,230,0) 9%) right bottom/100% min(70.6vw,395px) no-repeat,var(--hero) url(capa.webp) right bottom/min(125%,700px) auto no-repeat;color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 22px);padding-bottom:min(58vw,320px);position:relative;overflow:hidden}
+@media(min-width:700px){.hero{background:var(--hero) url(capa.webp) right bottom/auto 100% no-repeat;padding-bottom:34px}.hero:not(.compact) h1,.hero:not(.compact) p,.hero:not(.compact) .prog{margin-right:46%}}
+.hero svg.deco{position:absolute;right:-30px;top:calc(env(safe-area-inset-top,0px) + 30px);width:min(42vw,340px);height:auto;pointer-events:none}
+.hero .wrap>*{position:relative;z-index:1}
+.prog{max-width:min(60%,420px)}
+.hero.compact{padding-bottom:18px;background:var(--hero)}.hero.compact .deco,.hero.compact .prog,.hero.compact .lvl{display:none}.hero.compact h1{font-size:30px}
+.hero h1{font-size:clamp(32px,7vw,48px);line-height:1.05;margin:6px 0 4px;font-weight:700}
+.hero p{margin:0;opacity:.9}
+.top{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.top b{font-weight:600;opacity:.9}
+.lvl{display:inline-block;background:var(--sun);color:var(--sunInk);border-radius:999px;padding:4px 14px;font-weight:600;font-size:15px;margin-top:14px}
+.prog{margin-top:16px}
+.bar{height:12px;border-radius:99px;background:rgba(255,255,255,.25);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--sun);border-radius:99px}
+.prog small{display:block;margin-top:6px;font-size:15px;opacity:.9}
+main{padding-block:20px 60px}
+.card{background:var(--card);border-radius:22px;padding:20px;margin-bottom:16px;box-shadow:0 1px 0 var(--line),0 8px 24px rgba(20,33,61,.06)}
+.card h2{font-size:22px;line-height:1.2;margin:0 0 10px}
+.card h3{font-size:17px;margin:16px 0 8px;color:var(--soft);font-weight:600}
+.when{font-weight:600;color:var(--blue);font-size:16px}
+.tema{font-size:clamp(22px,4.6vw,28px);line-height:1.25;font-weight:700;margin:6px 0 14px}
+.reps{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.reps li{display:flex;gap:12px;align-items:flex-start;background:var(--bg);border-radius:16px;padding:12px 14px}
+.reps li button{min-height:44px;min-width:44px;padding:0;border-radius:50%;background:var(--card);border:2px solid var(--line);flex:none;font-size:20px}
+.reps li.on button{background:var(--ok);border-color:var(--ok);color:#fff}
+.reps li span{padding-top:8px}
+.note{background:var(--sun);color:var(--sunInk);border-radius:16px;padding:12px 16px;margin-top:14px;font-size:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
+.tile{background:var(--card);border-radius:20px;padding:16px;text-align:left;display:flex;flex-direction:column;gap:4px;min-height:96px;box-shadow:0 1px 0 var(--line)}
+.tile b{font-size:18px}.tile small{color:var(--soft);font-weight:400;font-size:15px}
+.big{font-size:20px;padding:16px 22px;width:100%}
+/* sessão */
+.sbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:10px;border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
+.sline{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.clock{font-variant-numeric:tabular-nums;font-weight:700;font-size:22px;padding:4px 14px;border-radius:12px;background:var(--blueBg);color:var(--blue)}
+.clock.late{background:var(--warnBg);color:var(--warn)}
+.steps{display:flex;gap:6px;margin-top:10px}
+.steps i{flex:1;height:8px;border-radius:9px;background:var(--line)}
+.steps i.done{background:var(--ok)}.steps i.now{background:var(--sun)}
+.stepname{font-size:15px;color:var(--soft);margin-top:6px}
+.prof{border-left:6px solid var(--blue)}
+.prof .who{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--blue);margin-bottom:6px}
+.ava{width:68px;height:auto;flex:none;filter:drop-shadow(0 4px 5px rgba(0,0,0,.3))}
+.txt{white-space:pre-wrap}
+.speak{min-height:40px;padding:6px 14px;font-size:15px}
+textarea{width:100%;min-height:190px;border:2px solid var(--line);border-radius:18px;padding:14px;font-size:18px;line-height:1.6;background:var(--card);resize:vertical}
+.tip{font-size:15px;color:var(--soft);margin:6px 2px 0}
+.fb.ok{background:var(--okBg);border-left:6px solid var(--ok)}
+.fb.adj{background:var(--warnBg);border-left:6px solid var(--warn)}
+.fb ul{padding-left:22px;margin:8px 0}
+.fix{font-size:16px}.fix s{color:var(--warn)}.fix b{color:var(--ok)}
+.essay p{text-indent:2em;margin:0 0 10px}
+.comp{display:grid;gap:10px}
+.comp div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.comp .bar{background:var(--line);height:10px}
+.comp .bar i{background:var(--blue)}
+.comp small{grid-column:1/-1;color:var(--soft);font-size:15px}
+.total{font-size:44px;font-weight:700;line-height:1}
+.hist{display:grid;gap:8px}
+.hist button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;background:var(--card);font-weight:400}
+.chart{display:flex;align-items:flex-end;gap:6px;height:140px;margin:10px 0 4px}
+.chart i{flex:1;background:var(--blue);border-radius:6px 6px 0 0;min-height:4px}
+.cal{display:grid;gap:8px}
+.cal div{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border-radius:14px;padding:10px 14px;font-size:16px}
+.cal .off{opacity:.6}.cal .cur{outline:3px solid var(--sun)}
+.pill{font-size:13px;border-radius:99px;padding:2px 10px;background:var(--blueBg);color:var(--blue);white-space:nowrap}
+.pill.ok{background:var(--okBg);color:var(--ok)}
+.muted{color:var(--soft)}
+.empty{text-align:center;padding:30px 10px;color:var(--soft)}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:r 1s linear infinite;vertical-align:-3px}
+@keyframes r{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.src a{display:block;font-size:15px;color:var(--blue);overflow-wrap:anywhere}
+.party{font-size:48px;line-height:1}
+.festa{display:block;width:100%;border-radius:16px;margin-bottom:12px}
+</style>
+
+</head><body>
+<header class="hero">
+  <div class="wrap">
+    <div class="top"><b>Redação da Alice · ENEM 2027</b><button class="ghost" id="homeBtn" style="color:#fff" hidden>← Início</button></div>
+    <h1 id="hTitle">Oi, Alice!</h1>
+    <p id="hSub">Uma redação por semana, sem pressa e por partes.</p>
+    <span class="lvl" id="hLvl"></span>
+    <div class="prog"><div class="bar"><i id="hBar" style="width:0%"></i></div><small id="hProg"></small></div>
+  </div>
+</header>
+<main class="wrap" id="view"></main>
+
+<script>
+{
+const CAL = [{"d": "03/02", "n": 1, "t": "Os impactos do uso excessivo do celular entre os jovens brasileiros", "r": ["Documentário “O Dilema das Redes” (Netflix, 2020) – como as redes prendem nossa atenção", "Lei 15.100/2025 – restringe o uso de celular nas escolas do Brasil", "Filósofo Byung-Chul Han, “Sociedade do Cansaço” – excesso de estímulos e esgotamento"], "a": null}, {"d": "10/02", "n": 0, "t": "SEM REDAÇÃO – Quarta-feira de Cinzas (Carnaval)", "r": [], "a": null}, {"d": "17/02", "n": 1, "t": "Caminhos para combater o desperdício de alimentos no Brasil", "r": ["Curta “Ilha das Flores” (Jorge Furtado, 1989, 13 min no YouTube)", "Constituição Federal, art. 6º – a alimentação é um direito social", "FAO/ONU – cerca de 1/3 dos alimentos produzidos no mundo é perdido ou desperdiçado"], "a": null}, {"d": "24/02", "n": 1, "t": "Desafios para a inclusão de pessoas com deficiência no mercado de trabalho", "r": ["Filme “Intocáveis” (2011)", "Lei Brasileira de Inclusão (Lei 13.146/2015)", "Lei de Cotas (Lei 8.213/1991, art. 93) – empresas com 100+ funcionários devem contratar PcD"], "a": null}, {"d": "03/03", "n": 1, "t": "Os impactos das fake news na sociedade brasileira", "r": ["Documentário “Privacidade Hackeada” (Netflix, 2019) – caso Cambridge Analytica", "Pesquisa do MIT (revista Science, 2018) – notícias falsas se espalham mais rápido que as verdadeiras", "“Pós-verdade” – escolhida palavra do ano pelo Dicionário Oxford em 2016"], "a": "LIVRO DO MÊS: comece já “Quarto de Despejo”, de Carolina Maria de Jesus (diário curto, tem audiolivro). Ele será usado na redação de 31/03."}, {"d": "10/03", "n": 1, "t": "Caminhos para combater a violência contra a mulher no Brasil", "r": ["Lei Maria da Penha (Lei 11.340/2006)", "Lei do Feminicídio (Lei 13.104/2015)", "Simone de Beauvoir: “Ninguém nasce mulher: torna-se mulher” (O Segundo Sexo, 1949)"], "a": "Lembrete: continue “Quarto de Despejo” para a redação de 31/03."}, {"d": "17/03", "n": 1, "t": "Caminhos para garantir o acesso ao saneamento básico no Brasil", "r": ["Marco Legal do Saneamento (Lei 14.026/2020) – meta de universalizar água e esgoto até 2033", "Constituição Federal, art. 225 – direito ao meio ambiente equilibrado", "Instituto Trata Brasil – rankings anuais de saneamento das cidades brasileiras"], "a": "Lembrete: continue “Quarto de Despejo” para a redação de 31/03."}, {"d": "24/03", "n": 1, "t": "Desafios para o descarte correto do lixo no Brasil", "r": ["Documentário “Lixo Extraordinário” (Vik Muniz, 2010)", "Política Nacional de Resíduos Sólidos (Lei 12.305/2010)", "Zygmunt Bauman – sociedade de consumo e o descarte rápido das coisas"], "a": "Lembrete: termine “Quarto de Despejo” – ele é o repertório da próxima semana."}, {"d": "31/03", "n": 1, "t": "Desafios para erradicar a fome no Brasil", "r": ["LIVRO: “Quarto de Despejo” (Carolina Maria de Jesus, 1960) – a fome vista por dentro", "Josué de Castro, “Geografia da Fome” (1946) – a fome como problema social, não natural", "ONU/FAO (2025) – Brasil voltou a sair do Mapa da Fome, mas a insegurança alimentar persiste"], "a": null}, {"d": "07/04", "n": 2, "t": "A persistência do racismo na sociedade brasileira", "r": ["Djamila Ribeiro, “Pequeno Manual Antirracista” (2019) – livro curto", "Lei 14.532/2023 – equiparou a injúria racial ao crime de racismo", "Filme “Medida Provisória” (Lázaro Ramos, 2022)"], "a": null}, {"d": "14/04", "n": 2, "t": "Caminhos para reduzir os acidentes de trânsito no Brasil", "r": ["Lei Seca (Lei 11.705/2008)", "Código de Trânsito Brasileiro (Lei 9.503/1997)", "ONU/OMS – Década de Ação pela Segurança no Trânsito 2021–2030"], "a": "Atenção: na semana que vem (21/04, Tiradentes) NÃO tem redação."}, {"d": "21/04", "n": 0, "t": "SEM REDAÇÃO – Feriado de Tiradentes", "r": [], "a": null}, {"d": "28/04", "n": 2, "t": "Desafios para a valorização dos povos indígenas no Brasil", "r": ["Ailton Krenak, “Ideias para Adiar o Fim do Mundo” (2019) – livro curto", "Constituição Federal, art. 231 – direitos dos povos indígenas às suas terras", "Documentário “O Território” (2022) – o povo Uru-eu-wau-wau na Amazônia"], "a": null}, {"d": "05/05", "n": 2, "t": "Desafios para combater o trabalho infantil no Brasil", "r": ["Filme “Cafarnaum” (2018)", "Estatuto da Criança e do Adolescente (Lei 8.069/1990)", "Constituição, art. 7º – proíbe trabalho antes dos 16 anos (exceto aprendiz a partir dos 14)"], "a": "SÉRIE DO MÊS: assista “Adolescência” (Netflix, 2025, 4 episódios). Ela será usada na redação de 26/05."}, {"d": "12/05", "n": 2, "t": "Os impactos das apostas online (bets) na sociedade brasileira", "r": ["Lei 14.790/2023 – regulamenta as apostas de quota fixa no Brasil", "Zygmunt Bauman, “Modernidade Líquida” – prazer imediato e consumo", "Dostoiévski, “O Jogador” (1866) – o vício em jogo na literatura"], "a": "Lembrete: continue a série “Adolescência” para a redação de 26/05."}, {"d": "19/05", "n": 2, "t": "Desafios para a mobilidade urbana no Brasil", "r": ["Política Nacional de Mobilidade Urbana (Lei 12.587/2012)", "Constituição, art. 6º – transporte é direito social desde 2015", "Jornadas de Junho de 2013 – protestos que começaram pelo preço da passagem"], "a": "Lembrete: termine a série “Adolescência” – ela é o repertório da próxima semana."}, {"d": "26/05", "n": 2, "t": "Os riscos da exposição de adolescentes a conteúdos nocivos na internet", "r": ["SÉRIE: “Adolescência” (Netflix, 2025)", "Estatuto da Criança e do Adolescente (Lei 8.069/1990) – dever de proteção integral", "Documentário “O Dilema das Redes” (2020) – algoritmos que empurram conteúdos extremos"], "a": null}, {"d": "02/06", "n": 3, "t": "Desafios para enfrentar os eventos climáticos extremos no Brasil", "r": ["Enchentes no Rio Grande do Sul (2024)", "Acordo de Paris (2015) e COP30 em Belém (2025)", "Documentário “Uma Verdade Inconveniente” (2006)"], "a": null}, {"d": "09/06", "n": 3, "t": "Desafios para a valorização do professor no Brasil", "r": ["Paulo Freire, “Pedagogia da Autonomia” (1996)", "Plano Nacional de Educação (Lei 13.005/2014) – meta de valorizar o salário docente", "Filme “Escritores da Liberdade” (2007)"], "a": null}, {"d": "16/06", "n": 3, "t": "Desafios para o enfrentamento da invisibilidade do trabalho de cuidado realizado pela mulher no Brasil (tema ENEM 2023)", "r": ["IBGE – mulheres dedicam quase o dobro de horas que os homens aos afazeres domésticos e de cuidado", "Filme “Que Horas Ela Volta?” (Anna Muylaert, 2015)", "Simone de Beauvoir, “O Segundo Sexo” (1949)"], "a": null}, {"d": "23/06", "n": 3, "t": "Democratização do acesso ao cinema no Brasil (tema ENEM 2019)", "r": ["Filme “Cinema Paradiso” (1988)", "Constituição Federal, art. 215 – acesso às fontes da cultura nacional", "Walter Benjamin – a arte na era da reprodutibilidade técnica"], "a": null}, {"d": "30/06", "n": 3, "t": "Manipulação do comportamento do usuário pelo controle de dados na internet (tema ENEM 2018)", "r": ["Lei Geral de Proteção de Dados – LGPD (Lei 13.709/2018)", "Caso Cambridge Analytica / documentário “Privacidade Hackeada” (2019)", "Série “Black Mirror”, episódio “Queda Livre” (Nosedive)"], "a": "LIVRO DAS FÉRIAS: comece “Torto Arado”, de Itamar Vieira Junior (tem audiolivro). Ele será usado na redação de 25/08."}, {"d": "07/07", "n": 3, "t": "O estigma associado às doenças mentais na sociedade brasileira (tema ENEM 2020)", "r": ["Filme “Bicho de Sete Cabeças” (2001)", "Livro-reportagem e documentário “Holocausto Brasileiro” (Daniela Arbex, 2013/2016)", "Lei da Reforma Psiquiátrica (Lei 10.216/2001)"], "a": "Atenção: nas próximas 3 quartas (14, 21 e 28/07) NÃO tem redação – férias (datas a confirmar com a escola). Aproveite para ler “Torto Arado”."}, {"d": "14/07", "n": 0, "t": "SEM REDAÇÃO – Férias escolares (a confirmar)", "r": [], "a": null}, {"d": "21/07", "n": 0, "t": "SEM REDAÇÃO – Férias escolares (a confirmar)", "r": [], "a": null}, {"d": "28/07", "n": 0, "t": "SEM REDAÇÃO – Férias escolares (a confirmar)", "r": [], "a": null}, {"d": "04/08", "n": 3, "t": "Desafios para a valorização da herança africana no Brasil (tema ENEM 2024)", "r": ["Lei 10.639/2003 – ensino obrigatório de história e cultura afro-brasileira", "Documentário “AmarElo – É Tudo pra Ontem” (Emicida, Netflix, 2020)", "Lélia Gonzalez – conceito de “amefricanidade”"], "a": "Lembrete: continue “Torto Arado” para a redação de 25/08."}, {"d": "11/08", "n": 3, "t": "Desafios para a formação educacional de surdos no Brasil (tema ENEM 2017)", "r": ["Lei 10.436/2002 – reconhece a Libras como meio legal de comunicação", "Decreto 5.626/2005 – Libras nas escolas e formação de intérpretes", "Filme “No Ritmo do Coração” (CODA, 2021, Oscar de melhor filme)"], "a": "Lembrete: continue “Torto Arado” para a redação de 25/08."}, {"d": "18/08", "n": 3, "t": "Invisibilidade e registro civil: garantia de acesso à cidadania no Brasil (tema ENEM 2021)", "r": ["Constituição, art. 5º – registro de nascimento gratuito para quem precisa", "Lei 9.534/1997 – gratuidade da certidão de nascimento", "Hannah Arendt – cidadania como “o direito a ter direitos”"], "a": "Lembrete: termine “Torto Arado” – ele é o repertório da próxima semana."}, {"d": "25/08", "n": 3, "t": "Desafios para a valorização de comunidades e povos tradicionais no Brasil (tema ENEM 2022)", "r": ["LIVRO: “Torto Arado” (Itamar Vieira Junior, 2019)", "Constituição, ADCT art. 68 – direito dos quilombolas às suas terras", "Decreto 6.040/2007 – Política Nacional dos Povos e Comunidades Tradicionais"], "a": null}, {"d": "01/09", "n": 4, "t": "Perspectivas acerca do envelhecimento na sociedade brasileira (tema ENEM 2025 – REESCRITA da 1ª redação!)", "r": ["Estatuto da Pessoa Idosa (Lei 10.741/2003)", "Censo IBGE 2022 – cerca de 15% da população tem 60 anos ou mais", "Filme “Up – Altas Aventuras” (Pixar, 2009)"], "a": null}, {"d": "08/09", "n": 4, "t": "Desafios para combater a desinformação sobre vacinas no Brasil", "r": ["Revolta da Vacina (Rio de Janeiro, 1904)", "Programa Nacional de Imunizações – PNI (criado em 1973) e o Zé Gotinha", "Pesquisa do MIT (Science, 2018) – mentiras se espalham mais rápido"], "a": null}, {"d": "15/09", "n": 4, "t": "Os desafios do trabalho por aplicativos no Brasil", "r": ["Filme “Você Não Estava Aqui” (Ken Loach, 2019)", "Ricardo Antunes, “O Privilégio da Servidão” (2018) – a “uberização” do trabalho", "CLT (1943) – a criação dos direitos trabalhistas no Brasil"], "a": null}, {"d": "22/09", "n": 4, "t": "Os impactos da inteligência artificial na educação brasileira", "r": ["Filme “Ela” (Her, 2013)", "Yuval Harari, “21 Lições para o Século 21” (2018)", "Paulo Freire – educação como prática da autonomia"], "a": null}, {"d": "29/09", "n": 4, "t": "Caminhos para combater o bullying nas escolas brasileiras", "r": ["Filme “Extraordinário” (2017)", "Lei 13.185/2015 – Programa de Combate à Intimidação Sistemática", "Lei 14.811/2024 – bullying e cyberbullying passaram a ser crimes"], "a": null}, {"d": "06/10", "n": 4, "t": "A valorização do Sistema Único de Saúde (SUS) como direito universal (tema ENEM 2026)", "r": ["Constituição, art. 196 – “A saúde é direito de todos e dever do Estado”", "Lei Orgânica da Saúde (Lei 8.080/1990)", "Pandemia de covid-19 e a vacinação em massa pelo SUS"], "a": null}, {"d": "13/10", "n": 4, "t": "Desafios para erradicar o trabalho análogo à escravidão no Brasil", "r": ["Código Penal, art. 149 – crime de reduzir alguém à condição análoga à de escravo", "Lei Áurea (1888) – fim jurídico da escravidão, sem inclusão dos libertos", "“Lista Suja” do trabalho escravo – cadastro de empregadores flagrados"], "a": null}, {"d": "20/10", "n": 4, "t": "Caminhos para democratizar o acesso à leitura no Brasil", "r": ["Antonio Candido, “O Direito à Literatura” (ensaio curto)", "Pesquisa “Retratos da Leitura no Brasil” (Instituto Pró-Livro)", "Política Nacional de Leitura e Escrita (Lei 13.696/2018)"], "a": null}, {"d": "27/10", "n": 4, "t": "SIMULADO FINAL – tema surpresa, revelado só na hora (como no ENEM)", "r": ["Revise seus repertórios “coringa”: Constituição de 1988, Bauman, Paulo Freire", "Revise as leis que você mais usou no ano (ECA, LGPD, Estatuto da Pessoa Idosa)", "Revise 1 filme e 1 livro que você domina (ex.: “Quarto de Despejo”, “Torto Arado”)"], "a": "É o último treino do ano! Encerramento em outubro de 2027."}];
+const LISTAS = '../';
+const WORKER = 'https://professor-corujo.marcoecasagrande.workers.dev/';
+const CFG = { apiKey: 'AIzaSyBID0BhsCokaDlriTfPVJc0OkB4QeZ9Ybc', authDomain: 'listas-de-moca.firebaseapp.com', projectId: 'listas-de-moca' };
+const DB = 'https://listas-de-moca-default-rtdb.firebaseio.com';
+const SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
+const CLIENT_ID = '699482237884-bfthll36baf9v48hr6gc8mevpjkbkcrb.apps.googleusercontent.com';
+const NIV = {1:{nome:'Nível 1 · Bem guiado',linhas:[15,20],prop:3},2:{nome:'Nível 2 · Com perguntas',linhas:[20,25],prop:4},3:{nome:'Nível 3 · Alice conduz',linhas:[25,30],prop:5},4:{nome:'Nível 4 · Simulado ENEM',linhas:[25,30],prop:5}};
+const PARTES = [
+ {k:'plano',nome:'Plano',min:8,o:'Vamos planejar: qual é a sua opinião (tese), quais 2 repertórios você vai usar e uma ideia de solução.'},
+ {k:'intro',nome:'Introdução',min:12,o:'Apresente o tema, a sua tese e os dois argumentos.'},
+ {k:'d1',nome:'Desenvolvimento 1',min:12,o:'Primeiro argumento, com um repertório explicado.'},
+ {k:'d2',nome:'Desenvolvimento 2',min:12,o:'Segundo argumento, com outro repertório explicado.'},
+ {k:'conc',nome:'Conclusão',min:10,o:'Retome a tese e faça a proposta de intervenção.'},
+ {k:'final',nome:'Redação final',min:6,o:''}];
+const ENEM = `Critérios oficiais da redação do ENEM (Cartilha do Participante/Inep): texto dissertativo-argumentativo, em prosa, até 30 linhas, sobre o tema proposto. 5 competências, cada uma de 0 a 200 (níveis 0,40,80,120,160,200), total até 1000:
+C1 domínio da norma escrita formal (ortografia, acentuação, pontuação, concordância, regência, estrutura das frases).
+C2 compreender a proposta, desenvolver o tema dentro do tipo dissertativo-argumentativo e usar repertório sociocultural legítimo, pertinente e produtivo (explicado e ligado ao argumento).
+C3 selecionar, organizar e interpretar informações e argumentos em defesa de um ponto de vista (projeto de texto claro, sem contradição).
+C4 coesão: conectivos variados entre e dentro dos parágrafos, sem repetição excessiva.
+C5 proposta de intervenção detalhada e que respeite os direitos humanos, com 5 elementos: ação, agente, meio/modo, efeito/finalidade e detalhamento.
+Nota zero: fuga total ao tema, não ser dissertativo-argumentativo, até 7 linhas, cópia dos textos motivadores, parte desconectada do tema, desenhos/impropérios, identificação (nome/assinatura) no texto, outra língua, folha em branco. Tangenciar o tema limita C2, C3 e C5.`;
+const ALICE = `A estudante DITA a redação (o texto chega por voz, então pode ter erros de reconhecimento e falta de pontuação: considere isso). Regras para falar com ela: português do Brasil; linguagem simples e calorosa; frases curtas; uma coisa de cada vez; no máximo 3 pontos por vez; explique termos técnicos com palavras do dia a dia; comece com um elogio sincero e específico; nunca seja irônico nem dê bronca; não escreva a redação por ela (exceto o que o nível permitir).`;
+const NIVTXT = {
+1:`NÍVEL 1 (bem guiado, início do ano): dê começos de frase prontos e 2 ou 3 opções de frases prontas para ela escolher ou adaptar; sugira conectivos exatos; aceite parágrafos curtos (3 a 4 linhas). Meta 15 a 20 linhas. Proposta com 3 elementos (agente, ação, finalidade). Seja muito encorajador.`,
+2:`NÍVEL 2 (com perguntas): não dê frases prontas; faça 2 ou 3 perguntas-guia que levem ela a formular as frases e ofereça uma lista curta de conectivos. Meta 20 a 25 linhas. Proposta com 4 elementos (agente, ação, meio/modo, finalidade).`,
+3:`NÍVEL 3 (ela conduz): só lembre em 1 ou 2 linhas o que a parte precisa ter (checklist); ela dita o parágrafo inteiro; na correção aponte o que falta e deixe ela consertar. Meta 25 a 30 linhas. Proposta completa com 5 elementos.`,
+4:`NÍVEL 4 (simulado ENEM): aja como o auxiliar da prova: não dê dicas de conteúdo durante a escrita. Só ajude com o tempo e com dúvidas de grafia/pontuação. A avaliação vem só no final. Meta 25 a 30 linhas, proposta com 5 elementos.`};
+
+const $ = (s) => document.querySelector(s);
+const V = $('#view');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dt = (d) => { const [dd, mm] = d.split('/').map(Number); return new Date(2027, mm - 1, dd); };
+const keyOf = (d) => { const x = dt(d); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`; };
+const today = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); };
+const linhas = (t) => Math.max(0, Math.round(String(t||'').length / 68));
+const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+
+let db = null, sample = null, tts = null, dict = null, auth = null; const saveT = {};
+const dburl = async (p) => `${DB}/${p}.json?auth=${encodeURIComponent(await auth.currentUser.getIdToken())}`;
+let saved = {};      // id -> redação salva
+let seenReps = LS.get('reps', {});
+let TEST = LS.get('teste', false);
+let S = null;        // sessão atual
+let timer = 0;
+
+function current() {
+  const t = today();
+  const i = CAL.findIndex((w) => dt(w.d) >= t);
+  return i < 0 ? null : { i, w: CAL[i] };
+}
+function lastLevel() { const c = current(); if (!c) return 4; for (let i = c.i; i >= 0; i--) if (CAL[i].n) return CAL[i].n; return 1; }
+const essays = CAL.filter((w) => w.n);
+
+function paintHero(title, sub) {
+  const done = essays.filter((w) => saved[keyOf(w.d)]?.status === 'concluida').length;
+  $('#hTitle').textContent = title || 'Oi, Alice!';
+  $('#hSub').textContent = sub || 'Uma redação por semana, sem pressa e por partes.';
+  $('#hLvl').textContent = NIV[lastLevel()].nome;
+  $('#hBar').style.width = Math.round(done / essays.length * 100) + '%';
+  $('#hProg').textContent = `${done} de ${essays.length} redações feitas até outubro de 2027`;
+  $('#homeBtn').hidden = !title;
+  document.querySelector('.hero').classList.toggle('compact', !!title);
+}
+
+/* ---------- Voz ---------- */
+function chunks(text) {
+  const out = [];
+  for (const p of String(text).split(/\n+/).map((s) => s.trim()).filter(Boolean)) {
+    if (p.length <= 1800) { out.push(p); continue; }
+    let s = ''; for (const f of p.split(/(?<=[.!?;])\s+/)) { if ((s + ' ' + f).length > 1800) { out.push(s); s = f; } else s = s ? s + ' ' + f : f; } if (s) out.push(s);
+  }
+  return out;
+}
+let speakingBtn = null;
+function stopSpeak() { try { tts?.stop(); } catch {} try { speechSynthesis.cancel(); } catch {} if (speakingBtn) { speakingBtn.textContent = speakingBtn.dataset.l; speakingBtn = null; } }
+async function speak(text, btn) {
+  if (speakingBtn === btn) { stopSpeak(); return; }
+  stopSpeak();
+  speakingBtn = btn; btn.dataset.l = btn.dataset.l || btn.textContent; btn.textContent = '⏹ Parar';
+  const done = () => { if (speakingBtn === btn) { btn.textContent = btn.dataset.l; speakingBtn = null; } };
+  const parts = chunks(text);
+  if (tts) {
+    try { await tts.speak(parts.map((t) => ({ text: t })), { language: 'pt-BR', rate: 0.95 }); done(); return; } catch (e) { if (e?.code === 'stopped' || e?.code === 'viewer_stopped') { done(); return; } }
+  }
+  try {
+    const vs = speechSynthesis.getVoices(); const v = vs.find((x) => /pt-BR/i.test(x.lang)) || vs.find((x) => /^pt/i.test(x.lang));
+    parts.forEach((t, i) => { const u = new SpeechSynthesisUtterance(t); u.lang = 'pt-BR'; if (v) u.voice = v; u.rate = 0.95; if (i === parts.length - 1) u.onend = done; speechSynthesis.speak(u); });
+  } catch { done(); }
+}
+const spkBtn = (id) => `<button class="sec speak" data-say="${id}">🔊 Ouvir</button>`;
+
+/* ---------- Dados ---------- */
+async function save(id, data) {
+  saved[id] = { ...(saved[id] || {}), ...data };
+  LS.set('rascunho:' + id, saved[id]);
+  if (!auth?.currentUser || id.startsWith('teste')) return;
+  clearTimeout(saveT[id]); saveT[id] = setTimeout(async () => { try { await fetch(await dburl('familia/redacao/' + id), { method: 'PUT', body: JSON.stringify({ u: Date.now(), j: JSON.stringify(saved[id]) }) }); } catch {} }, 600);
+}
+
+/* ---------- Início ---------- */
+function home() {
+  stopSpeak(); clearInterval(timer); S = null;
+  paintHero();
+  const c = current();
+  let week;
+  if (!c) week = `<div class="card"><div class="party">🎉</div><h2>Treinamento concluído!</h2><p>Você completou o ano de redações. Boa prova no ENEM, Alice!</p></div>`;
+  else {
+    const w = c.w, d = dt(w.d), diff = Math.round((d - today()) / 864e5);
+    const quando = diff === 0 ? 'É hoje!' : diff === 1 ? 'Amanhã' : `Faltam ${diff} dias`;
+    if (!w.n) {
+      const nx = CAL.slice(c.i).find((x) => x.n);
+      week = `<div class="card"><span class="when">Quarta, ${esc(w.d)}</span><p class="tema">${esc(w.t.replace('SEM REDAÇÃO – ', 'Sem redação esta semana: '))}</p>
+        <p class="muted">Aproveite para descansar ou adiantar os repertórios.${nx ? ` A próxima redação é em ${esc(nx.d)}.` : ''}</p>
+        <div class="row"><button class="sec" data-go="treino">Fazer um treino livre</button></div></div>`;
+    } else {
+      const sv = saved[keyOf(w.d)];
+      const st = sv?.status === 'concluida' ? `<span class="pill ok">Feita · ${sv.avaliacao?.total ?? '—'} pontos</span>` : sv?.status === 'andamento' ? '<span class="pill">Em andamento</span>' : '';
+      week = `<div class="card"><span class="when">Redação de quarta, ${esc(w.d)} · ${quando}</span> ${st}
+        <p class="tema">${esc(w.t)}</p>
+        <h3>Seus 3 repertórios (escolha 2 para usar)</h3>
+        <ul class="reps">${w.r.map((r, j) => { const on = seenReps[w.d + j]; return `<li class="${on ? 'on' : ''}"><button data-rep="${w.d + j}" aria-pressed="${!!on}" aria-label="Marcar como estudado">${on ? '✓' : ''}</button><span>${esc(r)}</span></li>`; }).join('')}</ul>
+        ${w.a ? `<div class="note">📚 ${esc(w.a)}</div>` : ''}
+        <div class="row"><button class="pri big" data-go="start" data-w="${c.i}">${sv?.status === 'andamento' ? 'Continuar a redação' : 'Começar a redação (1 hora)'}</button></div>
+        <div class="row"><button class="sec speak" data-say="tema">🔊 Ouvir o tema</button><a class="ghost" href="${LISTAS}" target="_blank" rel="noopener">Ver filmes e livros na Listas de Moca ↗</a></div></div>`;
+    }
+  }
+  const hist = essays.filter((w) => saved[keyOf(w.d)]?.avaliacao).map((w) => saved[keyOf(w.d)].avaliacao.total);
+  V.innerHTML = week + `<div class="grid">
+    <button class="tile" data-go="hist"><b>📈 Minha evolução</b><small>${hist.length ? `Última nota: ${hist[hist.length - 1]}` : 'Suas notas aparecem aqui'}</small></button>
+    <button class="tile" data-go="cal"><b>🗓️ Calendário</b><small>Temas e repertórios do ano</small></button>
+    <button class="tile" data-go="treino"><b>✍️ Treino livre</b><small>Escolha qualquer tema do ano</small></button>
+    <button class="tile" data-go="regras"><b>📋 Regras do ENEM</b><small>As 5 competências e o que zera</small></button></div>
+    <div class="row" style="justify-content:center"><button class="ghost" data-go="teste">🧪 Modo teste (pais): ${TEST ? 'LIGADO' : 'desligado'}</button></div>`;
+  V._say = { tema: c?.w?.n ? `Tema da redação: ${c.w.t}. Repertórios: ${c.w.r.join('. ')}.` : '' };
+}
+
+/* ---------- Sessão ---------- */
+function startSession(i, livre) {
+  const w = CAL[i];
+  const id = TEST ? 'teste-' + keyOf(w.d) : livre ? 'treino-' + Date.now() : keyOf(w.d);
+  const nivel = livre ? lastLevel() : w.n;
+  const prev = saved[id] || LS.get('rascunho:' + id, null);
+  S = { id, w, nivel, partes: {}, fb: {}, step: 0, inicio: Date.now(), gasto: 0, ...(prev && prev.status === 'andamento' ? { partes: { ...(prev.partes || {}) }, fb: JSON.parse(JSON.stringify(prev.fb || {})), step: prev.step || 0, gasto: prev.gasto || 0 } : {}) };
+  S.t0 = Date.now() - S.gasto * 1000;
+  save(id, { tema: w.t, data: w.d, nivel, livre: !!livre, status: 'andamento', partes: S.partes, fb: S.fb, step: S.step, gasto: S.gasto, inicio: S.inicio });
+  clearInterval(timer); timer = setInterval(tick, 1000);
+  step();
+}
+function tick() {
+  if (!S) return;
+  S.gasto = Math.round((Date.now() - S.t0) / 1000);
+  const left = 3600 - S.gasto, el = $('#clock');
+  if (!el) return;
+  const a = Math.abs(left);
+  el.textContent = `${left < 0 ? '+' : ''}${Math.floor(a / 60)}:${String(a % 60).padStart(2, '0')}`;
+  const budget = PARTES.slice(0, S.step + 1).reduce((s, p) => s + p.min, 0) * 60;
+  el.classList.toggle('late', S.gasto > budget || left < 0);
+  if (S.gasto % 20 === 0) save(S.id, { gasto: S.gasto });
+}
+function context() {
+  const prev = PARTES.slice(1, 5).filter((p) => S.partes[p.k]).map((p) => `${p.nome}: ${S.partes[p.k]}`).join('\n');
+  return `${ALICE}\n\n${ENEM}\n\n${NIVTXT[S.nivel]}\n\nTEMA: ${S.w.t}\nREPERTÓRIOS SUGERIDOS (aparecem numerados na tela do plano; ela pode dizer só o número ou um pedaço do nome, e isso já vale como escolha): ${S.w.r.map((r, j) => `${j + 1}) ${r}`).join(' | ')}\nPLANO DELA: ${S.partes.plano || '(ainda não feito)'}\nTEXTO JÁ ESCRITO:\n${prev || '(nada ainda)'}`;
+}
+function step() {
+  stopSpeak();
+  const P = PARTES[S.step];
+  paintHero(P.nome, S.w.t);
+  const bars = PARTES.map((p, j) => `<i class="${j < S.step ? 'done' : j === S.step ? 'now' : ''}"></i>`).join('');
+  const head = `<div class="sbar"><div class="sline"><button class="ghost" data-go="home">← Sair</button><span class="clock" id="clock">60:00</span></div>
+    <div class="steps">${bars}</div><div class="stepname">Parte ${S.step + 1} de ${PARTES.length} · ${esc(P.nome)} · tempo sugerido ${P.min} min${TEST ? ' · 🧪 modo teste, nada é guardado' : ''}</div></div>`;
+  if (P.k === 'final') { V.innerHTML = head + finalHTML(); tick(); if (S.av) paintAv(); return; }
+  const fb = S.fb[P.k];
+  V.innerHTML = head + `
+    <div class="card prof"><div class="who"><img class="ava" alt="" src="rosto.webp"><span>Professor Corujo<br><small class="muted" style="font-weight:400">inteligência artificial</small></span></div><div class="txt" id="orient">${S.orient?.[P.k] ? esc(S.orient[P.k]) : `<span class="spin"></span> Preparando a orientação…`}</div>
+      <div class="row">${spkBtn('orient')}</div></div>
+    ${P.k === 'plano' ? `<div class="card"><h2>Os 3 repertórios deste tema</h2><p class="muted" style="margin:0 0 10px">Escolha 2 e diga quais vai usar. Pode falar só o número.</p><ul class="reps">${S.w.r.map((r, j) => `<li><span style="padding-top:0"><b>${j + 1}.</b> ${esc(r)}${seenReps[S.w.d + j] ? ' <span class="pill ok">já estudei</span>' : ''}</span></li>`).join('')}</ul><div class="row"><button class="sec speak" data-say="reps">🔊 Ouvir os repertórios</button></div></div>` : ''}
+    <div class="card"><h2>${P.k === 'plano' ? 'Fale o seu plano' : 'Dite a sua ' + esc(P.nome.toLowerCase())}</h2>
+      <textarea id="txt" placeholder="${P.k === 'plano' ? 'Minha opinião é… Vou usar… A solução pode ser…' : 'Toque aqui e use o 🎤 do teclado para ditar'}">${esc(S.partes[P.k] || '')}</textarea>
+      <p class="tip">No iPhone: toque no texto e depois no 🎤 do teclado. Diga “vírgula” e “ponto” para pontuar.${dict ? '' : ''}</p>
+      ${dict ? `<div class="row"><button class="sec" id="mic">🎤 Ditar aqui</button></div>` : ''}
+      <div class="row"><button class="pri" id="check">${S.nivel === 4 && P.k !== 'plano' ? 'Pronto, guardar esta parte' : 'Conferir com o professor'}</button>${TEST ? '<button class="sec" id="next">🧪 Pular etapa (teste) →</button>' : ''}${S.step ? '<button class="ghost" id="back">← Parte anterior</button>' : ''}</div></div>
+    <div id="fb">${fb ? fbHTML(fb) : ''}</div>`;
+  tick();
+  V._say = { ...V._say, fb: fb && !fb.so ? fbSay(fb) : '', reps: S.w.r.map((r, j) => `Repertório ${j + 1}: ${r}.`).join('\n') };
+  $('#txt').addEventListener('input', (e) => { S.partes[P.k] = e.target.value; LS.set('rascunho:' + S.id, { ...saved[S.id], partes: S.partes, status: 'andamento' }); });
+  if (!S.orient?.[P.k]) orient(P);
+}
+async function orient(P) {
+  S.orient = S.orient || {};
+  const fallback = P.o;
+  if (!sample) { S.orient[P.k] = fallback; const el = $('#orient'); if (el) el.textContent = fallback; return; }
+  const pedido = S.nivel === 4 && P.k !== 'plano'
+    ? `Diga só, em até 2 frases curtas, qual parte ela vai ditar agora (${P.nome}) e quanto tempo sugerido tem (${P.min} min). Não dê dicas de conteúdo.`
+    : `Escreva a orientação para a parte "${P.nome}" da redação. ${P.k === 'plano' ? 'Deixe claro logo no início que isto é só o plano: ela fala as ideias do jeito dela, sem se preocupar com a escrita, e o texto da redação começa na próxima tela. Faça perguntas simples, sem começos de frase de redação. Ajude ela a definir a tese (a opinião dela, em uma frase simples), escolher 2 dos 3 repertórios e pensar numa solução. Para a solução, NÃO dê frase com lacunas: faça três perguntas simples, uma em cada linha: "Quem pode resolver?", "O que deve fazer?", "Para quê?" (nos níveis 2 a 4, acrescente "Como?" e, no 3 e 4, "Qual detalhe a mais?"). ' : ''}${P.k === 'conc' ? `Lembre os elementos da proposta de intervenção exigidos no nível dela na forma de perguntas simples, uma em cada linha ("Quem pode resolver?", "O que deve fazer?", "Para quê?"...), nunca como frase com lacunas. ` : ''}Use passos numerados bem curtos (no máximo 4) e, se o nível permitir, começos de frase ou opções de frase. Nunca use traços de lacuna (___) nem "O(A)": ela ouve o texto em voz alta e isso confunde. Máximo de 110 palavras. Sem títulos, sem markdown, sem asteriscos.`;
+  try {
+    const r = await sample(`${context()}\n\nTAREFA: ${pedido}`, { onText: ({ text }) => { const el = $('#orient'); if (el && PARTES[S.step].k === P.k) el.textContent = text; } });
+    S.orient[P.k] = r.text.trim();
+  } catch { S.orient[P.k] = fallback; }
+  const el = $('#orient'); if (el && PARTES[S.step].k === P.k) el.textContent = S.orient[P.k];
+}
+function parseFb(t) {
+  const f = { ok: false, elogio: '', faltando: [], dica: '', correcoes: [], texto_revisado: '' };
+  t = String(t).replace(/[*#`]/g, '');
+  const i = t.search(/^\s*TEXTO\s*:/m);
+  if (i >= 0) f.texto_revisado = t.slice(i).replace(/^\s*TEXTO\s*:/, '').trim();
+  for (const ln of (i < 0 ? t : t.slice(0, i)).split('\n')) {
+    const m = ln.match(/^\s*(VEREDITO|ELOGIO|FALTA|DICA|CORRECAO|CORREÇÃO)\s*:\s*(.*)$/i); if (!m) continue;
+    const k = m[1].toUpperCase(), v = m[2].trim(); if (!v) continue;
+    if (k === 'VEREDITO') f.ok = /^\W*OK/i.test(v);
+    else if (k === 'ELOGIO') f.elogio = v;
+    else if (k === 'FALTA') { if (f.faltando.length < 3 && !/^(nada|nenhum)/i.test(v)) f.faltando.push(v); }
+    else if (k === 'DICA') f.dica = v;
+    else { const p = v.split('=>'); if (p.length > 1) { const q = p.slice(1).join('=>').split('|'); f.correcoes.push({ de: p[0].trim(), para: q[0].trim(), porque: (q[1] || '').trim() }); } }
+  }
+  return f;
+}
+function fbHTML(f) {
+  if (f.so) return `<div class="card fb ok">✅ Parte guardada. Siga para a próxima!</div><div class="row"><button class="pri big" id="next">Próxima parte →</button></div>`;
+  const fixes = (f.correcoes || []).slice(0, 5);
+  return `<div class="card fb ${f.ok ? 'ok' : 'adj'}"><b>${f.ok ? '✅ Ficou bom!' : '✏️ Quase lá!'}</b><button class="pri speak" style="float:right;margin:0 0 8px 12px" data-say="fb">🔊 Ouvir a correção</button>
+    <p class="txt">${esc(f.elogio || '')}</p>
+    ${(f.faltando || []).length ? `<b>${f.ok ? 'Para ficar ainda melhor:' : 'Falta:'}</b><ul>${f.faltando.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    ${f.dica ? `<p class="txt">💡 ${esc(f.dica)}</p>` : ''}
+    ${fixes.length ? `<b>Ajustes de escrita</b><ul class="fix">${fixes.map((x) => `<li><s>${esc(x.de)}</s> → <b>${esc(x.para)}</b>${x.porque ? ` <span class="muted">(${esc(x.porque)})</span>` : ''}</li>`).join('')}</ul>` : ''}
+    <div class="row">${f.texto_revisado && S.nivel <= 2 ? '<button class="sec" id="apply">Usar a versão corrigida</button>' : ''}</div></div>
+    ${f.ok ? '<div class="row"><button class="pri big" id="next">Próxima parte →</button></div>' : '<p class="tip">Ajuste o texto acima e toque em “Conferir de novo”. O botão para seguir aparece quando esta parte estiver pronta.</p>'}`;
+}
+async function check() {
+  const P = PARTES[S.step];
+  const txt = ($('#txt').value || '').trim();
+  if (txt.length < 15) { $('#fb').innerHTML = `<div class="card fb adj">Dite um pouco mais antes de conferir. 🙂</div>`; return; }
+  S.partes[P.k] = txt;
+  if (S.nivel === 4 && P.k !== 'plano') { S.fb[P.k] = { so: true }; save(S.id, { partes: S.partes, fb: S.fb, step: S.step }); $('#fb').innerHTML = fbHTML(S.fb[P.k]); return; }
+  const btn = $('#check'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> O professor está lendo…';
+  $('#fb').innerHTML = '<div class="card prof"><span class="spin"></span> O professor está lendo o que você ditou. Pode levar até meio minuto…</div>';
+  $('#fb').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  let live = true;
+  const slow = setTimeout(() => { const w = $('#fb .prof'); if (w) w.textContent = 'Está demorando mais que o normal. Espere mais um pouco; se não aparecer nada, toque em conferir de novo.'; }, 45000);
+  if (!sample) { S.fb[P.k] = { ok: false, elogio: 'O professor ainda não está conectado. Entre com a conta do Google no início do app e confira de novo.', faltando: [] }; }
+  else {
+    try {
+      const r = await sample(`${context()}\n\nPARTE ATUAL (${P.nome}) DITADA POR ELA:\n"""${txt}"""\n\nTAREFA: avalie só esta parte, de acordo com o nível dela e com os critérios do ENEM. ${P.k === 'intro' ? 'A introdução precisa de contextualização, tese clara e os dois argumentos anunciados.' : P.k === 'd1' || P.k === 'd2' ? 'O desenvolvimento precisa de tópico frasal, repertório explicado e ligado ao argumento, e um fechamento.' : P.k === 'conc' ? 'A conclusão precisa retomar a tese e trazer a proposta de intervenção com os elementos do nível dela.' : 'Isto é só o PLANO: ideias soltas, faladas do jeito dela, que não entram na redação. Ele precisa de três coisas: a opinião dela sobre o tema em uma frase simples, 2 repertórios escolhidos e uma ideia de solução. Aceite respostas curtas e informais e marque OK se as três coisas aparecerem, mesmo mal escritas. NÃO peça para ela desenvolver, explicar ou escrever frases de redação, NÃO dê começos de frase da redação e não corrija a escrita. Se faltar algo, peça com uma pergunta simples (por exemplo: "Qual é a sua opinião sobre isso?"). Na DICA, quando estiver OK, diga que o texto de verdade começa na próxima tela, a introdução.'}
+Responda em texto simples, SEM markdown, exatamente neste formato, uma informação por linha e nesta ordem:
+VEREDITO: OK (se a parte já cumpre o essencial do nível) ou AJUSTAR
+ELOGIO: 1 ou 2 frases de elogio específico
+FALTA: um item curto do que falta (até 3 linhas FALTA; nenhuma se não faltar nada)
+DICA: 1 frase com o próximo passo
+CORRECAO: trecho com erro => trecho certo | motivo em poucas palavras (até 5 linhas CORRECAO, só erros de escrita, pontuação ou concordância; nenhuma no plano)
+TEXTO: o texto dela com só esses erros corrigidos e a pontuação arrumada, sem mudar as ideias (não inclua esta linha no plano)`, { onText: ({ text }) => { if (!live) return; if (!/ELOGIO\s*:/.test(text) || PARTES[S.step].k !== P.k) return; const pf = parseFb(text); V._say = { ...V._say, fb: fbSay(pf) }; const h = fbHTML(pf); const el = $('#fb'); if (el) el.innerHTML = h.slice(0, h.indexOf('<div class="row">')) + '</div>'; } });
+      S.fb[P.k] = parseFb(r.text);
+      if (!S.fb[P.k].elogio) throw new Error('vazio');
+    } catch (e) {
+      S.fb[P.k] = { ok: false, elogio: e?.code === 'rate_limited' ? 'O professor está ocupado. Espere um minutinho e toque em conferir de novo.' : 'Não consegui falar com o professor agora. Tente conferir de novo.', faltando: [] };
+    }
+  }
+  live = false; clearTimeout(slow);
+  btn.disabled = false; btn.textContent = 'Conferir de novo';
+  save(S.id, { partes: S.partes, fb: S.fb, step: S.step });
+  $('#fb').innerHTML = fbHTML(S.fb[P.k]);
+  V._say = { ...V._say, fb: fbSay(S.fb[P.k]) };
+  stopSpeak(); { const sb = $('#fb [data-say=fb]'); if (sb && V._say.fb) speak(V._say.fb, sb); }
+  $('#fb').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+const fbSay = (f) => [f.elogio, (f.faltando || []).length ? 'Falta: ' + f.faltando.join('. ') : '', f.dica, (f.correcoes || []).length ? 'Ajustes de escrita. ' + f.correcoes.slice(0, 5).map((x) => `Em vez de: ${x.de}. O certo é: ${x.para}.${x.porque ? ' Motivo: ' + x.porque + '.' : ''}`).join(' ') : ''].filter(Boolean).join('\n');
+function essayText() { return ['intro', 'd1', 'd2', 'conc'].map((k) => (S.partes[k] || '').trim()).filter(Boolean); }
+function finalHTML() {
+  const ps = essayText(); const total = linhas(ps.join(' ')); const [mi, ma] = NIV[S.nivel].linhas;
+  return `<div class="card"><h2>Sua redação</h2><p class="muted">${esc(S.w.t)}</p>
+    <div class="essay" id="essay">${ps.map((p) => `<p>${esc(p)}</p>`).join('')}</div>
+    <p class="muted">≈ ${total} linhas · meta do seu nível: ${mi} a ${ma} (no ENEM: mínimo 8, máximo 30)</p>
+    <div class="row"><button class="pri" data-say="essay">🔊 Ler minha redação</button><button class="sec" id="eval">⭐ Ver minha nota</button></div></div>
+    <div id="av"></div>`;
+}
+async function evaluate() {
+  const btn = $('#eval'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Corrigindo como no ENEM…';
+  let av = null;
+  if (sample) {
+    try {
+      const a = await sample.json(`${ALICE}\n\n${ENEM}\n\nNível dela agora: ${NIV[S.nivel].nome}.\nTEMA: ${S.w.t}\nREDAÇÃO DITADA:\n"""${essayText().join('\n\n')}"""\n\nTAREFA: corrija como um corretor do ENEM, com rigor justo (a nota é a do ENEM, não a do nível). Depois dê um retorno gentil e simples para ela.
+Responda só com JSON: {"c1":{"nota":0-200 em múltiplos de 40,"comentario":"1 frase"},"c2":{...},"c3":{...},"c4":{...},"c5":{...},"total":soma,"zero":"" ou o motivo se a redação zeraria,"pontos_fortes":["até 3"],"melhorar":["até 3 metas para a próxima semana"],"mensagem":"2 frases de incentivo"}`, { modelTier: 'complex' });
+      const c = (k) => ({ nota: Math.max(0, Math.min(200, Math.round((Number(a?.[k]?.nota) || 0) / 40) * 40)), comentario: String(a?.[k]?.comentario || '') });
+      av = { c1: c('c1'), c2: c('c2'), c3: c('c3'), c4: c('c4'), c5: c('c5'), zero: String(a?.zero || ''), pontos_fortes: (a?.pontos_fortes || []).map(String).slice(0, 3), melhorar: (a?.melhorar || []).map(String).slice(0, 3), mensagem: String(a?.mensagem || '') };
+      av.total = av.zero ? 0 : ['c1', 'c2', 'c3', 'c4', 'c5'].reduce((s, k) => s + av[k].nota, 0);
+    } catch { btn.disabled = false; btn.textContent = '⭐ Tentar a nota de novo'; return; }
+  }
+  S.av = av;
+  save(S.id, { avaliacao: av, status: 'concluida', fim: Date.now(), gasto: S.gasto, partes: S.partes, fb: S.fb, step: S.step });
+  clearInterval(timer);
+  btn.remove(); paintAv();
+}
+const CN = { c1: 'Escrita formal', c2: 'Tema e repertório', c3: 'Organização dos argumentos', c4: 'Ligação entre as ideias', c5: 'Proposta de intervenção' };
+function avHTML(av) {
+  if (!av) return `<div class="card">Redação guardada! A nota aparece quando o professor estiver conectado.</div>`;
+  return `<div class="card"><img class="festa" alt="" src="festa.webp"><p class="muted">Nota estimada (como no ENEM)</p><div class="total">${av.total}<small class="muted" style="font-size:18px"> / 1000</small></div>
+    ${av.zero ? `<p class="fb adj card">⚠️ No ENEM esta redação zeraria: ${esc(av.zero)}</p>` : ''}
+    <div class="comp" style="margin-top:14px">${Object.keys(CN).map((k) => `<div><span>${k.toUpperCase()} · ${CN[k]}</span><b>${av[k].nota}</b><div class="bar" style="grid-column:1/-1"><i style="width:${av[k].nota / 2}%"></i></div><small>${esc(av[k].comentario)}</small></div>`).join('')}</div>
+    ${av.pontos_fortes.length ? `<h3>👏 Você mandou bem em</h3><ul>${av.pontos_fortes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    ${av.melhorar.length ? `<h3>🎯 Meta para a próxima semana</h3><ul>${av.melhorar.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    <p class="txt">${esc(av.mensagem)}</p><div class="row">${spkBtn('av')}<button class="ghost" data-go="home">Voltar ao início</button></div></div>`;
+}
+function paintAv() { $('#av').innerHTML = avHTML(S.av); $('#av').scrollIntoView({ behavior: 'smooth', block: 'start' }); V._say = { ...V._say, av: S.av ? `Sua nota estimada é ${S.av.total}. ${S.av.mensagem} Metas: ${S.av.melhorar.join('. ')}` : '' }; }
+
+/* ---------- Telas extras ---------- */
+function hist() {
+  stopSpeak(); paintHero('Minha evolução', 'Suas redações e notas do ano.');
+  const list = Object.entries(saved).filter(([k, v]) => v.status === 'concluida' && !k.startsWith('teste')).sort((a, b) => (a[1].fim || 0) - (b[1].fim || 0));
+  if (!list.length) { V.innerHTML = `<div class="card empty">Ainda não tem redação concluída. A primeira nota vai aparecer aqui! ✍️</div>`; return; }
+  const max = 1000;
+  V.innerHTML = `<div class="card"><h2>Notas ao longo do ano</h2><div class="chart">${list.map(([, v]) => `<i style="height:${Math.max(3, (v.avaliacao?.total || 0) / max * 100)}%" title="${esc(v.data)}: ${v.avaliacao?.total ?? 0}"></i>`).join('')}</div>
+    <p class="muted">Última: ${list[list.length - 1][1].avaliacao?.total ?? '—'} · Melhor: ${Math.max(...list.map(([, v]) => v.avaliacao?.total || 0))}</p></div>
+    <div class="hist">${list.slice().reverse().map(([id, v]) => `<button data-open="${esc(id)}"><span class="pill">${esc(v.data)}</span><span>${esc(v.tema)}</span><b>${v.avaliacao?.total ?? '—'}</b></button>`).join('')}</div>`;
+}
+function openSaved(id) {
+  const v = saved[id]; if (!v) return;
+  paintHero(v.data + (v.livre ? ' · treino' : ''), v.tema);
+  const ps = ['intro', 'd1', 'd2', 'conc'].map((k) => v.partes?.[k]).filter(Boolean);
+  V.innerHTML = `<div class="card"><h2>Redação</h2><div class="essay" id="essay">${ps.map((p) => `<p>${esc(p)}</p>`).join('')}</div><div class="row"><button class="pri" data-say="essay">🔊 Ler</button></div></div><div id="av">${avHTML(v.avaliacao)}</div>`;
+  V._say = { av: v.avaliacao ? `Nota ${v.avaliacao.total}. ${v.avaliacao.mensagem}` : '' };
+}
+function cal() {
+  stopSpeak(); paintHero('Calendário 2027', 'Toda quarta uma redação. Na quinta anterior chega o tema.');
+  const c = current();
+  V.innerHTML = Object.entries(NIV).map(([n, v]) => `<span class="pill" style="margin:0 6px 8px 0;display:inline-block">${v.nome}</span>`).join('') +
+    `<div class="cal">${CAL.map((w, i) => { const sv = saved[keyOf(w.d)]; return `<div class="${w.n ? '' : 'off'} ${c && c.i === i ? 'cur' : ''}"><b>${esc(w.d)}</b><span>${esc(w.t)}${w.n ? `<br><small class="muted">${esc(w.r.join(' · '))}</small>` : ''}</span>${sv?.status === 'concluida' ? `<span class="pill ok">${sv.avaliacao?.total ?? '✓'}</span>` : w.n ? `<span class="pill">N${w.n}</span>` : ''}</div>`; }).join('')}</div>`;
+}
+function treino() {
+  stopSpeak(); paintHero('Treino livre', 'Escolha um tema para treinar quando quiser.');
+  V.innerHTML = `<div class="hist">${CAL.map((w, i) => w.n ? `<button data-livre="${i}"><span class="pill">${esc(w.d)}</span><span>${esc(w.t)}</span><b>›</b></button>` : '').join('')}</div>`;
+}
+function regras() {
+  stopSpeak(); paintHero('Regras do ENEM', 'O que os corretores olham na sua redação.');
+  const nov = LS.get('novidades', null);
+  V.innerHTML = `<div class="card"><h2>As 5 competências (0 a 200 cada)</h2><div class="comp">${Object.entries(CN).map(([k, n]) => `<div><span><b>${k.toUpperCase()}</b> · ${n}</span></div>`).join('')}</div>
+    <h3>Proposta de intervenção: 5 elementos</h3><p>Quem faz (agente) · O que faz (ação) · Como faz (meio/modo) · Para quê (finalidade) · Um detalhe a mais (detalhamento).</p>
+    <h3>O que zera a redação</h3><p>Fugir do tema, não ser texto dissertativo-argumentativo, ter até 7 linhas, copiar os textos de apoio, trecho sem relação com o tema, desenhos ou palavrões, assinar ou se identificar, escrever em outra língua, deixar em branco.</p>
+    <div class="row">${spkBtn('regras')}</div></div>
+    <div class="card"><h2>Sobre o Professor Corujo</h2><p>O Professor Corujo é uma inteligência artificial (o Claude, da Anthropic), não uma pessoa. Ele pode errar: na dúvida, confirme com a sua professora de redação. As novidades do ENEM chegam no e-mail de quinta-feira.</p></div>`;
+  V._say = { regras: 'As cinco competências: escrita formal; tema e repertório; organização dos argumentos; ligação entre as ideias; e proposta de intervenção com agente, ação, meio, finalidade e detalhamento. Zera a redação: fugir do tema, ter até sete linhas, copiar os textos de apoio, se identificar ou deixar em branco.' };
+}
+const novHTML = (n) => `<p class="muted">Conferido em ${esc(n.quando)}</p><p class="txt">${esc(n.texto)}</p><div class="src">${(n.fontes || []).filter((f) => /^https:\/\//.test(f.url)).map((f) => `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.title || f.url)}</a>`).join('')}</div>`;
+async function novidades() {
+  const b = $('#novBtn'); if (!sample) { $('#nov').textContent = 'Disponível quando o app está aberto no Claude.'; return; }
+  b.disabled = true; b.innerHTML = '<span class="spin"></span> Procurando…';
+  try {
+    const r = await sample(`Pesquise as informações mais recentes sobre a redação do ENEM 2027 (e, se ainda não houver, do ENEM mais recente): mudanças na Cartilha do Participante ou nos critérios de correção, datas da prova e os temas mais apostados por professores para 2027. Responda em português do Brasil, para uma estudante, em até 150 palavras, em texto corrido simples, sem markdown.`, { webSearch: true });
+    const n = { quando: new Date().toLocaleDateString('pt-BR'), texto: r.text, fontes: (r.sources || []).slice(0, 5) };
+    LS.set('novidades', n); $('#nov').innerHTML = novHTML(n);
+    if (db) try { await db.doc('enem/novidades').set(n); } catch {}
+  } catch { $('#nov').textContent = 'Não consegui pesquisar agora. Tente mais tarde.'; }
+  b.disabled = false; b.textContent = '🔎 Conferir de novo';
+}
+
+/* ---------- Cliques ---------- */
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button,[data-go]'); if (!t) return;
+  if (t.id === 'homeBtn') return home();
+  if (t.dataset.say) { const src = t.dataset.say === 'orient' ? $('#orient')?.textContent : t.dataset.say === 'essay' ? essayParas() : V._say?.[t.dataset.say]; if (src) speak(src, t); return; }
+  if (t.dataset.rep) { seenReps[t.dataset.rep] = !seenReps[t.dataset.rep]; LS.set('reps', seenReps); return home(); }
+  if (t.dataset.open) return openSaved(t.dataset.open);
+  if (t.dataset.livre) return startSession(+t.dataset.livre, true);
+  const go = t.dataset.go;
+  if (go === 'home') { if (S) save(S.id, { gasto: S.gasto }); return home(); }
+  if (go === 'start') return startSession(+t.dataset.w, false);
+  if (go === 'hist') return hist();
+  if (go === 'cal') return cal();
+  if (go === 'treino') return treino();
+  if (go === 'regras') return regras();
+  if (go === 'teste') { TEST = !TEST; LS.set('teste', TEST); return home(); }
+  if (t.id === 'check') return check();
+  if (t.id === 'next') { S.step++; save(S.id, { step: S.step }); return step(); }
+  if (t.id === 'back') { S.step--; return step(); }
+  if (t.id === 'apply') { const f = S.fb[PARTES[S.step].k]; $('#txt').value = f.texto_revisado; S.partes[PARTES[S.step].k] = f.texto_revisado; save(S.id, { partes: S.partes }); t.textContent = '✓ Corrigido'; t.disabled = true; return; }
+  if (t.id === 'eval') return evaluate();
+  if (t.id === 'novBtn') return novidades();
+  if (t.id === 'mic') return mic(t);
+});
+function essayParas() { const el = $('#essay'); return el ? [...el.querySelectorAll('p')].map((p) => p.textContent).join('\n') : ''; }
+let micOn = false;
+function mic(btn) {
+  if (!dict) return;
+  if (micOn) { dict.stop().catch(() => {}); return; }
+  stopSpeak();
+  dict.start().catch(() => { btn.hidden = true; });
+}
+
+/* ---------- Início do app ---------- */
+home();
+const loadScript = (src) => new Promise((ok, bad) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = () => bad(new Error('sem internet')); document.head.appendChild(e); });
+async function ask(prompt, opts = {}) {
+  const r = await fetch(WORKER, { method: 'POST', signal: opts.signal, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + await auth.currentUser.getIdToken() }, body: JSON.stringify({ prompt, long: !!opts.long }) });
+  if (!r.ok) { const e = new Error('HTTP ' + r.status); e.code = r.status === 429 ? 'rate_limited' : r.status === 401 || r.status === 403 ? 'not_granted' : 'error'; throw e; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', text = '';
+  for (;;) {
+    const { done, value } = await rd.read(); if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i; while ((i = buf.indexOf('\n')) >= 0) {
+      const ln = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!ln.startsWith('data:')) continue;
+      let m; try { m = JSON.parse(ln.slice(5)); } catch { continue; }
+      if (m.type === 'content_block_delta' && m.delta && m.delta.type === 'text_delta') { text += m.delta.text; if (opts.onText) { try { opts.onText({ text }); } catch {} } }
+      if (m.type === 'error') { const e = new Error('erro do professor'); e.code = 'error'; throw e; }
+    }
+  }
+  if (!text) { const e = new Error('vazio'); e.code = 'error'; throw e; }
+  return { text };
+}
+ask.json = async (prompt, opts = {}) => { const { text } = await ask(prompt, { ...opts, long: true }); const a = text.indexOf('{'), b = text.lastIndexOf('}'); return JSON.parse(text.slice(a, b + 1)); };
+function gate(msg, withButton) {
+  let g = $('#gate'); if (!g) { g = document.createElement('div'); g.id = 'gate'; g.className = 'wrap'; g.style.cssText = 'padding-block:20px 0'; V.before(g); }
+  g.innerHTML = msg ? `<div class="card"><h2>${withButton ? 'Entre para falar com o professor' : 'Acesso'}</h2><p class="txt">${esc(msg)}</p><div id="gbtn" style="margin-top:12px"></div></div>` : '';
+  g.hidden = !msg;
+  return $('#gbtn');
+}
+async function loadSaved() {
+  try {
+    const r = await fetch(await dburl('familia/redacao'));
+    if (r.status === 401 || r.status === 403) { sample = null; gate('Esta conta do Google não está liberada. Peça para o papai liberar o seu e-mail no app Listas de Moca.', false); return; }
+    const all = (await r.json()) || {};
+    for (const [id, v] of Object.entries(all)) { try { if (v && v.j) saved[id] = JSON.parse(v.j); } catch {} }
+    if (!S && $('#hTitle').textContent === 'Oi, Alice!') home();
+  } catch {}
+}
+(async () => {
+  try {
+    await loadScript(SDK + 'firebase-app-compat.js'); await loadScript(SDK + 'firebase-auth-compat.js');
+    window.firebase.initializeApp(CFG); auth = window.firebase.auth();
+  } catch { gate('Sem internet. O professor volta quando a conexão voltar.', false); return; }
+  auth.onAuthStateChanged(async (u) => {
+    if (u) { gate(''); sample = ask; await loadSaved(); if (S) { S.orient = {}; step(); } return; }
+    sample = null;
+    const el = gate('Use a conta do Google da família. É só uma vez neste aparelho.', true);
+    try {
+      await loadScript('https://accounts.google.com/gsi/client');
+      window.google.accounts.id.initialize({ client_id: CLIENT_ID, ux_mode: 'popup', auto_select: false, callback: async (resp) => { try { await auth.signInWithCredential(window.firebase.auth.GoogleAuthProvider.credential(resp.credential)); } catch { gate('Não consegui entrar. Tente de novo.', true); } } });
+      window.google.accounts.id.renderButton(el, { type: 'standard', theme: 'filled_blue', size: 'large', shape: 'pill', text: 'signin_with', locale: 'pt-BR' });
+    } catch {}
+  });
+})();
+}
+</script>
+
+</body></html>
