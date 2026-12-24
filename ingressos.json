@@ -1,6 +1,59 @@
 {
- "updated": "2026-12-14",
+ "updated": "2026-12-24",
  "items": [
+  {
+   "key": "2026-12-29-duna-parte-3",
+   "perfil": "Marco",
+   "filme": "Duna - Parte 3",
+   "data": "29/12/2026",
+   "hora": "17:15",
+   "cinema": "Cineart Ponteio",
+   "sala": "Sala 01 Premier",
+   "formato": "Legendado Premier",
+   "endereco": "Rod. BR-356, 2500, Santa Lúcia, Belo Horizonte",
+   "fonte": "Velox Tickets",
+   "poster": "https://ingresso-a.akamaihd.net/prd/img/movie/duna-parte-3/3383b089-ff40-49d4-873a-8dff4f8ab40f.webp",
+   "sinopse": "Duna: Parte Três adapta o terceiro livro da série escrita por Frank Herbert, \"Duna: Messias\" e se passa 12 anos depois dos acontecimentos da Parte 2, durante o império governado por Paul Atreides (Timothée Chalamet). Apaixonado por Chani (Zendaya) e casado com a Princesa Irulan (Florence Pugh), ele assume totalmente o papel de Lisan al-Gaib, o líder messiânico dos Fremen. Ainda atormentado por visões apocalípticas, Paul enfrenta as consequências de suas escolhas enquanto as diferentes ordens religiosas e políticas da galáxia travam uma Guerra Santa em seu nome.",
+   "ano": 2026,
+   "original": "Dune: Part Three",
+   "elenco": [
+    "Timothée Chalamet",
+    "Zendaya",
+    "Florence Pugh",
+    "Robert Pattinson"
+   ],
+   "direcao": [
+    "Denis Villeneuve"
+   ],
+   "duracao": 167
+  },
+  {
+   "key": "2026-12-26-vingadores-doutor-destino",
+   "perfil": "Marco",
+   "filme": "Vingadores: Doutor Destino",
+   "data": "26/12/2026",
+   "hora": "14:00",
+   "cinema": "Cineart Ponteio",
+   "sala": "Sala 01 Premier",
+   "formato": "Legendado Premier",
+   "endereco": "Rod. BR-356, 2500, Santa Lúcia, Belo Horizonte",
+   "fonte": "Velox Tickets",
+   "poster": "https://ingresso-a.akamaihd.net/prd/img/movie/vingadores-doutor-destino/40c501ab-ca27-4a49-a2a2-2be45e2b4f21.webp",
+   "sinopse": "Heróis icônicos de três universos diferentes são colocados em rota de colisão mortal e enfrentam uma ameaça existencial sem precedentes, diferente de tudo que já vivenciaram antes.",
+   "ano": 2026,
+   "original": "Avengers: Doomsday",
+   "elenco": [
+    "Robert Downey Jr.",
+    "Chris Hemsworth",
+    "Pedro Pascal",
+    "Vanessa Kirby"
+   ],
+   "direcao": [
+    "Anthony Russo",
+    "Joe Russo"
+   ],
+   "duracao": 165
+  },
   {
    "key": "2026-09-06-coyote-vs-acme",
    "perfil": "Marco",
