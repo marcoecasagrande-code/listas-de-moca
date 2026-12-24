@@ -845,5 +845,9 @@ body[data-area="medicamentos"] #profiles { display: none !important; }
 @media (pointer: coarse) { .modal input, .modal select, .modal textarea { font-size: 16px; } }.x-box .rc-tagpick label { position: relative; }
 .x-box .rc-tagpick input { width: 1px; height: 1px; left: 0; top: 0; margin: 0; }
 
-/* Faixa sobre a capa dos títulos que são repertório da redação do ENEM */
-.enem-tag { position: absolute; left: 0; right: 0; bottom: 0; background: #2560e6; color: #fff; font-size: 10.5px; font-weight: 700; line-height: 1.2; text-align: center; padding: 4px 2px; border-radius: 0 0 6px 6px; pointer-events: none; }
+/* v88: QR Codes dos ingressos (ficam so no perfil privado) */
+.tk-qrs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 10px 0 6px; }
+.tk-qrs figure { margin: 0; padding: 10px; border-radius: 12px; background: #fff; color: #111; text-align: center; }
+.tk-qrs img { display: block; width: 100%; max-width: 220px; margin: 0 auto; image-rendering: pixelated; }
+.tk-qrs figcaption { margin-top: 6px; font-weight: 700; font-size: 14px; }
+.tk-hint { display: block; margin: 0 0 8px; color: var(--muted); }

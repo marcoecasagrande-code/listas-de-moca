@@ -1114,7 +1114,8 @@ function ticketHTML(e) {
   const row = (l, v) => (v ? `<li><span>${l}</span>${esc(v)}</li>` : '');
   return `<div class="ticket"><strong>🎟️ Ingresso · ${esc(t.cinema || '')}</strong>
     <ul>${row('Sessão', [t.data, t.hora].filter(Boolean).join(' às '))}${row('Sala', [t.sala, t.formato].filter(Boolean).join(' · '))}${row('Assentos', t.assentos)}${row('Ingressos', t.tipos)}${row('Total', t.total)}${row('Código', t.codigo)}${row('Endereço', t.endereco)}</ul>
-    <a href="https://www.ingresso.com/minha-conta/meus-pedidos" target="_blank" rel="noopener noreferrer">Abrir o ingresso na ${esc(t.fonte || 'Ingresso.com')} ↗</a></div>`;
+    ${Array.isArray(t.qrs) && t.qrs.length ? `<div class="tk-qrs">${t.qrs.map((q) => (/^data:image\//.test(q.img || '') ? `<figure><img src="${esc(q.img)}" alt="QR Code do ingresso ${esc(q.label || '')}"><figcaption>${esc(q.label || '')}</figcaption></figure>` : '')).join('')}</div><small class="tk-hint">Mostre o QR Code de cada ingresso na entrada da sala. Aumente o brilho da tela.</small>` : ''}
+    <a href="${/velox/i.test(t.fonte || '') ? 'https://www.veloxtickets.com/' : 'https://www.ingresso.com/minha-conta/meus-pedidos'}" target="_blank" rel="noopener noreferrer">Abrir o ingresso na ${esc(t.fonte || 'Ingresso.com')} ↗</a></div>`;
 }
 function toggleWho(id, p) {
   const b = books.get(id);
