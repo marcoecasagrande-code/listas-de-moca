@@ -851,3 +851,6 @@ body[data-area="medicamentos"] #profiles { display: none !important; }
 .tk-qrs img { display: block; width: 100%; max-width: 220px; margin: 0 auto; image-rendering: pixelated; }
 .tk-qrs figcaption { margin-top: 6px; font-weight: 700; font-size: 14px; }
 .tk-hint { display: block; margin: 0 0 8px; color: var(--muted); }
+/* v89: botão Home (só o símbolo) ao lado do Voltar */
+.topbar .back.gohome { padding: 0 11px; align-self: stretch; justify-content: center; min-height: 36px; }
+.topbar .back.gohome svg { display: block; }
