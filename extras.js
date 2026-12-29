@@ -188,12 +188,23 @@ function recipeView(id) {
     ${xLines(b.ingr).length ? `<ul class="rc-ingr">${xLines(b.ingr).map((l) => `<li><label><input type="checkbox"> <span>${esc(l)}</span></label></li>`).join('')}</ul>` : '<p class="muted">Sem ingredientes anotados.</p>'}
     <h3>Modo de preparo</h3>
     ${xLines(b.steps).length ? `<ol class="rc-steps">${xLines(b.steps).map((l) => `<li>${esc(l)}</li>`).join('')}</ol>` : '<p class="muted">Sem modo de preparo anotado.</p>'}
+    ${rcNutriHtml(b)}
     ${b.notes ? `<h3>Observações</h3><p class="rc-notes">${esc(b.notes)}</p>` : ''}
     ${link ? `<p><a href="${esc(link)}" target="_blank" rel="noopener">🔗 Abrir o link da receita</a></p>` : ''}
     <div class="pick-actions">${xLoad(RC.store)[id] ? `<button class="btn" data-act="rc-del">${RC.store === 'drinks' && DRINKS_MAP[id] ? '↩ Voltar ao original' : '🗑 Excluir'}</button>` : ''}<button class="btn primary" data-act="rc-edit">✎ Editar</button></div>
   </div>`;
   if (!d.open) openDlg(d);
   d.scrollTop = 0;
+}
+
+// Tabela nutricional (por porção): uma linha por item, "Nome: valor". Linha sem dois-pontos vira nota.
+function rcNutriHtml(b) {
+  const rows = xLines(b.nutri);
+  if (!rows.length) return '';
+  return `<h3>Tabela nutricional <small class="rc-nutri-sub">por porção · estimativa</small></h3><table class="rc-nutri"><tbody>${rows.map((l) => {
+    const i = l.indexOf(':');
+    return i > 0 ? `<tr><th scope="row">${esc(l.slice(0, i).trim())}</th><td>${esc(l.slice(i + 1).trim())}</td></tr>` : `<tr><td colspan="2" class="rc-nutri-note">${esc(l)}</td></tr>`;
+  }).join('')}</tbody></table>`;
 }
 
 function recipeForm(id) {
@@ -221,6 +232,7 @@ function recipeForm(id) {
       <div class="rc-tagpick">${Object.keys(RC_TAGS).map((t) => `<label><input type="checkbox" name="rcF-tag" value="${esc(t)}" ${rcTagsOf(b).includes(t) ? 'checked' : ''}><span>${RC_TAGS[t]} ${esc(t)}</span></label>`).join('')}</div></div>
     <label class="field">Ingredientes <small>um por linha</small><textarea id="rcF-ingr" rows="7" placeholder="3 cenouras médias&#10;4 ovos&#10;2 xícaras de açúcar">${esc(b.ingr || '')}</textarea></label>
     <label class="field">Modo de preparo <small>um passo por linha</small><textarea id="rcF-steps" rows="7" placeholder="Bata as cenouras com os ovos e o óleo.&#10;Misture os secos.&#10;Asse por 40 minutos.">${esc(b.steps || '')}</textarea></label>
+    <label class="field">Tabela nutricional <small>opcional, por porção: um item por linha, como “Calorias: 320 kcal”</small><textarea id="rcF-nutri" rows="4" placeholder="Porção: 1 fatia (80 g)&#10;Calorias: 320 kcal&#10;Proteínas: 12 g">${esc(b.nutri || '')}</textarea></label>
     <label class="field">Observações <small>opcional</small><textarea id="rcF-notes" rows="2">${esc(b.notes || '')}</textarea></label>
     <label class="field">Link <small>opcional (site ou vídeo de onde veio)</small><input id="rcF-link" type="url" value="${esc(b.link || '')}" placeholder="https://…"></label>
     <div class="pick-actions"><button class="btn" data-act="${id ? 'rc-cancel' : 'close'}">Cancelar</button><button class="btn primary" data-act="rc-save">${RC.saveBtn}</button></div>
@@ -243,7 +255,7 @@ function recipeSave() {
   all[id] = {
     ...(old || { addedAt: now }),
     book: { id, kind: 'recipe', title, photo: rcDraft.photo || '', cat: $('#rcF-cat').value, tags: $$('[name="rcF-tag"]:checked').map((c) => c.value), time: $('#rcF-time').value.trim(), serves: $('#rcF-serves').value.trim(),
-      ingr: $('#rcF-ingr').value.trim(), steps: $('#rcF-steps').value.trim(), notes: $('#rcF-notes').value.trim(), link: $('#rcF-link').value.trim() },
+      ingr: $('#rcF-ingr').value.trim(), steps: $('#rcF-steps').value.trim(), nutri: $('#rcF-nutri').value.trim(), notes: $('#rcF-notes').value.trim(), link: $('#rcF-link').value.trim() },
     updatedAt: now,
   };
   if (!xSave(RC.store, all)) return;

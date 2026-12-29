@@ -854,3 +854,11 @@ body[data-area="medicamentos"] #profiles { display: none !important; }
 /* v89: botão Home (só o símbolo) ao lado do Voltar */
 .topbar .back.gohome { padding: 0 11px; align-self: stretch; justify-content: center; min-height: 36px; }
 .topbar .back.gohome svg { display: block; }
+
+/* v90: tabela nutricional da receita (por porção) */
+.rc-nutri-sub { font-weight: 400; font-size: .78em; color: var(--muted); margin-left: 6px; }
+.rc-nutri { width: 100%; max-width: 420px; border-collapse: collapse; font-size: .95rem; }
+.rc-nutri th, .rc-nutri td { padding: 6px 4px; border-bottom: 1px solid rgba(255,255,255,.12); text-align: left; font-weight: 400; }
+.rc-nutri td { text-align: right; font-weight: 600; white-space: nowrap; }
+.rc-nutri tr:first-child th, .rc-nutri tr:first-child td { border-bottom-width: 2px; }
+.rc-nutri .rc-nutri-note { text-align: left; font-weight: 400; white-space: normal; color: var(--muted); font-size: .85em; border-bottom: 0; }
