@@ -862,3 +862,5 @@ body[data-area="medicamentos"] #profiles { display: none !important; }
 .rc-nutri td { text-align: right; font-weight: 600; white-space: nowrap; }
 .rc-nutri tr:first-child th, .rc-nutri tr:first-child td { border-bottom-width: 2px; }
 .rc-nutri .rc-nutri-note { text-align: left; font-weight: 400; white-space: normal; color: var(--muted); font-size: .85em; border-bottom: 0; }
+.rc-nutri th { white-space: nowrap; padding-right: 14px; }
+.rc-nutri td { white-space: normal; }
