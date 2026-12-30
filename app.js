@@ -257,7 +257,7 @@ function fromTmdb(r, type) {
     id: `tm:${type}:${r.id}`, source: 'tmdb', kind: type === 'movie' ? 'movie' : 'show', tmdb: { type, id: r.id },
     title, subtitle: orig && norm(orig) !== norm(title) ? orig : '',
     authors: [[type === 'movie' ? 'Filme' : 'Série', yr, COUNTRY[cc] || ''].filter(Boolean).join(' · ')],
-    year: yr, publisher: '', pages: 0, categories: [], language: '', isbn: '',
+    year: yr, release: type === 'movie' ? String(r.release_date || '') : '', publisher: '', pages: 0, categories: [], language: '', isbn: '',
     cover: r.poster_path ? `https://image.tmdb.org/t/p/w342${r.poster_path}` : '',
     coverLarge: r.poster_path ? `https://image.tmdb.org/t/p/w500${r.poster_path}` : '',
     description: r.overview || '', tmdbRating: r.vote_count >= 5 ? r.vote_average : 0,
@@ -584,6 +584,14 @@ function progressOf(e) {
   return Math.min(100, Math.round((e.page / e.book.pages) * 100));
 }
 
+// Data de estreia (filmes que ainda vão estrear ou estrearam há poucos dias): "15/01/2027"
+function releaseLabel(b) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((b && b.release) || '');
+  if (!m) return '';
+  const d = new Date(+m[1], +m[2] - 1, +m[3]);
+  if (d.getTime() < Date.now() - 7 * 864e5) return '';
+  return `${m[3]}/${m[2]}/${m[1]}`;
+}
 function cardHTML(b) {
   const e = shelf[b.id];
   const prog = e && e.status === 'reading' ? progressOf(e) : -1;
@@ -597,6 +605,7 @@ function cardHTML(b) {
     <div class="meta">
       <h3 data-act="open">${esc(b.title)}</h3>
       <p>${esc(b.authors.join(', ') || (b.kind ? '' : 'Autor desconhecido'))}</p>
+      ${releaseLabel(b) ? `<p class="rel-sm">📅 Estreia ${releaseLabel(b)}</p>` : ''}
       ${b.imdbRating ? `<p class="imdb-sm">IMDb ${esc(b.imdbRating.toFixed(1).replace('.', ','))}</p>`
         : b.tmdbRating ? `<p class="imdb-sm tm">TMDB ${esc(b.tmdbRating.toFixed(1).replace('.', ','))}</p>` : ''}
       ${e && e.rating ? `<p class="stars-sm" aria-label="Nota ${e.rating}">${'★'.repeat(e.rating)}${'☆'.repeat(5 - e.rating)}</p>` : ''}
@@ -694,6 +703,7 @@ function addOrUpdate(id, status) {
     shelf[id] = { book: b, status, rating: 0, notes: '', tags: [], page: 0, addedAt: now, updatedAt: now };
     if (status === 'reading') shelf[id].startedAt = now;
     if (status === 'read') shelf[id].finishedAt = now;
+    if (!isBooks()) mergeDupes(shelf); // já estava na lista por outra fonte: une em vez de duplicar
   }
   saveShelf();
   refresh(id);
@@ -1024,6 +1034,7 @@ function linksHTML(b) {
 function detailHTML(b) {
   const facts = [
     b.year && `<li><span>Ano</span>${esc(b.year)}</li>`,
+    releaseLabel(b) && `<li><span>Estreia</span>${releaseLabel(b)}</li>`,
     b.pages && `<li><span>Páginas</span>${esc(b.pages)}</li>`,
     b.publisher && `<li><span>Editora</span>${esc(b.publisher)}</li>`,
     b.language && `<li><span>Idioma</span>${esc(b.language.toUpperCase())}</li>`,
@@ -1094,7 +1105,7 @@ async function syncTickets() {
         if (past) st[id].finishedAt = when;
         if (mine) books.set(id, b);
       }
-      if (mine) saveShelf(); else localStorage.setItem(k, JSON.stringify(st));
+      if (mine) saveShelf(); else sysWrite(k, JSON.stringify(st));
       added[t.perfil] = (added[t.perfil] || 0) + 1;
     }
     seen.add(t.key);
@@ -1613,11 +1624,54 @@ function dedupTickets() {
         delete st[i]; ch = true;
       }
     }
-    if (ch) localStorage.setItem(k, JSON.stringify(st));
+    if (ch) sysWrite(k, JSON.stringify(st));
   }
+}
+// Gravação feita pelo próprio app (ingressos, união de duplicados): vale para as listas das três pessoas
+function sysWrite(k, v) { const was = window.moemaLivre; window.moemaLivre = true; try { localStorage.setItem(k, v); } finally { window.moemaLivre = was; } }
+// O mesmo título cadastrado duas vezes por fontes diferentes (cadastro antigo x busca nova) vira um só.
+// Fica o da busca atual (tm:), com a nota mais recente, as anotações e etiquetas dos dois e a data mais antiga. Refilmagens (anos diferentes) não se misturam.
+function mergeDupes(st) {
+  const rank = (id) => (id.startsWith('tm:') ? 0 : /^ingt?:/.test(id) ? 2 : 1);
+  const groups = {};
+  let ch = false;
+  for (const [id, e] of Object.entries(st)) if (e && e.book && e.book.title) (groups[norm(e.book.title)] = groups[norm(e.book.title)] || []).push(id);
+  for (const ids of Object.values(groups)) {
+    if (ids.length < 2) continue;
+    ids.sort((a, b) => rank(a) - rank(b) || (st[a].addedAt || 0) - (st[b].addedAt || 0));
+    const k = st[ids[0]];
+    for (const i of ids.slice(1)) {
+      const a = st[i], ya = Number(a.book.year) || 0, yk = Number(k.book.year) || 0;
+      if (ya && yk && Math.abs(ya - yk) > 1) continue;
+      if (a.book.kind && k.book.kind && a.book.kind !== k.book.kind) continue;
+      if (a.rating && (!k.rating || (a.updatedAt || 0) > (k.updatedAt || 0))) k.rating = a.rating;
+      if (a.notes && a.notes !== k.notes) k.notes = k.notes ? `${k.notes}\n${a.notes}` : a.notes;
+      k.tags = [...new Set([...(k.tags || []), ...(a.tags || [])])];
+      const order = ['want', 'reading', 'read'];
+      if (order.indexOf(a.status) > order.indexOf(k.status)) k.status = a.status;
+      for (const f of ['addedAt', 'startedAt', 'finishedAt']) if (a[f] && (!k[f] || a[f] < k[f])) k[f] = a[f];
+      if (k.status !== 'read') delete k.finishedAt;
+      if ((a.page || 0) > (k.page || 0)) k.page = a.page;
+      for (const f of Object.keys(a)) if (!(f in k) || k[f] == null || k[f] === '') k[f] = a[f];
+      k.updatedAt = Date.now();
+      delete st[i]; ch = true;
+    }
+  }
+  return ch;
+}
+function dedupTitles() {
+  let mine = false;
+  for (const p of PROFILES) for (const s of ['filmes', 'series', 'doramas']) {
+    const k = storeKeyFor(p, s), st = loadJSON(k, {});
+    if (!mergeDupes(st)) continue;
+    sysWrite(k, JSON.stringify(st));
+    if (k === storeKey()) mine = true;
+  }
+  if (mine) { shelf = loadJSON(storeKey(), {}); Object.entries(shelf).forEach(([id, e]) => { if (e && e.book) books.set(id, e.book); }); paintCounts(); renderShelf(); renderGoal(); }
 }
 window.moemaSyncRefresh = (keys, extras) => {
   if (keys.some((k) => k.includes('.filmes.'))) dedupTickets();
+  if (keys.some((k) => /\.(filmes|series|doramas)\./.test(k))) dedupTitles();
   if (keys.includes(storeKey()) || extras) {
     shelf = loadJSON(storeKey(), {});
     goals = loadJSON(goalKey(), {});
@@ -1718,7 +1772,7 @@ moemaSync.onChange(() => {
   syncWas = s; syncPaint();
 });
 syncPaint();
-moemaSync.whenReady().then(() => { dedupTickets(); return syncTickets(); });
+moemaSync.whenReady().then(() => { dedupTickets(); dedupTitles(); return syncTickets(); });
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
