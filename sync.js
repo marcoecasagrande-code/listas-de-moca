@@ -176,7 +176,7 @@
         if (!isExtra(it.k)) continue;
         seen.add(it.k);
         const cur = get(it.k), mine = meta[it.k] || (cur != null ? 1 : 0);
-        if (it.val.u > mine) { if (cur !== it.val.j) { put(it.k, it.val.j || ''); extras = true; } meta[it.k] = it.val.u; delete pend[it.k]; }
+        if (it.val.u > mine || (it.val.u === mine && !pend[it.k] && cur !== (it.val.j || ''))) { if (cur !== it.val.j) { put(it.k, it.val.j || ''); extras = true; } meta[it.k] = it.val.u; delete pend[it.k]; }
         else if (it.val.u < mine && cur !== it.val.j) { pend[it.k] = 1; pushed = true; }
         continue;
       }
@@ -185,7 +185,9 @@
       const obj = cache[it.k] || (cache[it.k] = parse(get(it.k), {}));
       const cur = obj[it.id];
       const mine = meta[pk] || (cur ? (Number(cur.updatedAt) || 1) : 0);
-      if (it.val.u > mine) {
+      // Mesma hora mas conteúdo diferente (ou item faltando): o aparelho anotou que recebeu e não conseguiu gravar → vale o da nuvem
+      const stale = it.val.u === mine && !pend[pk] && (it.val.x ? !!cur : JSON.stringify(cur) !== it.val.j);
+      if (it.val.u > mine || stale) {
         if (it.val.x) { if (cur) { delete obj[it.id]; dirty.add(it.k); } }
         else { const e = parse(it.val.j, null); if (e && e.book) { if (JSON.stringify(cur) !== it.val.j) { obj[it.id] = e; dirty.add(it.k); } } }
         meta[pk] = it.val.u; delete pend[pk];
