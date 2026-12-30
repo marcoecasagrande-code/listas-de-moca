@@ -884,3 +884,6 @@ body.ro-m :is([data-act="md-new"], [data-act="md-edit"], [data-act="md-del"], [d
 .home.play .hc-icon { animation-delay: calc(.9s + var(--i) * .2s); }
 /* v96: data de estreia nos cartões de filmes que ainda vão estrear */
 .rel-sm { margin: 2px 0 0; font-size: .78rem; font-weight: 700; color: var(--gold); }
+
+/* v98: X de fechar preso no canto do diálogo, sempre visível ao rolar */
+.modal > .close { position: sticky; top: 10px; float: right; margin: 10px 10px -46px 0; z-index: 5; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); }

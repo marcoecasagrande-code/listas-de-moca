@@ -1585,3 +1585,17 @@ document.addEventListener('pointerdown', (ev) => {
 }, true);
 if (window.moemaSync) moemaSync.onChange(() => setTimeout(roPaint, 0));
 roPaint();
+/* ---------- X de fechar sempre à vista ----------
+   O X ficava no topo do conteúdo e sumia quando a tela abria rolada (iPhone). Agora ele sai de dentro do conteúdo
+   e fica preso no canto do diálogo enquanto a tela rola. */
+$$('dialog.modal').forEach((d) => {
+  const fix = () => {
+    const c = d.querySelector(':scope > * > .close');
+    if (!c) return;
+    d.querySelectorAll(':scope > .close').forEach((o) => o.remove());
+    d.prepend(c);
+    d.scrollTop = 0;
+  };
+  new MutationObserver(fix).observe(d, { childList: true, subtree: true });
+  fix();
+});
