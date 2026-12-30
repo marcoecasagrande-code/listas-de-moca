@@ -156,8 +156,13 @@
   <footer><button class="linkbtn" data-act="about">Sobre e créditos</button></footer>
 
   <script src="sync.js"></script>
-  <script src="app.js"></script>
-  <script src="drinks.js"></script>
-  <script src="extras.js"></script>
+  <script>
+    // O app só carrega depois que as listas guardadas no aparelho foram lidas
+    (function () {
+      function go() { ['app.js', 'drinks.js', 'extras.js'].forEach(function (s) { var e = document.createElement('script'); e.src = s; e.async = false; document.body.appendChild(e); }); }
+      var r = window.moemaStoreReady;
+      if (r && r.then) r.then(go, go); else go();
+    })();
+  </script>
 </body>
 </html>
