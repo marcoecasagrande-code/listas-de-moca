@@ -667,7 +667,7 @@ async function runSearch(reset = true) {
   if (!res) { setStatusMsg('Não foi possível buscar agora. Verifique sua conexão e tente de novo.'); return; }
 
   const fresh = res.items.filter((b) => !grid.querySelector(`[data-id="${CSS.escape(b.id)}"]`));
-  fresh.forEach((b) => { if (!shelf[b.id]) books.set(b.id, b); });
+  fresh.forEach((b) => { if (!shelf[b.id]) books.set(b.id, b); else if (b.release && shelf[b.id].book) shelf[b.id].book.release = b.release; }); // quem já está na lista também ganha a data de estreia
   grid.insertAdjacentHTML('beforeend', fresh.map((b) => cardHTML(books.get(b.id))).join(''));
   search.start += res.raw != null ? res.raw : res.items.length;
   search.total = res.total;
@@ -738,7 +738,7 @@ async function wishSearch() {
   Object.assign(search, keep);
   if (token !== wishToken) return;
   const items = res ? res.items.slice(0, 18) : [];
-  items.forEach((b) => { if (!shelf[b.id]) books.set(b.id, b); });
+  items.forEach((b) => { if (!shelf[b.id]) books.set(b.id, b); else if (b.release && shelf[b.id].book) shelf[b.id].book.release = b.release; });
   box.innerHTML = head + (items.length
     ? `<div class="grid">${items.map((b) => cardHTML(books.get(b.id))).join('')}</div>`
     : `<p class="status">${res ? 'Nada encontrado na biblioteca com essas palavras.' : 'Não foi possível buscar agora. Verifique sua conexão e tente de novo.'}</p>`);
