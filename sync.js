@@ -105,13 +105,27 @@
     }
     saveMeta(); savePend(); schedule();
   }
+  // Cada pessoa só altera as próprias listas (as dos pets e o bar/drinks são da família): gravação em lista de outra pessoa é ignorada.
+  // O bloqueio principal está nos botões (extras.js); este é a rede de segurança.
+  const PEOPLE = ['Moema', 'Alice', 'Marco'];
+  const SHARED = /^moema\.lista\.v1\.(drinks|bar|favdrinks)\./;
+  const ownerOf = (k) => { if (typeof k !== 'string' || !(isList(k) || isExtra(k)) || SHARED.test(k)) return ''; const p = k.slice(k.lastIndexOf('.') + 1); return PEOPLE.includes(p) ? p : ''; };
+  const denied = (k) => {
+    if (!on || !PEOPLE.includes(person) || window.moemaLivre) return false;
+    const o = ownerOf(k);
+    if (!o || o === person) return false;
+    try { if (typeof window.moemaDenied === 'function') window.moemaDenied(o); } catch {}
+    return true;
+  };
   Storage.prototype.setItem = function (k, v) {
+    if (this === localStorage && denied(k)) return;
     const track = this === localStorage && on && (isList(k) || isExtra(k));
     const old = track ? this.getItem(k) : null;
     if (this === localStorage) put(k, v); else rawSet.call(this, k, v);
     if (track) onLocal(k, old, String(v));
   };
   Storage.prototype.removeItem = function (k) {
+    if (this === localStorage && denied(k)) return;
     const track = this === localStorage && on && (isList(k) || isExtra(k));
     const old = track ? this.getItem(k) : null;
     if (this === localStorage) del(k); else rawRemove.call(this, k);

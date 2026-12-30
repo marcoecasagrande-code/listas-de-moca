@@ -864,3 +864,10 @@ body[data-area="medicamentos"] #profiles { display: none !important; }
 .rc-nutri .rc-nutri-note { text-align: left; font-weight: 400; white-space: normal; color: var(--muted); font-size: .85em; border-bottom: 0; }
 .rc-nutri th { white-space: nowrap; padding-right: 14px; }
 .rc-nutri td { white-space: normal; }
+
+/* v94: cada pessoa só altera as próprias listas */
+.ro-badge { position: fixed; left: 50%; bottom: 68px; transform: translateX(-50%); z-index: 60; padding: 6px 14px; border-radius: 999px; background: rgba(0, 0, 0, .78); color: #fff; font-size: .8rem; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 10px rgba(0, 0, 0, .35); }
+.ro-badge[hidden] { display: none; }
+body.ro-p :is([data-act="rc-new"], [data-act="rc-edit"], [data-act="rc-del"], [data-act="rc-import"], [data-act="mt-new"], [data-act="mt-edit"], [data-act="mt-del"], [data-act="mt-log"], [data-act="mt-abate"], [data-act="import-list"], [data-act="remove"]) { display: none !important; }
+body.ro-p #d-shelf :is(input, textarea, select) { pointer-events: none; opacity: .6; }
+body.ro-m :is([data-act="md-new"], [data-act="md-edit"], [data-act="md-del"], [data-act="md-rx-new"], [data-act="md-rx-del"], [data-act="rx-new"], [data-act="rx-del"], [data-act="rx-read"], [data-act="vac-new"], [data-act="vac-edit"], [data-act="vac-del"]) { display: none !important; }

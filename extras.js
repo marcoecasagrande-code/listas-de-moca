@@ -1530,3 +1530,58 @@ document.addEventListener('pointerdown', (ev) => {
 document.addEventListener('pointermove', (ev) => { if (barHold && Math.hypot(ev.clientX - barHold.x, ev.clientY - barHold.y) > 14) barHoldCancel(); });
 ['pointerup', 'pointercancel'].forEach((n) => document.addEventListener(n, barHoldCancel));
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.id === 'mdF-title') { ev.preventDefault(); mdFindUi(); } });
+/* ---------- Cada pessoa só altera as próprias listas (pode ver as três) ----------
+   Vale para quem entrou com a conta Google. Listas dos pets e o bar/drinks são da família e seguem liberados. */
+const roMe = () => (window.moemaSync && moemaSync.enabled() && PROFILES.includes(moemaSync.person()) ? moemaSync.person() : '');
+const roProfile = () => { const me = roMe(); return !!me && profile !== me; };
+const roMed = () => { const me = roMe(); return !!me && PROFILES.includes(mdWho) && mdWho !== me; };
+const RO_P_ACTS = new Set(['month-edit', 'month-save', 'want', 'status', 'remove', 'fmt', 'rate', 'pick-start', 'import-list', 'import-run', 'mt-new', 'mt-edit', 'mt-save', 'mt-del', 'mt-done', 'mt-abate', 'mt-abate-log', 'mt-log', 'mt-log-del']);
+const RO_RC_ACTS = new Set(['rc-new', 'rc-edit', 'rc-del', 'rc-import', 'rc-photo', 'rc-photo-del', 'rc-save']);
+const RO_M_ACTS = new Set(['md-new', 'md-edit', 'md-del', 'md-save', 'md-pick', 'md-photo-del', 'md-photo-find', 'md-photo-own', 'md-photo-pick', 'md-rx-new', 'md-rx-del', 'rx-new', 'rx-del', 'rx-read', 'rx-read-save', 'vac-new', 'vac-edit', 'vac-del', 'vac-plus', 'vac-save']);
+let roLastTouch = 0, roLastToast = 0;
+function roSay(owner) {
+  if (Date.now() - roLastToast < 1500) return;
+  roLastToast = Date.now();
+  toast(`Só ${owner} pode alterar as listas de ${owner}. Você pode ver.`);
+}
+// Rede de segurança do sync.js: só avisa se a pessoa acabou de tocar em algo (não nas gravações automáticas)
+window.moemaDenied = (owner) => { if (Date.now() - roLastTouch < 2500) roSay(owner); };
+function roPaint() {
+  const med = area === 'medicamentos', shared = !!X_SHARED[area];
+  const p = !med && !shared && roProfile(), m = med && roMed();
+  document.body.classList.toggle('ro-p', p);
+  document.body.classList.toggle('ro-m', m);
+  let b = document.getElementById('roBadge');
+  if (!b) { b = document.createElement('div'); b.id = 'roBadge'; b.className = 'ro-badge'; b.setAttribute('role', 'status'); document.body.appendChild(b); }
+  b.hidden = !(p || m);
+  if (p || m) b.textContent = `👁 Só para ver · ${m ? 'medicamentos' : 'listas'} de ${m ? mdWho : profile}`;
+}
+function roBlocked(el) {
+  const act = el.dataset.act;
+  if (act === 'who') { const me = roMe(); return me && el.dataset.p !== me ? el.dataset.p : ''; }
+  if (RO_M_ACTS.has(act)) return roMed() ? mdWho : '';
+  if (RO_P_ACTS.has(act) || (RO_RC_ACTS.has(act) && !X_SHARED[area])) return roProfile() ? profile : '';
+  return '';
+}
+document.addEventListener('click', (ev) => {
+  roLastTouch = Date.now();
+  setTimeout(roPaint, 0);
+  const el = ev.target.closest && ev.target.closest('[data-act]');
+  if (!el) return;
+  const owner = roBlocked(el);
+  if (owner) { ev.stopImmediatePropagation(); ev.preventDefault(); roSay(owner); }
+}, true);
+['keydown', 'input', 'change'].forEach((n) => document.addEventListener(n, () => { roLastTouch = Date.now(); }, true));
+// Toques longos que alteram: mês de leitura, favoritar receita e foto de outra pessoa
+document.addEventListener('pointerdown', (ev) => {
+  roLastTouch = Date.now();
+  const t = ev.target.closest ? ev.target : null;
+  if (!t) return;
+  const me = roMe();
+  if (!me) return;
+  const prof = t.closest('#profiles .profile');
+  if ((prof && prof.dataset.p !== me)
+    || (roProfile() && (t.closest('#d-shelf .pill[data-status="read"]') || (!X_SHARED[area] && t.closest('#rcGrid .rc-card'))))) ev.stopPropagation();
+}, true);
+if (window.moemaSync) moemaSync.onChange(() => setTimeout(roPaint, 0));
+roPaint();
