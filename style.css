@@ -871,3 +871,14 @@ body[data-area="medicamentos"] #profiles { display: none !important; }
 body.ro-p :is([data-act="rc-new"], [data-act="rc-edit"], [data-act="rc-del"], [data-act="rc-import"], [data-act="mt-new"], [data-act="mt-edit"], [data-act="mt-del"], [data-act="mt-log"], [data-act="mt-abate"], [data-act="import-list"], [data-act="remove"]) { display: none !important; }
 body.ro-p #d-shelf :is(input, textarea, select) { pointer-events: none; opacity: .6; }
 body.ro-m :is([data-act="md-new"], [data-act="md-edit"], [data-act="md-del"], [data-act="md-rx-new"], [data-act="md-rx-del"], [data-act="rx-new"], [data-act="rx-del"], [data-act="rx-read"], [data-act="vac-new"], [data-act="vac-edit"], [data-act="vac-del"]) { display: none !important; }
+/* v95: entrada da tela inicial mais curta e discreta (as abas aparecem em ~0,8 s em vez de ~2,6 s) */
+@keyframes homeCard { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes homeWord { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.home.play .home-logo { animation-duration: .4s; }
+.home.play .home-title span { animation-duration: .3s; }
+.home.play .home-title span:nth-child(1) { animation-delay: .05s; }
+.home.play .home-title span:nth-child(2) { animation-delay: .12s; }
+.home.play .home-title span:nth-child(3) { animation-delay: .19s; }
+.home.play .home-sub { animation: homeFade .3s ease .25s both; }
+.home.play .home-card { animation: homeCard .32s ease-out both; animation-delay: calc(.2s + var(--i) * .04s); }
+.home.play .hc-icon { animation-delay: calc(.9s + var(--i) * .2s); }
