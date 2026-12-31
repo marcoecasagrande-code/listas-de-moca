@@ -6,9 +6,13 @@ const AREAS = { receitas: { icon: '🍳', name: 'Receitas' }, drinks: { icon: '�
 const X_SHARED = { drinks: 'Marco', bar: 'Marco', favdrinks: 'Marco' };
 const xKey = (a, p = profile) => `moema.lista.v1.${a}.${X_SHARED[a] || p}`;
 const xLoad = (a) => loadJSON(xKey(a), {});
+let roRcOpen = false; // receita de outra pessoa liberada para edição (botão Editar segurado por 2 s)
 function xSave(a, obj) {
+  const free = roRcOpen && (a === 'receitas' || a === 'drinks');
+  if (free) window.moemaLivre = true;
   try { localStorage.setItem(xKey(a), JSON.stringify(obj)); return true; }
   catch { toast('Sem espaço neste aparelho para salvar. Tente uma foto menor.'); return false; }
+  finally { if (free) window.moemaLivre = false; }
 }
 const xId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const xNum = (v) => { // aceita "1.500,5", "1,5" e "1.5"
@@ -171,6 +175,7 @@ function renderRecipes() {
 }
 
 function recipeView(id) {
+  roRcOpen = false; document.body.classList.remove('ro-edit');
   const e = rcAll()[id];
   const d = $('#xdlg');
   if (!e) { if (d.open) d.close(); return; }
@@ -191,7 +196,7 @@ function recipeView(id) {
     ${rcNutriHtml(b)}
     ${b.notes ? `<h3>Observações</h3><p class="rc-notes">${esc(b.notes)}</p>` : ''}
     ${link ? `<p><a href="${esc(link)}" target="_blank" rel="noopener">🔗 Abrir o link da receita</a></p>` : ''}
-    <div class="pick-actions">${xLoad(RC.store)[id] ? `<button class="btn" data-act="rc-del">${RC.store === 'drinks' && DRINKS_MAP[id] ? '↩ Voltar ao original' : '🗑 Excluir'}</button>` : ''}<button class="btn primary" data-act="rc-edit">✎ Editar</button></div>
+    <div class="pick-actions">${xLoad(RC.store)[id] ? `<button class="btn" data-act="rc-del">${RC.store === 'drinks' && DRINKS_MAP[id] ? '↩ Voltar ao original' : '🗑 Excluir'}</button>` : ''}<button class="btn primary" data-act="rc-edit">✎ Editar</button><button class="btn primary rc-hold" type="button" data-hold-id="${esc(id)}">✎ Editar <small>segure 2 s</small></button></div>
   </div>`;
   if (!d.open) openDlg(d);
   d.scrollTop = 0;
@@ -1544,6 +1549,7 @@ const roMed = () => { const me = roMe(); return !!me && PROFILES.includes(mdWho)
 const RO_P_ACTS = new Set(['month-edit', 'month-save', 'want', 'status', 'remove', 'fmt', 'rate', 'pick-start', 'import-list', 'import-run', 'mt-new', 'mt-edit', 'mt-save', 'mt-del', 'mt-done', 'mt-abate', 'mt-abate-log', 'mt-log', 'mt-log-del']);
 const RO_RC_ACTS = new Set(['rc-new', 'rc-edit', 'rc-del', 'rc-import', 'rc-photo', 'rc-photo-del', 'rc-save']);
 const RO_M_ACTS = new Set(['md-new', 'md-edit', 'md-del', 'md-save', 'md-pick', 'md-photo-del', 'md-photo-find', 'md-photo-own', 'md-photo-pick', 'md-rx-new', 'md-rx-del', 'rx-new', 'rx-del', 'rx-read', 'rx-read-save', 'vac-new', 'vac-edit', 'vac-del', 'vac-plus', 'vac-save']);
+const RO_RC_OPEN = new Set(['rc-import', 'rc-photo', 'rc-photo-del', 'rc-save']);
 let roLastTouch = 0, roLastToast = 0;
 function roSay(owner) {
   if (Date.now() - roLastToast < 1500) return;
@@ -1566,6 +1572,7 @@ function roBlocked(el) {
   const act = el.dataset.act;
   if (act === 'who') { const me = roMe(); return me && el.dataset.p !== me ? el.dataset.p : ''; }
   if (RO_M_ACTS.has(act)) return roMed() ? mdWho : '';
+  if (roRcOpen && RO_RC_OPEN.has(act)) return '';
   if (RO_P_ACTS.has(act) || (RO_RC_ACTS.has(act) && !X_SHARED[area])) return roProfile() ? profile : '';
   return '';
 }
@@ -1722,3 +1729,24 @@ if (window.moemaSync) {
   document.addEventListener('click', () => { clearTimeout(mtT); mtT = setTimeout(() => mtAutoSync(true, Date.now() - trLast < 120000), 900); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - trLast > 120000) mtAutoSync(true); });
 }
+/* ---------- Editar a receita de outra pessoa: segurar o botão Editar por 2 segundos ----------
+   Nas receitas de outro perfil o Editar comum some; aparece este, que só abre a edição depois de 2 s segurado. */
+(() => {
+  let t = 0, el = null, swallow = false;
+  const stop = () => { clearTimeout(t); t = 0; if (el) el.classList.remove('holding'); el = null; };
+  document.addEventListener('pointerdown', (ev) => {
+    const b = ev.target.closest && ev.target.closest('.rc-hold');
+    if (!b) return;
+    stop(); el = b; b.classList.add('holding');
+    const id = b.dataset.holdId;
+    t = setTimeout(() => { stop(); swallow = true; roRcOpen = true; document.body.classList.add('ro-edit'); recipeForm(id); }, 2000);
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => document.addEventListener(n, (ev) => { if (el && (n !== 'pointerleave' || ev.target === el)) stop(); if (swallow && n !== 'pointerleave') setTimeout(() => { swallow = false; }, 400); }, true));
+  document.addEventListener('contextmenu', (ev) => { if (ev.target.closest && ev.target.closest('.rc-hold')) ev.preventDefault(); });
+  document.addEventListener('click', (ev) => {
+    if (swallow) { swallow = false; ev.stopPropagation(); ev.preventDefault(); return; } // o toque que soltou o botão não clica no formulário
+    if (ev.target.closest && ev.target.closest('.rc-hold')) toast('Segure o botão por 2 segundos para editar.');
+  }, true);
+  const dlg = $('#xdlg');
+  if (dlg) dlg.addEventListener('close', () => { roRcOpen = false; document.body.classList.remove('ro-edit'); });
+})();
