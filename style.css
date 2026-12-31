@@ -887,3 +887,6 @@ body.ro-m :is([data-act="md-new"], [data-act="md-edit"], [data-act="md-del"], [d
 
 /* v98: X de fechar preso no canto do diálogo, sempre visível ao rolar */
 .modal > .close { position: sticky; top: 10px; float: right; margin: 10px 10px -46px 0; z-index: 5; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); }
+
+.mt-autoinfo { display: block; margin-top: 2px; color: var(--gold); }
+.mt-log li > i { font-style: normal; }

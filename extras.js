@@ -620,6 +620,7 @@ function renderGoalsX() {
         <strong>${esc(b.title)}</strong>
         ${b.note ? `<p class="mt-note">${esc(b.note).replace(/\n/g, '<br>')}</p>` : ''}
         ${dl ? `<small class="${late ? 'late' : ''}">📅 até ${dl}${late ? ' (prazo vencido)' : ''}</small>` : ''}
+        ${b.auto ? `<small class="mt-autoinfo">${mtAutoLabel(e)}</small>` : ''}
         ${t ? `<div class="mt-bar"><i style="width:${pct}%"></i></div>
         <div class="mt-prog"><span>${b.unit === 'R$' ? `R$ ${xFmt(cur)} de R$ ${xFmt(t)}` : `${xFmt(cur)} de ${xFmt(t)}${b.unit ? ' ' + esc(b.unit) : ''}`} · ${pct}%</span>
           <span class="mt-left">${cur >= t ? 'Meta alcançada' : `Faltam ${xFmt(Math.round((t - cur) * 100) / 100)}`}</span></div>
@@ -648,6 +649,10 @@ function goalForm(id) {
       <label class="field">Já feito<input id="mtF-cur" type="text" inputmode="decimal" value="${e && e.cur ? xFmt(e.cur) : ''}" placeholder="0"></label>
     </div>
     <label class="field">Prazo <small>opcional</small><input id="mtF-deadline" type="date" value="${esc(b.deadline || '')}"></label>
+    <div class="x-cols">
+      <label class="field">Abater sozinho <small>opcional</small><select id="mtF-auto"><option value="">Não, eu mesmo abato</option><option value="treinos"${b.auto === 'treinos' ? ' selected' : ''}>🏋️ Pelo app Treinos Casagrande</option><option value="livros"${b.auto === 'livros' ? ' selected' : ''}>📚 Pelos livros marcados como lidos</option></select></label>
+      <label class="field">Contar a partir de <small>opcional</small><input id="mtF-from" type="date" value="${esc(b.autoFrom || '')}"></label>
+    </div>
     <p class="muted small">Sem quantidade, a meta é só marcar como concluída. Com quantidade, vá abatendo aos poucos: digite quanto fez e toque em Abater. O Histórico guarda cada lançamento com a data.</p>
     <div class="pick-actions">${id ? '<button class="btn" data-act="mt-del">🗑 Excluir</button>' : ''}<button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="mt-save">Salvar meta</button></div>
   </div>`;
@@ -658,13 +663,14 @@ function goalSave(id) {
   if (!title) { toast('Escreva a meta.'); $('#mtF-title').focus(); return; }
   const all = xLoad('metas'), now = Date.now(), nid = id || xId('mt'), old = all[nid] || { addedAt: now };
   const target = Math.max(0, xNum($('#mtF-target').value) || 0), cur = Math.max(0, xNum($('#mtF-cur').value) || 0);
-  const e = { ...old, book: { id: nid, kind: 'goal', title, cat: $('#mtF-cat').value, note: $('#mtF-note').value.trim(), target, unit: $('#mtF-unit').value.trim(), deadline: $('#mtF-deadline').value || '' }, cur, updatedAt: now };
+  const e = { ...old, book: { id: nid, kind: 'goal', title, cat: $('#mtF-cat').value, note: $('#mtF-note').value.trim(), target, unit: $('#mtF-unit').value.trim(), deadline: $('#mtF-deadline').value || '', auto: $('#mtF-auto').value, autoFrom: $('#mtF-from').value || '' }, cur, updatedAt: now };
   if (target && cur >= target && !e.done) { e.done = true; e.doneAt = now; }
   all[nid] = e;
   if (!xSave('metas', all)) return;
   renderGoalsX();
   $('#xdlg').close();
   toast('Meta salva');
+  mtAutoSync(true);
 }
 function goalChange(id, fn) {
   const all = xLoad('metas'), e = all[id];
@@ -718,7 +724,7 @@ function goalLog(id) {
     <p class="muted">${xFmt(cur)} de ${xFmt(t)}${unit} · ${cur >= t ? 'meta alcançada' : `faltam ${xFmt(Math.round((t - cur) * 100) / 100)}`}</p>
     <div class="mt-abate"><input id="mtL-q" class="mt-q" type="text" inputmode="decimal" placeholder="Quanto fez?" aria-label="Quantidade a abater"><input id="mtL-day" type="date" aria-label="Data" value="${xToday()}" max="${xToday()}"><button class="btn primary" data-act="mt-abate-log">Abater</button></div>
     <h3>Histórico</h3>
-    ${log.length || base > 0 ? `<ul class="mt-log">${log.map((l) => `<li><span>${new Date(l.at).toLocaleDateString('pt-BR')}</span><strong>${xFmt(l.q)}${unit}</strong><button class="mt-edit" data-act="mt-log-del" data-at="${esc(String(l.at))}" data-q="${esc(String(l.q))}" aria-label="Apagar lançamento" title="Apagar lançamento">✕</button></li>`).join('')}${base > 0 ? `<li><span>Antes do histórico</span><strong>${xFmt(base)}${unit}</strong><i></i></li>` : ''}</ul>` : '<p class="muted">Nenhum lançamento ainda.</p>'}
+    ${log.length || base > 0 ? `<ul class="mt-log">${log.map((l) => `<li><span>${new Date(l.at).toLocaleDateString('pt-BR')}</span><strong>${xFmt(l.q)}${unit}</strong>${l.src ? `<i title="Lançado sozinho">${l.src.startsWith('livro:') ? '📚' : '🏋️'}</i>` : ''}<button class="mt-edit" data-act="mt-log-del"${l.src ? ' hidden' : ''} data-at="${esc(String(l.at))}" data-q="${esc(String(l.q))}" aria-label="Apagar lançamento" title="Apagar lançamento">✕</button></li>`).join('')}${base > 0 ? `<li><span>Antes do histórico</span><strong>${xFmt(base)}${unit}</strong><i></i></li>` : ''}</ul>` : '<p class="muted">Nenhum lançamento ainda.</p>'}
     <div class="pick-actions"><button class="btn" data-act="close">Fechar</button></div>
   </div>`;
   if (!d.open) openDlg(d);
@@ -1599,3 +1605,120 @@ $$('dialog.modal').forEach((d) => {
   new MutationObserver(fix).observe(d, { childList: true, subtree: true });
   fix();
 });
+/* ---------- Metas que abatem sozinhas ----------
+   'treinos': lê (só lê) o histórico do app Treinos Casagrande, que mora neste mesmo endereço, com o login que a
+   pessoa já fez lá neste aparelho. 'livros': conta os livros que a pessoa marcou como lidos.
+   Cada pessoa abate só as próprias metas. Cada lançamento guarda de onde veio (src), para não contar duas vezes. */
+const TR = { key: 'AIzaSyBajf8IHC6VQ_NSrksyMHCkTfdHM-Zki6o', proj: 'treinos-casagrande' };
+let trMsg = '', mtAutoBusy = false, trLast = 0;
+const mtDay = (ms) => { const n = new Date(ms); return new Date(n.getTime() - n.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const mtFrom = (e) => e.book.autoFrom || (e.book.deadline ? e.book.deadline.slice(0, 4) + '-01-01' : mtDay(e.addedAt || Date.now()));
+const mtMe = () => (window.moemaSync && moemaSync.enabled() ? moemaSync.person() : '');
+function mtAutoLabel(e) {
+  const since = `desde ${mtFrom(e).split('-').reverse().join('/')}`;
+  if (e.book.auto === 'livros') return `📚 Abate sozinho a cada livro marcado como lido, ${since}`;
+  return `🏋️ Abate sozinho pelo Treinos Casagrande, ${since}${trMsg && profile === mtMe() ? `<br>⚠️ ${esc(trMsg)}` : ''}`;
+}
+const trUser = () => new Promise((res) => {
+  let rq;
+  try { rq = indexedDB.open('firebaseLocalStorageDb'); } catch { return res(null); }
+  rq.onupgradeneeded = () => { try { rq.transaction.abort(); } catch { /* nada */ } }; // não cria o banco se ele não existir
+  rq.onerror = () => res(null);
+  rq.onsuccess = () => {
+    const db = rq.result;
+    if (!db.objectStoreNames.contains('firebaseLocalStorage')) { db.close(); return res(null); }
+    const g = db.transaction('firebaseLocalStorage').objectStore('firebaseLocalStorage').get(`firebase:authUser:${TR.key}:[DEFAULT]`);
+    g.onsuccess = () => { db.close(); res((g.result && g.result.value) || null); };
+    g.onerror = () => { db.close(); res(null); };
+  };
+});
+async function trToken() {
+  const u = await trUser(), m = u && u.stsTokenManager;
+  if (!m || !m.refreshToken) return null;
+  if (m.accessToken && m.expirationTime > Date.now() + 60000) return m.accessToken;
+  const r = await fetch(`https://securetoken.googleapis.com/v1/token?key=${TR.key}`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(m.refreshToken) });
+  if (!r.ok) return null;
+  return (await r.json()).id_token || null;
+}
+const trVal = (v) => (!v ? null : 'stringValue' in v ? v.stringValue : 'booleanValue' in v ? v.booleanValue : 'integerValue' in v ? Number(v.integerValue) : 'doubleValue' in v ? v.doubleValue
+  : 'arrayValue' in v ? (v.arrayValue.values || []).map(trVal) : 'mapValue' in v ? trObj(v.mapValue.fields) : null);
+const trObj = (f) => Object.fromEntries(Object.entries(f || {}).map(([k, v]) => [k, trVal(v)]));
+async function trQuery(tok, col, field, from, sel) {
+  const r = await fetch(`https://firestore.googleapis.com/v1/projects/${TR.proj}/databases/(default)/documents:runQuery`, {
+    method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: col }], where: { fieldFilter: { field: { fieldPath: field }, op: 'GREATER_THAN_OR_EQUAL', value: { stringValue: from } } }, select: { fields: sel.map((f) => ({ fieldPath: f })) } } }),
+  });
+  if (!r.ok) throw new Error('treinos ' + r.status);
+  return (await r.json()).filter((x) => x.document).map((x) => ({ ...trObj(x.document.fields), id: x.document.name.split('/').pop() }));
+}
+// Tudo o que aparece no Histórico do Treinos para a pessoa: treinos concluídos, bike, corridas, atividades e domingos
+async function trItems(who, from) {
+  const tok = await trToken();
+  if (!tok) return null;
+  const q = who.toLowerCase(), out = [], sess = who === 'Alice' ? 'alice_sessoes' : 'sessoes';
+  const add = (col, id, day) => { day = String(day || '').slice(0, 10); if (day >= from) out.push({ src: `${col}:${id}`, at: new Date(day + 'T12:00').getTime() }); };
+  const jobs = [
+    trQuery(tok, sess, 'data', from, ['data', 'concluida']).then((l) => l.forEach((s) => s.concluida && add(sess, s.id, s.data))),
+    trQuery(tok, 'bike', 'data', from, ['data', 'pessoa']).then((l) => l.forEach((b) => b.pessoa === q && add('bike', b.id, b.data))),
+    trQuery(tok, 'domingo_hist', 'inicio', from, ['data', 'inicio', 'jog']).then((l) => l.forEach((h) => (Array.isArray(h.jog) ? h.jog : []).some((j) => xNorm(j && j.nome).trim().split(/\s+/)[0] === q) && add('domingo', h.id, mtDay(new Date(h.inicio).getTime() || Date.now())))),
+  ];
+  if (who === 'Marco') jobs.push(trQuery(tok, 'corridas', 'data', from, ['data', 'pessoa', 'km']).then((l) => l.forEach((c) => (c.pessoa || 'marco') === 'marco' && +c.km && add('corridas', c.id, c.data))));
+  if (who === 'Alice') jobs.push(trQuery(tok, 'atividades', 'data', from, ['data', 'min']).then((l) => l.forEach((a) => +a.min && add('atividades', a.id, a.data))));
+  await Promise.all(jobs);
+  return out;
+}
+function mtBookItems(who) {
+  return Object.values(loadJSON(`moema.estante.v1.${who}`, {})).filter((e) => e && e.book && e.status === 'read' && e.finishedAt).map((e) => ({ src: 'livro:' + e.book.id, at: e.finishedAt }));
+}
+async function mtAutoSync(say, onlyLocal) {
+  const me = mtMe();
+  if (!PROFILES.includes(me) || mtAutoBusy) return;
+  const key = xKey('metas', me), autos = () => Object.values(loadJSON(key, {})).filter((e) => e && e.book && e.book.auto);
+  const kinds = new Set(autos().map((e) => e.book.auto));
+  if (!kinds.size) return;
+  mtAutoBusy = true;
+  const src = {};
+  try {
+    if (kinds.has('livros')) src.livros = mtBookItems(me);
+    if (kinds.has('treinos') && !onlyLocal) {
+      trLast = Date.now();
+      const from = autos().filter((e) => e.book.auto === 'treinos').map(mtFrom).sort()[0];
+      try {
+        src.treinos = await trItems(me, from);
+        trMsg = src.treinos ? '' : 'Abra o app Treinos Casagrande neste aparelho e entre com a sua conta, para a contagem funcionar aqui.';
+      } catch { trMsg = 'Não consegui ler o Treinos Casagrande agora. Tento de novo na próxima vez que o app abrir.'; }
+    }
+    const all = loadJSON(key, {});
+    let changed = false, plus = 0, doneNow = false;
+    for (const e of Object.values(all)) {
+      const items = e && e.book && src[e.book.auto];
+      if (!items) continue;
+      const f = new Date(mtFrom(e) + 'T00:00').getTime(), want = new Map(items.filter((i) => i.at >= f).map((i) => [i.src, i]));
+      const log = e.log || [], have = new Set(log.filter((l) => l.src).map((l) => l.src));
+      const keep = log.filter((l) => !l.src || want.has(l.src)), add = [...want.values()].filter((i) => !have.has(i.src)).map((i) => ({ at: i.at, q: 1, src: i.src }));
+      const gone = log.length - keep.length;
+      if (!add.length && !gone) continue;
+      const t = Number(e.book.target) || 0;
+      e.log = keep.concat(add);
+      e.cur = Math.max(0, Math.round(((Number(e.cur) || 0) + add.length - gone) * 100) / 100);
+      if (t && e.cur >= t && !e.done) { e.done = true; e.doneAt = Date.now(); doneNow = true; }
+      else if (t && e.cur < t && e.done && gone) { e.done = false; delete e.doneAt; }
+      e.updatedAt = Date.now();
+      changed = true; plus += add.length;
+    }
+    if (changed) {
+      localStorage.setItem(key, JSON.stringify(all));
+      if (doneNow) toast('🎉 Meta concluída!');
+      else if (say && plus) toast(plus === 1 ? 'Meta: 1 lançamento novo abatido sozinho' : `Meta: ${plus} lançamentos novos abatidos sozinhos`);
+    }
+  } catch { /* fica para a próxima */ }
+  mtAutoBusy = false;
+  if (area === 'metas') renderGoalsX();
+}
+if (window.moemaSync) {
+  moemaSync.whenReady().then(() => mtAutoSync(true));
+  // livro marcado como lido: confere logo depois do toque (só dados deste aparelho, sem internet)
+  let mtT = 0;
+  document.addEventListener('click', () => { clearTimeout(mtT); mtT = setTimeout(() => mtAutoSync(true, Date.now() - trLast < 120000), 900); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - trLast > 120000) mtAutoSync(true); });
+}
