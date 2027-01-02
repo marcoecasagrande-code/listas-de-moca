@@ -655,12 +655,17 @@ function goalForm(id) {
     </div>
     <label class="field">Prazo <small>opcional</small><input id="mtF-deadline" type="date" value="${esc(b.deadline || '')}"></label>
     <div class="x-cols">
-      <label class="field">Abater sozinho <small>opcional</small><select id="mtF-auto"><option value="">Não, eu mesmo abato</option><option value="treinos"${b.auto === 'treinos' ? ' selected' : ''}>🏋️ Pelo app Treinos Casagrande</option><option value="livros"${b.auto === 'livros' ? ' selected' : ''}>📚 Pelos livros marcados como lidos</option></select></label>
+      <label class="field">Abater sozinho <small>opcional</small><select id="mtF-auto"><option value="">Não, eu mesmo abato</option><option value="treinos"${b.auto === 'treinos' ? ' selected' : ''}>🏋️ Pelo app Treinos Casagrande</option><option value="corridas"${b.auto === 'corridas' ? ' selected' : ''}>🏃 Pelas minhas corridas (Treinos Casagrande)</option><option value="livros"${b.auto === 'livros' ? ' selected' : ''}>📚 Pelos livros marcados como lidos</option></select></label>
       <label class="field">Contar a partir de <small>opcional</small><input id="mtF-from" type="date" value="${esc(b.autoFrom || '')}"></label>
+    </div>
+    <div class="x-cols" id="mtF-run"${b.auto === 'corridas' ? '' : ' hidden'}>
+      <label class="field">Só corridas a partir de (km) <small>opcional</small><input id="mtF-runkm" type="text" inputmode="decimal" value="${b.runKm ? xFmt(b.runKm) : ''}" placeholder="Ex.: 10"></label>
+      <label class="field">Com pace até (min:seg por km) <small>opcional</small><input id="mtF-runpace" type="text" maxlength="8" value="${b.runPace ? mtPace(b.runPace) : ''}" placeholder="Ex.: 4:50"></label>
     </div>
     <p class="muted small">Sem quantidade, a meta é só marcar como concluída. Com quantidade, vá abatendo aos poucos: digite quanto fez e toque em Abater. O Histórico guarda cada lançamento com a data.</p>
     <div class="pick-actions">${id ? '<button class="btn" data-act="mt-del">🗑 Excluir</button>' : ''}<button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="mt-save">Salvar meta</button></div>
   </div>`;
+  $('#mtF-auto').addEventListener('change', (ev) => { $('#mtF-run').hidden = ev.target.value !== 'corridas'; });
   if (!d.open) openDlg(d);
 }
 function goalSave(id) {
@@ -669,6 +674,11 @@ function goalSave(id) {
   const all = xLoad('metas'), now = Date.now(), nid = id || xId('mt'), old = all[nid] || { addedAt: now };
   const target = Math.max(0, xNum($('#mtF-target').value) || 0), cur = Math.max(0, xNum($('#mtF-cur').value) || 0);
   const e = { ...old, book: { id: nid, kind: 'goal', title, cat: $('#mtF-cat').value, note: $('#mtF-note').value.trim(), target, unit: $('#mtF-unit').value.trim(), deadline: $('#mtF-deadline').value || '', auto: $('#mtF-auto').value, autoFrom: $('#mtF-from').value || '' }, cur, updatedAt: now };
+  if (e.book.auto === 'corridas') {
+    const km = Math.max(0, xNum($('#mtF-runkm').value) || 0), pm = $('#mtF-runpace').value.match(/(\d+)(?:\D+(\d+))?/), pace = pm ? (+pm[1]) * 60 + (+pm[2] || 0) : 0;
+    if (km) e.book.runKm = km;
+    if (pace) e.book.runPace = pace;
+  }
   if (target && cur >= target && !e.done) { e.done = true; e.doneAt = now; }
   all[nid] = e;
   if (!xSave('metas', all)) return;
@@ -729,7 +739,7 @@ function goalLog(id) {
     <p class="muted">${xFmt(cur)} de ${xFmt(t)}${unit} · ${cur >= t ? 'meta alcançada' : `faltam ${xFmt(Math.round((t - cur) * 100) / 100)}`}</p>
     <div class="mt-abate"><input id="mtL-q" class="mt-q" type="text" inputmode="decimal" placeholder="Quanto fez?" aria-label="Quantidade a abater"><input id="mtL-day" type="date" aria-label="Data" value="${xToday()}" max="${xToday()}"><button class="btn primary" data-act="mt-abate-log">Abater</button></div>
     <h3>Histórico</h3>
-    ${log.length || base > 0 ? `<ul class="mt-log">${log.map((l) => `<li><span>${new Date(l.at).toLocaleDateString('pt-BR')}</span><strong>${xFmt(l.q)}${unit}</strong>${l.src ? `<i title="Lançado sozinho">${l.src.startsWith('livro:') ? '📚' : '🏋️'}</i>` : ''}<button class="mt-edit" data-act="mt-log-del"${l.src ? ' hidden' : ''} data-at="${esc(String(l.at))}" data-q="${esc(String(l.q))}" aria-label="Apagar lançamento" title="Apagar lançamento">✕</button></li>`).join('')}${base > 0 ? `<li><span>Antes do histórico</span><strong>${xFmt(base)}${unit}</strong><i></i></li>` : ''}</ul>` : '<p class="muted">Nenhum lançamento ainda.</p>'}
+    ${log.length || base > 0 ? `<ul class="mt-log">${log.map((l) => `<li><span>${new Date(l.at).toLocaleDateString('pt-BR')}</span><strong>${xFmt(l.q)}${unit}</strong>${l.src ? `<i title="Lançado sozinho">${l.src.startsWith('livro:') ? '📚' : l.src.startsWith('corrida:') ? '🏃' : '🏋️'}</i>` : ''}<button class="mt-edit" data-act="mt-log-del"${l.src ? ' hidden' : ''} data-at="${esc(String(l.at))}" data-q="${esc(String(l.q))}" aria-label="Apagar lançamento" title="Apagar lançamento">✕</button></li>`).join('')}${base > 0 ? `<li><span>Antes do histórico</span><strong>${xFmt(base)}${unit}</strong><i></i></li>` : ''}</ul>` : '<p class="muted">Nenhum lançamento ainda.</p>'}
     <div class="pick-actions"><button class="btn" data-act="close">Fechar</button></div>
   </div>`;
   if (!d.open) openDlg(d);
@@ -1620,10 +1630,15 @@ const TR = { key: 'AIzaSyBajf8IHC6VQ_NSrksyMHCkTfdHM-Zki6o', proj: 'treinos-casa
 let trMsg = '', mtAutoBusy = false, trLast = 0;
 const mtDay = (ms) => { const n = new Date(ms); return new Date(n.getTime() - n.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const mtFrom = (e) => e.book.autoFrom || (e.book.deadline ? e.book.deadline.slice(0, 4) + '-01-01' : mtDay(e.addedAt || Date.now()));
+const mtPace = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 const mtMe = () => (window.moemaSync && moemaSync.enabled() ? moemaSync.person() : '');
 function mtAutoLabel(e) {
   const since = `desde ${mtFrom(e).split('-').reverse().join('/')}`;
   if (e.book.auto === 'livros') return `📚 Abate sozinho a cada livro marcado como lido, ${since}`;
+  if (e.book.auto === 'corridas') {
+    const c = [e.book.runKm ? `de ${xFmt(e.book.runKm)} km ou mais` : '', e.book.runPace ? `com pace até ${mtPace(e.book.runPace)}/km` : ''].filter(Boolean).join(' ');
+    return `🏃 Abate sozinho a cada corrida ${c ? c + ' ' : ''}gravada no Treinos Casagrande, ${since}${trMsg && profile === mtMe() ? `<br>⚠️ ${esc(trMsg)}` : ''}`;
+  }
   return `🏋️ Abate sozinho pelo Treinos Casagrande, ${since}${trMsg && profile === mtMe() ? `<br>⚠️ ${esc(trMsg)}` : ''}`;
 }
 const trUser = () => new Promise((res) => {
@@ -1674,6 +1689,16 @@ async function trItems(who, from) {
   await Promise.all(jobs);
   return out;
 }
+// Corridas da pessoa gravadas no Treinos (vêm do Strava ou do relógio), com distância e tempo para conferir o pace
+async function trRuns(who, from) {
+  const tok = await trToken();
+  if (!tok) return null;
+  const q = who.toLowerCase();
+  return (await trQuery(tok, 'corridas', 'data', from, ['data', 'pessoa', 'km', 'seg'])).filter((c) => (c.pessoa || 'marco') === q && +c.km)
+    .map((c) => ({ src: 'corrida:' + c.id, at: new Date(String(c.data).slice(0, 10) + 'T12:00').getTime(), km: +c.km, seg: +c.seg || 0 }));
+}
+// A corrida vale para a meta? Distância com 100 m de folga (o GPS marca 9,98 numa prova de 10 km); pace em segundos inteiros
+const mtRunOk = (b, i) => (!b.runKm || i.km >= b.runKm - 0.1) && (!b.runPace || (i.seg > 0 && Math.floor(i.seg / i.km) <= b.runPace));
 function mtBookItems(who) {
   return Object.values(loadJSON(`moema.estante.v1.${who}`, {})).filter((e) => e && e.book && e.status === 'read' && e.finishedAt).map((e) => ({ src: 'livro:' + e.book.id, at: e.finishedAt }));
 }
@@ -1687,12 +1712,15 @@ async function mtAutoSync(say, onlyLocal) {
   const src = {};
   try {
     if (kinds.has('livros')) src.livros = mtBookItems(me);
-    if (kinds.has('treinos') && !onlyLocal) {
+    const net = ['treinos', 'corridas'].filter((k) => kinds.has(k));
+    if (net.length && !onlyLocal) {
       trLast = Date.now();
-      const from = autos().filter((e) => e.book.auto === 'treinos').map(mtFrom).sort()[0];
       try {
-        src.treinos = await trItems(me, from);
-        trMsg = src.treinos ? '' : 'Abra o app Treinos Casagrande neste aparelho e entre com a sua conta, para a contagem funcionar aqui.';
+        for (const k of net) {
+          const from = autos().filter((e) => e.book.auto === k).map(mtFrom).sort()[0];
+          src[k] = k === 'treinos' ? await trItems(me, from) : await trRuns(me, from);
+        }
+        trMsg = src[net[0]] ? '' : 'Abra o app Treinos Casagrande neste aparelho e entre com a sua conta, para a contagem funcionar aqui.';
       } catch { trMsg = 'Não consegui ler o Treinos Casagrande agora. Tento de novo na próxima vez que o app abrir.'; }
     }
     const all = loadJSON(key, {});
@@ -1700,7 +1728,7 @@ async function mtAutoSync(say, onlyLocal) {
     for (const e of Object.values(all)) {
       const items = e && e.book && src[e.book.auto];
       if (!items) continue;
-      const f = new Date(mtFrom(e) + 'T00:00').getTime(), want = new Map(items.filter((i) => i.at >= f).map((i) => [i.src, i]));
+      const f = new Date(mtFrom(e) + 'T00:00').getTime(), want = new Map(items.filter((i) => i.at >= f && (e.book.auto !== 'corridas' || mtRunOk(e.book, i))).map((i) => [i.src, i]));
       const log = e.log || [], have = new Set(log.filter((l) => l.src).map((l) => l.src));
       const keep = log.filter((l) => !l.src || want.has(l.src)), add = [...want.values()].filter((i) => !have.has(i.src)).map((i) => ({ at: i.at, q: 1, src: i.src }));
       const gone = log.length - keep.length;
