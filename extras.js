@@ -1703,48 +1703,58 @@ function mtBookItems(who) {
   return Object.values(loadJSON(`moema.estante.v1.${who}`, {})).filter((e) => e && e.book && e.status === 'read' && e.finishedAt).map((e) => ({ src: 'livro:' + e.book.id, at: e.finishedAt }));
 }
 async function mtAutoSync(say, onlyLocal) {
+  // Abate as metas automáticas de TODAS as pessoas, não só de quem está usando o aparelho: assim basta um aparelho que
+  // consiga ler o Treinos Casagrande (por exemplo o do Marco) para as metas da Moema e da Alice também andarem.
+  // Cada lançamento guarda de onde veio (src), então dois aparelhos fazendo a mesma conta não contam duas vezes.
   const me = mtMe();
   if (!PROFILES.includes(me) || mtAutoBusy) return;
-  const key = xKey('metas', me), autos = () => Object.values(loadJSON(key, {})).filter((e) => e && e.book && e.book.auto);
-  const kinds = new Set(autos().map((e) => e.book.auto));
-  if (!kinds.size) return;
   mtAutoBusy = true;
-  const src = {};
+  let plusMe = 0, doneMe = false, anyChange = false;
   try {
-    if (kinds.has('livros')) src.livros = mtBookItems(me);
-    const net = ['treinos', 'corridas'].filter((k) => kinds.has(k));
-    if (net.length && !onlyLocal) {
-      trLast = Date.now();
-      try {
-        for (const k of net) {
-          const from = autos().filter((e) => e.book.auto === k).map(mtFrom).sort()[0];
-          src[k] = k === 'treinos' ? await trItems(me, from) : await trRuns(me, from);
-        }
-        trMsg = src[net[0]] ? '' : 'Abra o app Treinos Casagrande neste aparelho e entre com a sua conta, para a contagem funcionar aqui.';
-      } catch { trMsg = 'Não consegui ler o Treinos Casagrande agora. Tento de novo na próxima vez que o app abrir.'; }
+    for (const who of PROFILES) {
+      const key = xKey('metas', who), autos = () => Object.values(loadJSON(key, {})).filter((e) => e && e.book && e.book.auto);
+      const kinds = new Set(autos().map((e) => e.book.auto));
+      if (!kinds.size) continue;
+      const src = {};
+      if (kinds.has('livros')) src.livros = mtBookItems(who);
+      const net = ['treinos', 'corridas'].filter((k) => kinds.has(k));
+      if (net.length && !onlyLocal) {
+        trLast = Date.now();
+        try {
+          for (const k of net) {
+            const from = autos().filter((e) => e.book.auto === k).map(mtFrom).sort()[0];
+            src[k] = k === 'treinos' ? await trItems(who, from) : await trRuns(who, from);
+          }
+          if (who === me) trMsg = src[net[0]] ? '' : 'Abra o app Treinos Casagrande neste aparelho e entre com a sua conta, para a contagem funcionar aqui.';
+        } catch { if (who === me) trMsg = 'Não consegui ler o Treinos Casagrande agora. Tento de novo na próxima vez que o app abrir.'; }
+      }
+      const all = loadJSON(key, {});
+      let changed = false, plus = 0, doneNow = false;
+      for (const e of Object.values(all)) {
+        const items = e && e.book && src[e.book.auto];
+        if (!items) continue;
+        const f = new Date(mtFrom(e) + 'T00:00').getTime(), want = new Map(items.filter((i) => i.at >= f && (e.book.auto !== 'corridas' || mtRunOk(e.book, i))).map((i) => [i.src, i]));
+        const log = e.log || [], have = new Set(log.filter((l) => l.src).map((l) => l.src));
+        const keep = log.filter((l) => !l.src || want.has(l.src)), add = [...want.values()].filter((i) => !have.has(i.src)).map((i) => ({ at: i.at, q: 1, src: i.src }));
+        const gone = log.length - keep.length;
+        if (!add.length && !gone) continue;
+        const t = Number(e.book.target) || 0;
+        e.log = keep.concat(add);
+        e.cur = Math.max(0, Math.round(((Number(e.cur) || 0) + add.length - gone) * 100) / 100);
+        if (t && e.cur >= t && !e.done) { e.done = true; e.doneAt = Date.now(); doneNow = true; }
+        else if (t && e.cur < t && e.done && gone) { e.done = false; delete e.doneAt; }
+        e.updatedAt = Date.now();
+        changed = true; plus += add.length;
+      }
+      if (changed) {
+        if (who === me) localStorage.setItem(key, JSON.stringify(all)); else sysWrite(key, JSON.stringify(all));   // gravação automática na lista de outra pessoa
+        anyChange = true;
+        if (who === me) { plusMe = plus; doneMe = doneNow; }
+      }
     }
-    const all = loadJSON(key, {});
-    let changed = false, plus = 0, doneNow = false;
-    for (const e of Object.values(all)) {
-      const items = e && e.book && src[e.book.auto];
-      if (!items) continue;
-      const f = new Date(mtFrom(e) + 'T00:00').getTime(), want = new Map(items.filter((i) => i.at >= f && (e.book.auto !== 'corridas' || mtRunOk(e.book, i))).map((i) => [i.src, i]));
-      const log = e.log || [], have = new Set(log.filter((l) => l.src).map((l) => l.src));
-      const keep = log.filter((l) => !l.src || want.has(l.src)), add = [...want.values()].filter((i) => !have.has(i.src)).map((i) => ({ at: i.at, q: 1, src: i.src }));
-      const gone = log.length - keep.length;
-      if (!add.length && !gone) continue;
-      const t = Number(e.book.target) || 0;
-      e.log = keep.concat(add);
-      e.cur = Math.max(0, Math.round(((Number(e.cur) || 0) + add.length - gone) * 100) / 100);
-      if (t && e.cur >= t && !e.done) { e.done = true; e.doneAt = Date.now(); doneNow = true; }
-      else if (t && e.cur < t && e.done && gone) { e.done = false; delete e.doneAt; }
-      e.updatedAt = Date.now();
-      changed = true; plus += add.length;
-    }
-    if (changed) {
-      localStorage.setItem(key, JSON.stringify(all));
-      if (doneNow) toast('🎉 Meta concluída!');
-      else if (say && plus) toast(plus === 1 ? 'Meta: 1 lançamento novo abatido sozinho' : `Meta: ${plus} lançamentos novos abatidos sozinhos`);
+    if (anyChange) {
+      if (doneMe) toast('🎉 Meta concluída!');
+      else if (say && plusMe) toast(plusMe === 1 ? 'Meta: 1 lançamento novo abatido sozinho' : `Meta: ${plusMe} lançamentos novos abatidos sozinhos`);
     }
   } catch { /* fica para a próxima */ }
   mtAutoBusy = false;
