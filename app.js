@@ -647,9 +647,11 @@ async function enemItem(it) {
       if (hit) b = fromGoogle(hit);
     } else if (TMDB_KEY && Date.now() >= tmdbDownUntil) {
       const type = kind === 'movie' ? 'movie' : 'tv';
-      const j = await tm('search/' + type, { query: it.titulo, include_adult: 'false' });
-      const res = j.results || [], ano = (r) => String(r.release_date || r.first_air_date || '').slice(0, 4);
-      const ok = res.filter((r) => titleMatch(r.title || r.name || '', it.titulo) || titleMatch(r.original_title || r.original_name || '', it.titulo));
+      const curto = it.titulo.split(/\s+[–—:-]\s+/)[0], ano = (r) => String(r.release_date || r.first_air_date || '').slice(0, 4);
+      let res = (await tm('search/' + type, { query: it.titulo, include_adult: 'false' })).results || [];
+      if (!res.length && curto !== it.titulo) res = (await tm('search/' + type, { query: curto, include_adult: 'false' })).results || [];
+      const bate = (t) => titleMatch(t, it.titulo) || titleMatch(t, curto) || norm(t).startsWith(norm(curto));
+      const ok = res.filter((r) => bate(r.title || r.name || '') || bate(r.original_title || r.original_name || ''));
       const hit = ok.find((r) => it.ano && ano(r) === String(it.ano)) || ok[0];
       if (hit) b = fromTmdb(hit, type);
     }
