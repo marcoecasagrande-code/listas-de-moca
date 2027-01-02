@@ -127,7 +127,12 @@ let profile = PROFILES.includes(localStorage.getItem(PROFILE_KEY)) ? localStorag
 const storeKey = (s = section) => (s === 'livros' ? `moema.estante.v1.${profile}` : `moema.lista.v1.${s}.${profile}`);
 const storeKeyFor = (p, s = section) => (s === 'livros' ? `moema.estante.v1.${p}` : `moema.lista.v1.${s}.${p}`);
 const goalKey = () => (isBooks() ? `moema.meta.v1.${profile}` : `moema.meta.v1.${section}.${profile}`);
-const genresNow = () => (isBooks() ? GENRES : MEDIA_GENRES[section]);
+// No perfil da Alice, o assunto "Enem" mostra as sugestões de repertório para a redação (arquivo redacao-enem.json)
+const ENEM_GENRE = ['🎓 Enem', 'redacao-enem'];
+const genresNow = () => {
+  const l = isBooks() ? GENRES : MEDIA_GENRES[section];
+  return profile === 'Alice' && section !== 'doramas' ? [l[0], ENEM_GENRE, ...l.slice(1)] : l;
+};
 const fileKey = (id) => `${profile}|${id}`;
 let shelf = loadJSON(storeKey(), {});
 let goals = loadJSON(goalKey(), {});
@@ -600,11 +605,13 @@ function cardHTML(b) {
       ${coverHTML(b)}
       ${e ? `<span class="badge st-${e.status}">${STATUS[e.status]}</span>` : ''}
       ${hasFmt(e) && FMT[e.fmt] ? `<span class="badge fmt">${FMT[e.fmt]}</span>` : ''}
+      ${b.enem ? `<span class="enem-tag">ENEM${b.enem.redacao ? ' · redação ' + esc(b.enem.redacao) : ''}</span>` : ''}
     </button>
     ${prog >= 0 ? `<div class="bar" title="${prog}% lido"><i style="width:${prog}%"></i></div>` : ''}
     <div class="meta">
       <h3 data-act="open">${esc(b.title)}</h3>
       <p>${esc(b.authors.join(', ') || (b.kind ? '' : 'Autor desconhecido'))}</p>
+      ${b.enem && b.enem.tema ? `<p class="rel-sm">✍️ ${esc(b.enem.tema)}</p>` : ''}
       ${releaseLabel(b) ? `<p class="rel-sm">📅 Estreia ${releaseLabel(b)}</p>` : ''}
       ${b.imdbRating ? `<p class="imdb-sm">IMDb ${esc(b.imdbRating.toFixed(1).replace('.', ','))}</p>`
         : b.tmdbRating ? `<p class="imdb-sm tm">TMDB ${esc(b.tmdbRating.toFixed(1).replace('.', ','))}</p>` : ''}
@@ -627,7 +634,40 @@ function renderGenres() {
 /* ========== Busca ========== */
 // Com idioma escolhido, junta Google Books (edições no idioma, com preço) e Open Library (edições no idioma);
 // sem idioma, usa o Google e só recorre à Open Library se ele falhar.
+async function enemItem(it) {
+  const kind = it.secao === 'livros' ? undefined : (it.secao === 'filmes' ? 'movie' : 'show');
+  let b = null;
+  try {
+    if (!kind) {
+      const p = new URLSearchParams({ q: `intitle:${it.titulo} inauthor:${it.autor || ''}`, maxResults: '5', langRestrict: 'pt' });
+      if (GOOGLE_API_KEY) p.set('key', GOOGLE_API_KEY);
+      const j = await getJSON('https://www.googleapis.com/books/v1/volumes?' + p, 10000);
+      const v = (j.items || []).filter((x) => titleMatch((x.volumeInfo || {}).title || '', it.titulo));
+      const hit = v.find((x) => ((x.volumeInfo || {}).imageLinks || {}).thumbnail) || v[0];
+      if (hit) b = fromGoogle(hit);
+    } else if (TMDB_KEY && Date.now() >= tmdbDownUntil) {
+      const type = kind === 'movie' ? 'movie' : 'tv';
+      const j = await tm('search/' + type, { query: it.titulo, include_adult: 'false' });
+      const res = j.results || [], ano = (r) => String(r.release_date || r.first_air_date || '').slice(0, 4);
+      const ok = res.filter((r) => titleMatch(r.title || r.name || '', it.titulo) || titleMatch(r.original_title || r.original_name || '', it.titulo));
+      const hit = ok.find((r) => it.ano && ano(r) === String(it.ano)) || ok[0];
+      if (hit) b = fromTmdb(hit, type);
+    }
+  } catch {}
+  if (!b) b = { id: 'enem:' + it.key, source: 'manual', kind, title: it.titulo, subtitle: '', authors: it.autor ? [it.autor] : [],
+    year: it.ano || '', publisher: '', pages: 0, categories: [], language: 'pt', isbn: '', cover: '', coverLarge: '',
+    description: '', info: '', download: [], read: [], buy: [], enriched: false };
+  b.enem = { redacao: it.redacao || '', tema: it.tema || '' };
+  return b;
+}
+async function enemSearch() {
+  if (search.start) return { items: [], total: 0, raw: 0 };
+  const j = await getJSON('redacao-enem.json', 12000);
+  const items = await Promise.all((j.items || []).filter((x) => x.secao === section).map(enemItem));
+  return { items, total: items.length, raw: items.length, title: '🎓 Repertório para a redação do ENEM' };
+}
 async function fetchPage() {
+  if (search.q === 'redacao-enem') return enemSearch().catch(() => null);
   if (!isBooks()) return mediaSearch().catch(() => null);
   const g = search.source !== 'openlibrary' ? googleSearch().catch(() => null) : Promise.resolve(null);
   if (!search.lang) {
@@ -667,7 +707,7 @@ async function runSearch(reset = true) {
   if (!res) { setStatusMsg('Não foi possível buscar agora. Verifique sua conexão e tente de novo.'); return; }
 
   const fresh = res.items.filter((b) => !grid.querySelector(`[data-id="${CSS.escape(b.id)}"]`));
-  fresh.forEach((b) => { if (!shelf[b.id]) books.set(b.id, b); else if (b.release && shelf[b.id].book) shelf[b.id].book.release = b.release; }); // quem já está na lista também ganha a data de estreia
+  fresh.forEach((b) => { if (!shelf[b.id]) books.set(b.id, b); else if (shelf[b.id].book) { if (b.release) shelf[b.id].book.release = b.release; if (b.enem) shelf[b.id].book.enem = b.enem; } }); // quem já está na lista também ganha a data de estreia
   grid.insertAdjacentHTML('beforeend', fresh.map((b) => cardHTML(books.get(b.id))).join(''));
   search.start += res.raw != null ? res.raw : res.items.length;
   search.total = res.total;
@@ -930,6 +970,9 @@ function switchProfile(p) {
   localStorage.setItem(PROFILE_KEY, p);
   loadShelf();
   renderProfiles();
+  const eraEnem = search.q === 'redacao-enem';
+  renderGenres();
+  if (eraEnem && p !== 'Alice') { const g = genresNow()[0]; startSearch(g[1], g[0], false, !isBooks()); }
   $$('#results .card:not(.sk)').forEach((c) => { const b = books.get(c.dataset.id); if (b) c.outerHTML = cardHTML(b); });
   if (!$('#view-shelf').hidden) renderShelf();
   toast(`${S().shelf} de ${p}`);
