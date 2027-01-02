@@ -142,6 +142,33 @@ let shelfFilter = 'all';
 let tagFilter = '';
 let fmtFilter = '';
 let lastSort = 'recent';
+let subjFilter = '';
+let fmtGroupEl = null;   // o grupo "Só o formato" só entra no seletor em Livros
+// Assuntos (gêneros) dos itens da lista: séries e filmes guardados antes não traziam o gênero, então o app busca no TMDB e lembra neste aparelho
+const GEN_KEY = 'moema.generos.v1';
+const genCache = loadJSON(GEN_KEY, {});
+const catsOf = (b) => (b.categories && b.categories.length ? b.categories : genCache[b.id] || []);
+let genBusy = false;
+async function fillGenres() {
+  if (genBusy || isBooks() || !TMDB_KEY || Date.now() < tmdbDownUntil) return;
+  const todo = Object.values(shelf).map((e) => e.book).filter((b) => b && b.tmdb && !(b.categories || []).length && !genCache[b.id]);
+  if (!todo.length) return;
+  genBusy = true; const sec = section, prof = profile;
+  try {
+    await Promise.all(Array.from({ length: 4 }, async () => {
+      while (todo.length) { const b = todo.shift(); try { const d = await tm(`${b.tmdb.type}/${b.tmdb.id}`); genCache[b.id] = (d.genres || []).map((g) => g.name); if (!genCache[b.id].length) genCache[b.id] = ['Sem assunto']; } catch { return; } }
+    }));
+  } finally { genBusy = false; }
+  localStorage.setItem(GEN_KEY, JSON.stringify(genCache));
+  if (sec === section && prof === profile && !$('#view-shelf').hidden) renderShelf();
+}
+// Sugestões de repertório para a redação do ENEM (perfil da Alice): servem de filtro "Enem" na lista
+let enemList = null, enemAsked = false;
+function isEnemEntry(e) {
+  const b = e.book;
+  if (b.enem || String(b.id).startsWith('enem:') || (e.tags || []).some((t) => norm(t).includes('enem'))) return true;
+  return !!enemList && enemList.some((x) => x.secao === section && (titleMatch(b.title, x.titulo) || titleMatch(b.title, x.titulo.split(/\s+[–—:-]\s+/)[0])));
+}
 const FMT = { audio: '🎧 Audiolivro', ebook: '📱 E-book', fisico: '📖 Livro físico' };
 const hasFmt = (e) => !!(e && e.book && !e.book.kind && e.status !== 'want');
 let searchToken = 0;
@@ -837,6 +864,7 @@ function renderShelf() {
   $('#tagFilters').innerHTML = '';
 
   // Formato (audiolivro, e-book, físico) fica dentro do mesmo seletor da ordenação
+  if (isBooks() && fmtGroupEl && !$('#fmtGroup')) $('#shelfSort').insertBefore(fmtGroupEl, $('#subjGroup'));
   const sel = $('#shelfSort'), grp = $('#fmtGroup');
   const fe = isBooks() ? entries.filter(([, e]) => hasFmt(e)) : [];
   if (grp) {
@@ -845,9 +873,29 @@ function renderShelf() {
     fe.forEach(([, e]) => { fc[FMT[e.fmt] ? e.fmt : 'none']++; });
     [...grp.children].forEach((o) => { const k = o.value.slice(4); o.textContent = `${FMT[k] || 'Sem formato'} (${fc[k]})`; });
   }
+  // Fora de Livros, o grupo de formatos sai do seletor (alguns celulares mostram as opções mesmo escondidas)
+  if (grp && !isBooks()) { fmtGroupEl = grp; grp.remove(); }
+  // Assuntos dos itens da lista, no mesmo seletor
+  const sg = $('#subjGroup'), cur = sel.value;
+  if (sg) {
+    const inTab = entries.filter(([, e]) => shelfFilter === 'all' || e.status === shelfFilter);
+    const cnt = {};
+    inTab.forEach(([, e]) => catsOf(e.book).forEach((c) => { cnt[c] = (cnt[c] || 0) + 1; }));
+    const enemOn = profile === 'Alice' && section !== 'doramas';
+    if (enemOn && !enemAsked) { enemAsked = true; getJSON('redacao-enem.json', 12000).then((j) => { enemList = j.items || []; if (!$('#view-shelf').hidden) renderShelf(); }).catch(() => {}); }
+    const ops = Object.entries(cnt).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt')).slice(0, 20)
+      .map(([c, n]) => `<option value="subj:${esc(c)}">${esc(c)} (${n})</option>`);
+    if (enemOn) ops.unshift(`<option value="subj:__enem">🎓 Enem (${inTab.filter(([, e]) => isEnemEntry(e)).length})</option>`);
+    sg.innerHTML = ops.join('');
+    sg.hidden = sg.disabled = !ops.length;
+    if (cur.startsWith('subj:')) { sel.value = cur; if (sel.value !== cur) sel.value = lastSort; }
+  }
   if (sel.value.startsWith('fmt:') && !isBooks()) sel.value = lastSort;
+  fmtFilter = ''; subjFilter = '';
   if (sel.value.startsWith('fmt:')) fmtFilter = sel.value.slice(4);
-  else { lastSort = sel.value; fmtFilter = ''; }
+  else if (sel.value.startsWith('subj:')) subjFilter = sel.value.slice(5);
+  else lastSort = sel.value || lastSort;
+  if (!isBooks()) fillGenres();
 
   const wishMode = shelfFilter === 'want';
   $('#shelfSearch').placeholder = wishMode ? `Buscar ${S().many} na biblioteca…` : `Filtrar ${S().many}…`;
@@ -860,6 +908,7 @@ function renderShelf() {
     .filter(([, e]) => shelfFilter === 'all' || e.status === shelfFilter)
     .filter(([, e]) => !tagFilter || (e.tags || []).includes(tagFilter))
     .filter(([, e]) => !fmtFilter || (hasFmt(e) && (fmtFilter === 'none' ? !FMT[e.fmt] : e.fmt === fmtFilter)))
+    .filter(([, e]) => !subjFilter || (subjFilter === '__enem' ? isEnemEntry(e) : catsOf(e.book).includes(subjFilter)))
     .filter(([, e]) => !q || norm(`${e.book.title} ${e.book.authors.join(' ')} ${(e.tags || []).join(' ')}`).includes(q));
   const cmp = {
     recent: (a, b) => b[1].updatedAt - a[1].updatedAt,
@@ -901,7 +950,7 @@ function loadShelf() {
   tagFilter = '';
   fmtFilter = '';
   const ss = document.querySelector('#shelfSort');
-  if (ss && ss.value.startsWith('fmt:')) ss.value = lastSort;
+  if (ss && (ss.value.startsWith('fmt:') || ss.value.startsWith('subj:'))) ss.value = lastSort;
   saveShelf();
 }
 
